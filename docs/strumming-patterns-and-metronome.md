@@ -187,7 +187,8 @@ grid takes them without a redesign.
 - Mutes are in the notation and the files now. Until a muted-strum sample is found they play as a
   short damped click that stops the ringing chord.
 - A pattern belongs to one time signature and is one or two measures long. A 4/4 pattern is not
-  offered for a 3/4 progression.
+  offered for a 3/4 progression. Changed on 2026-11-29 to up to four measures; see Patterns on
+  some measures, and patterns longer than one.
 - A two-measure pattern alternates its halves across a run of consecutive measures that use it:
   first half, second half, first half. A measure using it on its own gets the first half. Allowing
   it only on measure pairs was set aside: the editor would have to refuse odd placements and
@@ -228,7 +229,8 @@ progression with no pattern chosen gets "Every beat, down", which is today's beh
 
 Sections (verse, chorus) are named ranges of the one list of measures. A second verse is written out
 again. Reusable blocks arranged in an order were considered and set aside: two lists to edit and
-hold in mind. Repeats can be added later.
+hold in mind. Repeats can be added later. How progressions get sections was decided on 2026-11-29;
+see `progression-sections.md`.
 
 ### Two chords in a measure, now
 
@@ -681,6 +683,106 @@ Joel asked for it in chord practice, saved with the progression as the tempo and
 Other ideas raised the same day and not built: a choice of swing amounts, sixteenth swing, a
 triplet grid of three slots a beat, pushed chord changes, bass-strum and fingerpicking patterns,
 palm muting, and humanized timing.
+
+## Patterns on some measures, and patterns longer than one
+
+Decided with Joel on 2026-11-29, before building. Not built yet. Revised the same day for sections
+in progressions, decided then too (`progression-sections.md`): a section can have a pattern of its
+own, between the progression's and a measure's.
+
+Joel asked for two things. First, a different strumming pattern on some measures of a progression,
+set in the editor, while the progression's own pattern still covers the rest. Second, patterns that
+span several measures, such as 8 beats in 4/4, usable as the progression's pattern or on some
+measures. Both are expected to be used now and then, not often. They must not make the existing
+features harder to use: a progression with no measure patterns looks, reads and plays as it does
+now.
+
+### What was there
+
+- A progression has one `pattern`, set in the Chord Practice dialog, the editor and the tab's
+  Playback Settings.
+- Saving writes each measure's strokes into the file; no pattern name is kept.
+  `progressionFromSong` refused a file whose measures use more than one pattern.
+- The writer and the player already work measure by measure: each measure of the song model has
+  its own pattern, and `expandMeasure` writes it. So playback needs no change.
+- `fitPattern` took exactly one measure of slots.
+- Songs play what their file writes and never apply a pattern, so this needs nothing for songs.
+  A song file with several patterns, refused as a progression until now, opens as one after
+  step 1.
+
+### Step 1: a different pattern on some sections and measures
+
+- **Model.** Three layers, the most specific winning: a measure's own pattern, then its section's,
+  then the progression's. This is the decision "Layers: progression, section, measure" above,
+  kept in the app though the file holds only strokes. A measure keeps its pattern when moved or
+  duplicated. Generated progressions have neither, so generating is unchanged.
+- **A section's pattern** is set in the Sections disclosure, for the section starting at the
+  current measure, from a "Strumming for this section" list whose first option is "The
+  progression's pattern". Setting it on one section sets it on every section with the same name;
+  see `progression-sections.md`.
+- **The editor.** The Strumming pattern list at the top stays the progression's pattern. A
+  collapsed disclosure, "Strumming for Some Measures", after the row of measure buttons, holds
+  First measure and Last measure, both starting on the current measure, a Strumming pattern list
+  whose first option is "The progression's pattern", which removes the measures' own, and an Apply
+  to Measures button. Collapsed, it adds one stop. Chosen by Joel over a list after the Chord field
+  for the current measure, which would add a stop on every pass and set one measure at a time.
+- **Wording.** A measure with its own pattern reads "C, strumming Boom-Chicka", in the editor's
+  Measures list and the tab's Progression list. A measure playing what its section plays, or the
+  progression's pattern where it has no section pattern, reads as before, with no mention of
+  strumming. A section with its own pattern says so in its heading: "Chorus, measures 9 to 16,
+  strumming Eighth-Note Downs". A pattern with no name gives its strokes. "Strumming" is
+  there because the player's own patterns can be called anything. Chosen by Joel over "C,
+  Boom-Chicka" and "C, strum Boom-Chicka".
+- **Metadata.** The Strumming line gives the progression's pattern, then each section name with a
+  pattern of its own, then ", other patterns in measures 9 to 12" where measures have their own:
+  "Old Faithful: D - D U - U D U; Chorus, Eighth-Note Downs: D D D D D D D D; other patterns in
+  measures 9 to 12". Only what is there is added, so it is known before the list is reached.
+- **Playback Settings.** Its Strumming pattern list changes the progression's pattern only;
+  sections and measures with their own keep them.
+- **Where Am I** adds the pattern for a measure with its own, in the same words.
+- **Changing beats per measure** in the editor drops the measure patterns that no longer fit, and
+  Apply says how many.
+- **Feel** stays one setting for the progression, judged by the progression's pattern. How it
+  treats a measure pattern on another grid is settled when building.
+
+### Reading a saved file
+
+The file holds strokes only, as decided on 2026-10-14, so opening it has to decide which pattern
+is the progression's. The pattern on the most measures is the progression's, the earliest on a
+tie. Within each section, the pattern on most of its measures, earliest on a tie, is the
+section's, where it differs from the progression's. What is left differing is the measures' own.
+The file always plays the same. What can differ from what
+was entered is which pattern counts as the progression's, and only when the measures' own covered
+more measures than it did; that decides what the Playback Settings list changes. Chosen by Joel
+over printing the pattern's name as text above the measure where it takes over, as a lead sheet
+does: more exact, but a convention of unstrung's own inside the file.
+
+### Step 2: patterns longer than one measure
+
+- **Notation.** Measures are separated by a bar line: `D - D U - U D U | D - D U D U D U`. Without
+  it, 16 slots in 4/4 could be one measure of sixteenths or two of eighths. Each part must fill one
+  measure, so the length is always a whole number of measures. The words read back under the
+  strokes field say "measure 2" at the bar line. Whether NVDA speaks the bar line itself at Joel's
+  punctuation level is for him to hear.
+- **Up to four measures**, 16 beats in 4/4. Chosen by Joel over two, which this document planned
+  first, and eight.
+- **Made in the Strumming Patterns item**, as any of the player's own patterns. Lines of the export
+  file take the bar line as they are.
+- **Placement.** A run of consecutive measures using the pattern plays its measures in turn,
+  starting from its first wherever it takes over: at the start of a section, and after a run of
+  other measure patterns too. A single measure gets the first. This is the rule of the original
+  decision above, for up to four.
+- **Wording.** As the progression's or a section's pattern it is never mentioned on a measure. As
+  a measure's own it gives its part: "Am, strumming Folk Eight part 2".
+- **Reading a file.** A run of measures matching a named pattern of more than one measure,
+  built-in or the player's own, reads as that pattern. Without a matching name the measures read
+  as one-measure patterns, which play the same.
+- **The Metronome item and the pattern preview** play the pattern's measures in turn. The first
+  stroke of each measure keeps its higher click.
+
+### Order
+
+Sections in progressions first (`progression-sections.md`), then step 1, then step 2.
 
 ## Open questions
 
