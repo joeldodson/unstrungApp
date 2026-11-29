@@ -203,6 +203,54 @@ try {
     check('the field shows the section the measure starts', editor.value === 'Chorus' &&
         editor.label === 'Section starting at measure 5', `${editor.label} / ${editor.value}`);
 
+    console.log('\n=== ctrl+e from the list of measures ===');
+    // Collapsed first, to check that ctrl+e expands it.
+    await page.evaluate(() => { document.getElementById('progression-editor-sections').open = false; });
+    await goToMeasure(4);
+    await page.keyboard.press('Control+e');
+    await page.waitForTimeout(80);
+    let shortcut = await page.evaluate(() => {
+        const input = document.getElementById('progression-editor-section-input');
+        return {
+            open: document.getElementById('progression-editor-sections').open,
+            focused: document.activeElement === input,
+            label: document.getElementById('progression-editor-section-label').textContent,
+            value: input.value
+        };
+    });
+    check('ctrl+e expands Sections and goes to the field for that measure',
+        shortcut.open && shortcut.focused && shortcut.label === 'Section starting at measure 4' && shortcut.value === '',
+        JSON.stringify(shortcut));
+    await page.keyboard.type('Bridge');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(80);
+    editor = await editorState();
+    check('a name typed there starts a section, and enter goes back to the measure',
+        editor.focusedId === 'progression-editor-measure-3' && editor.focusedText === 'Bridge: F', `${editor.focusedId}: ${editor.focusedText}`);
+    await page.keyboard.press('Control+e');
+    await page.waitForTimeout(80);
+    shortcut = await page.evaluate(() => {
+        const input = document.getElementById('progression-editor-section-input');
+        return { value: input.value, selected: input.value.slice(input.selectionStart, input.selectionEnd) };
+    });
+    check('ctrl+e on a measure starting a section has its name selected', shortcut.selected === 'Bridge', JSON.stringify(shortcut));
+    await page.keyboard.type('Solo');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(80);
+    editor = await editorState();
+    check('typing over it renames the section', editor.focusedText === 'Solo: F', editor.focusedText);
+    await page.keyboard.press('Control+e');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(80);
+    editor = await editorState();
+    check('delete and enter end it, back on the measure', editor.focusedId === 'progression-editor-measure-3' &&
+        editor.focusedText === 'F' && editor.status === 'Measure 4 no longer starts a section. It is part of Verse.',
+        `${editor.focusedText} / ${editor.status}`);
+    const listed = await page.evaluate(() => [...document.querySelectorAll('#progression-editor-dialog details li')]
+        .map(li => li.textContent).filter(text => text.startsWith('ctrl+e')));
+    check('Keyboard Commands for the Measures List names ctrl+e', listed.length === 1, listed.join(' | '));
+
     await page.click('#progression-editor-apply-button');
     await page.waitForTimeout(1500);
 

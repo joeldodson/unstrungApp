@@ -594,6 +594,7 @@ In the list of measures:
 - delete: remove the measure.
 - ctrl+i: insert an empty measure after it and go to its chord field, ready to type its chords.
 - ctrl+d: duplicate it.
+- ctrl+e: go to its section field, to start, rename or end a section there, described under Sections in a Progression.
 - alt+upArrow and alt+downArrow: move it.
 
 There are buttons for each of these as well.
@@ -642,6 +643,8 @@ Most progressions don't need sections; they're for progressions that are songs.
 
 The editor has a collapsed section called Sections, after the measure buttons.
 Its field is labeled "Section starting at measure 9", and follows the current measure in the list of measures.
+ctrl+e on a measure in the list goes straight to the field, expanding Sections if it's collapsed.
+The measure's section name, if it has one, is selected, so typing replaces it and delete clears it.
 Type a name to start a section at that measure.
 While the field is empty, downArrow lists common names, Intro, Verse, Pre-Chorus, Chorus, Bridge and others, then the names the progression already uses.
 Typing narrows the list to names starting with what's typed, and any name can be typed, such as Verse 2 or A.

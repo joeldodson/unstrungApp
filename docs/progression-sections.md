@@ -136,6 +136,10 @@ yet heard it with NVDA.
   and list, moving, duplicating and removing, the tab's headings, Metadata and dropdown, saving,
   reopening, and the file opened as a song. `verify-section-headings.mjs`,
   `verify-chord-symbols-in-app.mjs` and `verify-measure-practice.mjs` find measures at level 4 or 5.
-- **Open question.** Reaching the section field from the list of measures is a tab past the chord
-  field, its help, the five measure buttons and the Sections summary. A key from the list straight
-  to the field, as enter goes to the chord field, was not in the design and is not built.
+- **ctrl+e.** Reaching the section field from the list of measures was a tab past the chord field,
+  its help, the five measure buttons and the Sections summary. Joel asked the same day for a key on
+  a measure that adds, changes or removes its section, as ctrl+i inserts a measure. ctrl+e in the
+  list expands Sections if it is collapsed and goes to the field with the measure's name selected,
+  so typing replaces it and delete clears it; enter goes back to the measure. Chosen over ctrl+s,
+  which means save in a progression's item, and ctrl+t, which the browser keeps. ctrl+e was free in
+  the app, and a page can take it from the browser.

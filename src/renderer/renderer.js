@@ -8428,6 +8428,8 @@ editorMeasures.addEventListener('keydown', event => {
         editorInsert({ toChordField: true });
     } else if (event.ctrlKey && !event.altKey && key.toLowerCase() === 'd') {
         editorInsert({ duplicate: true, moveFocus: true });
+    } else if (event.ctrlKey && !event.altKey && key.toLowerCase() === 'e') {
+        focusEditorSectionField();
     } else {
         return;
     }
@@ -8763,6 +8765,20 @@ function commitEditorSection({ returnToList = false } = {}) {
     const joined = sectionOfMeasure(editor.sections, index);
     editorAnnounce(`Measure ${index + 1} no longer starts a section. ` +
         (joined ? `It is part of ${joined}.` : 'It is before the first section.'));
+}
+
+/**
+ * ctrl+e in the list of measures: the section field for the current measure, as ctrl+i goes to the
+ * chord field of a new one. The Sections disclosure is expanded if it is not, and the name the
+ * measure has is selected, so typing replaces it and delete clears it. enter then goes back to the
+ * measure. ctrl+e was free in the app, and a page can take it from the browser, where ctrl+t and
+ * ctrl+w cannot be; ctrl+s means save everywhere else.
+ */
+function focusEditorSectionField() {
+    editorSectionInput.closest('details').open = true;
+    syncEditorSectionField();
+    editorSectionInput.focus();
+    editorSectionInput.select();
 }
 
 function takeEditorSectionName(name) {
