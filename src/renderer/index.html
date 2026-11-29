@@ -441,6 +441,25 @@
             <button type="button" id="progression-editor-down-button">Move Measure Down</button>
         </div>
 
+        <!-- Collapsed, since most progressions have no sections. The field follows the current
+             measure of the Measures list, as the chord field does. docs/progression-sections.md. -->
+        <details id="progression-editor-sections">
+            <summary>Sections</summary>
+            <p>
+                <label for="progression-editor-section-input" id="progression-editor-section-label">Section starting at measure 1</label>
+                <input type="text" id="progression-editor-section-input" role="combobox" aria-expanded="false"
+                    aria-controls="progression-editor-section-suggestions" aria-autocomplete="list"
+                    autocomplete="off" />
+            </p>
+            <ul id="progression-editor-section-suggestions" role="listbox" aria-label="Section names" hidden></ul>
+            <p>
+                A section runs from the measure where it starts to the next section, or to the end.
+                Type a name to start one at the current measure, or press downArrow for common names.
+                enter takes the name and goes back to the measure in the list.
+                Clearing the name ends the section there, and the measure joins the one before.
+            </p>
+        </details>
+
         <!-- Announces what a button or key just did, then empties itself, so it is heard when it
              happens and not met again when reading through the dialog. -->
         <p id="progression-editor-status" aria-live="polite"></p>

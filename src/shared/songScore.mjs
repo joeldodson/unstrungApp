@@ -165,7 +165,9 @@ export function songFromProgression(progression, {
         // dynamic as (docs/one-player.md, decision 15, settled by Joel 2026-11-12).
         dynamic: 'mf',
         measures: progression.chords.map(chord => ({
-            section: null,
+            // A section's name on the measure where it starts, written as \section
+            // (docs/progression-sections.md). Until 2026-11-29 progressions had none.
+            section: chord.section ?? null,
             chords: [{ root: chord.root, suffix: chord.suffix, beat: 1 }, ...(chord.laterChords ?? [])]
                 .map(c => ({
                     root: c.root, suffix: c.suffix, beat: c.beat,
@@ -363,6 +365,10 @@ export function songToAlphaTex(song) {
     let context = { ringing: null, named: null };
     let timeSignature = null;
     for (const [index, measure] of song.measures.entries()) {
+        // A section names its first chord even where it is the chord before, as sheet music
+        // reprints it, since a song's measure headings carry no chord across a section
+        // (describeMeasureChords in scoreMetadata.mjs).
+        if (measure.section) context = { ...context, named: null };
         const expanded = expandMeasure(measure, song, context);
         if (expanded.error) return { error: expanded.error, measure: index + 1 };
         context = expanded.context;
@@ -764,6 +770,8 @@ export function progressionFromSong(song, { library, maxMeasures = 256 }) {
         pattern ??= { text, slotsPerBeat: measure.pattern.slotsPerBeat, slots: measure.pattern.slots };
         chords.push({
             root: chord.root, suffix: chord.suffix,
+            // Kept, so a song file with sections keeps them when opened as a progression.
+            ...(measure.section ? { section: measure.section } : {}),
             ...(later.length ? { laterChords: later.map(c => ({ root: c.root, suffix: c.suffix, beat: c.beat })) } : {})
         });
     }

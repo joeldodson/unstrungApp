@@ -29,6 +29,10 @@ import {
 } from '../shared/strummingPatterns.mjs';
 import { trimSilence, spokenChordName } from '../shared/spokenPhrases.mjs';
 import {
+    cleanSectionName, sectionSpans, sectionGroups, sectionGroupText, sectionsMetadataLine,
+    removeMeasureSection, sectionOfMeasure, COMMON_SECTION_NAMES
+} from '../shared/sections.mjs';
+import {
     chordsInMeasure, parseMeasureChords, formatMeasureChords, formatBeat, chordsStruckLate, formatHarmony,
     spokenMeasureWords, spokenMeasureTimes, songSpokenChords, SPOKEN_REPEAT, SPOKEN_WORD_GAP_SECONDS
 } from '../shared/measureChords.mjs';
@@ -4189,19 +4193,12 @@ function applyAudioTrackTempo(state, requestedTempo, { silent = false } = {}) {
 // --- Measure selection ------------------------------------------------------------------
 
 /**
- * The sections the file marks, each running from its marker to the next one, or to the end.
- *
- * Measures before the first marker belong to none. A name used twice, as a chorus is, is told apart
- * by its measures in the dropdown.
+ * The sections the file marks, each running from its marker to the next one, or to the end
+ * (sectionSpans). Measures before the first marker belong to none. A name used twice, as a chorus
+ * is, is told apart by its measures in the dropdown.
  */
 function trackSections(track) {
-    const sections = [];
-    track.measures.forEach((measure, index) => {
-        if (!measure.section) return;
-        if (sections.length > 0) sections.at(-1).last = index;
-        sections.push({ name: measure.section, first: index + 1, last: track.measures.length });
-    });
-    return sections;
+    return sectionSpans(track.measures);
 }
 
 /** The section the selection is exactly, or null. */
@@ -4359,8 +4356,9 @@ const PLAYBACK_SETTING_LABELS = {
  * The top of a track's Measures and Playback region: Playback Settings, then Playback Controls.
  *
  * Both are h3, under the track's h2, as is the Measures heading after them, and each measure is an
- * h4. So shift+3 from any measure reaches the Measures heading, then Playback Controls, then
- * Playback Settings, while 4 still steps through the measures.
+ * h4, or an h5 under its section's h4 where the track has sections. So shift+3 from any measure
+ * reaches the Measures heading, then Playback Controls, then Playback Settings, while 4 still steps
+ * through the measures, or the sections.
  */
 function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about = true } = {}) {
     const container = document.createElement('div');
@@ -4403,7 +4401,8 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
     const measuresSummary = document.createElement('summary');
     measuresDetails.append(measuresSummary);
 
-    // Only where the file marks sections; with none it would offer nothing but Entire Song.
+    // Only where the file or progression marks sections; with none it would offer nothing but
+    // Entire Song.
     let sectionSelect = null;
     if (measures && state.sections.length > 0) {
         const sectionParagraph = document.createElement('p');
@@ -4414,14 +4413,13 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
         sectionLabel.htmlFor = sectionSelect.id;
         const all = document.createElement('option');
         all.value = 'all';
-        all.textContent = 'Entire Song';
+        all.textContent = playerWords(state).entire;
         sectionSelect.append(all);
         state.sections.forEach((section, index) => {
             const option = document.createElement('option');
             option.value = `section-${index}`;
-            option.textContent = section.first === section.last
-                ? `${section.name}, measure ${section.first}`
-                : `${section.name}, measures ${section.first} to ${section.last}`;
+            // "Chorus, measures 9 to 16", as the section's heading says it.
+            option.textContent = sectionGroupText(section);
             sectionSelect.append(option);
         });
         sectionParagraph.append(sectionLabel, sectionSelect);
@@ -4571,6 +4569,11 @@ function measureHeadingText(measure, measureIndex) {
  * The measures of a track, under an h3, each an h4 followed by its Play and Add buttons and then
  * its lyrics and beats. `state` is null for a track with nothing to play, which gets no buttons.
  *
+ * A track with sections has an h4 for each, "Chorus, measures 9 to 16", and its measures are h5,
+ * so h4 moves from section to section and h5 from measure to measure. Measures before the first
+ * section get an h4 of their own, "Before the first section, measures 1 to 2", so the levels stay
+ * in order. The first measure of a section still names it. docs/progression-sections.md.
+ *
  * The buttons come after the heading rather than inside it, where they would be read at every
  * heading stop. Each names its measure, because tab in focus mode reads the button and not the
  * heading above it.
@@ -4581,8 +4584,16 @@ function fillTrackMeasures(container, track, state) {
     heading.textContent = `Measures - ${track.measures.length}`;
     container.append(heading);
 
+    const groups = sectionGroups(track.measures);
+    const groupStarts = new Map(groups.map(group => [group.first, group]));
     track.measures.forEach((measure, measureIndex) => {
-        const measureHeading = document.createElement('h4');
+        const group = groupStarts.get(measureIndex + 1);
+        if (group) {
+            const sectionHeading = document.createElement('h4');
+            sectionHeading.textContent = sectionGroupText(group);
+            container.append(sectionHeading);
+        }
+        const measureHeading = document.createElement(groups.length > 0 ? 'h5' : 'h4');
         measureHeading.textContent = measureHeadingText(measure, measureIndex);
         container.append(measureHeading);
 
@@ -5337,19 +5348,35 @@ function buildChordPracticeTab(progression, options, file = {}) {
     // Each measure has one button after its chords, Add measure N to selection, as a song's
     // measures have (docs/one-player.md, decision 4). No Play measure and no heading per measure:
     // this is the simpler view, and the file opened as a song has both.
-    const list = document.createElement('ul');
-    list.className = 'chord-progression progression-list';
-    progression.chords.forEach((chord, index) => {
-        const item = document.createElement('li');
-        item.append(formatMeasureChords(chordsInMeasure(chord)), ' ');
-        const add = document.createElement('button');
-        add.type = 'button';
-        add.textContent = `Add measure ${index + 1} to selection`;
-        add.dataset.measure = String(index + 1);
-        item.append(add);
-        list.append(item);
-    });
-    container.append(list);
+    //
+    // With sections, a list for each under an h4, "Chorus, measures 9 to 16", so h moves from
+    // section to section as it does through a song's. Measures before the first section are under
+    // "Before the first section, measures 1 to 2". Without sections, one list, as before
+    // (docs/progression-sections.md).
+    const lists = [];
+    const measureList = (first, last) => {
+        const ul = document.createElement('ul');
+        ul.className = 'chord-progression progression-list';
+        for (let number = first; number <= last; number++) {
+            const item = document.createElement('li');
+            item.append(formatMeasureChords(chordsInMeasure(progression.chords[number - 1])), ' ');
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.textContent = `Add measure ${number} to selection`;
+            add.dataset.measure = String(number);
+            item.append(add);
+            ul.append(item);
+        }
+        lists.push(ul);
+        return ul;
+    };
+    const groups = sectionGroups(progression.chords);
+    if (groups.length === 0) container.append(measureList(1, progression.chords.length));
+    for (const group of groups) {
+        const sectionHeading = document.createElement('h4');
+        sectionHeading.textContent = sectionGroupText(group);
+        container.append(sectionHeading, measureList(group.first, group.last));
+    }
 
     // Straight after the list they act on. Save and Save As name their shortcuts, which work from
     // anywhere in the tab and in either screen reader mode.
@@ -5389,6 +5416,8 @@ function buildChordPracticeTab(progression, options, file = {}) {
         countInBeats: options.countInBeats && options.countInBeats < progression.beatsPerBar ? options.countInBeats : null,
         timesToPlay: options.timesToPlay,
         loop: options.loop,
+        // For the Section dropdown in Measures to Play, as a song's track has it.
+        sections: sectionSpans(progression.chords),
         media: true
     // One group with a song's tracks: starting a progression pauses a song, and the other way.
     }, 'music');
@@ -5418,16 +5447,18 @@ function buildChordPracticeTab(progression, options, file = {}) {
         patternSelect, feelSelect: feel.select, feelNote: feel.note,
         lengthItem: [...summaryList.children].find(item => item.textContent.startsWith('Length - '))
     };
-    // Measures to Play with First and Last measure only, a progression having no sections
-    // (docs/one-player.md, decision 3).
+    // Measures to Play with First and Last measure, and the Section dropdown where the progression
+    // has sections (docs/one-player.md, decision 3; docs/progression-sections.md).
     const panel = buildAudioTrackPanel(state, {
         afterTempo: [patternParagraph, feel.paragraph], about: false
     });
     container.append(panel.container);
-    list.addEventListener('click', event => {
-        const button = event.target.closest('button[data-measure]');
-        if (button) addMeasureToSelection(state, Number(button.dataset.measure));
-    });
+    for (const list of lists) {
+        list.addEventListener('click', event => {
+            const button = event.target.closest('button[data-measure]');
+            if (button) addMeasureToSelection(state, Number(button.dataset.measure));
+        });
+    }
 
     refreshChordPracticeNames(state);
     refreshChordPracticeStrumming(state);
@@ -5524,6 +5555,8 @@ function prepareProgression({
         root: chord.root,
         suffix: chord.suffix,
         outsideKey: outsideKey(chord),
+        // The name of the section starting at this measure (docs/progression-sections.md).
+        ...(chord.section ? { section: chord.section } : {}),
         ...(chord.laterChords?.length ? {
             laterChords: chord.laterChords.map(later => ({
                 root: later.root, suffix: later.suffix, beat: later.beat, outsideKey: outsideKey(later)
@@ -5556,6 +5589,7 @@ function chordPracticeMetadataRows(progression) {
             `Time signature - ${progression.beatsPerBar}/${progression.beatUnit}`,
             `Strumming - ${progressionPatternLabel(progression)}`,
             `Length - ${progression.chords.length} measures`,
+            ...[sectionsMetadataLine(progression.chords)].filter(Boolean),
             `Ends with - ${progression.cadence ?? 'no cadence available in this key'}`,
             `Chords from outside the key - ${progression.borrowing ?? 'stay in the key'}` +
                 (progression.borrowedCount > 0 ? `, ${progression.borrowedCount} used` : ''));
@@ -5569,6 +5603,8 @@ function chordPracticeMetadataRows(progression) {
         `Time signature - ${progression.beatsPerBar}/${progression.beatUnit}`,
         `Strumming - ${progressionPatternLabel(progression)}`,
         `Length - ${progression.chords.length} measures`,
+        // Only where there are sections: "Sections - Intro, Verse 1, Chorus".
+        ...[sectionsMetadataLine(progression.chords)].filter(Boolean),
         `Chords from outside the key - ${outside === 0 ? 'none' : outside}`);
     return rows;
 }
@@ -8159,7 +8195,8 @@ async function openProgressionOpenDialog({ opener = document.activeElement, opti
 //
 // A measure's chords are typed as a list, "G D C@4": see measureChords.mjs for how they are
 // placed. editor.measures holds each measure as [{ root, suffix, beat }], or null before it has
-// any.
+// any. editor.sections holds, measure by measure, the name of the section starting there, or null
+// (docs/progression-sections.md).
 
 const editorDialog = document.getElementById('progression-editor-dialog');
 // The dialog's name, without the words Dialog Box that follow it in its heading.
@@ -8182,9 +8219,15 @@ const editorChordInput = document.getElementById('progression-editor-chord-input
 const editorSuggestions = document.getElementById('progression-editor-suggestions');
 const editorStatus = document.getElementById('progression-editor-status');
 const editorApplyButton = document.getElementById('progression-editor-apply-button');
+const editorSectionLabel = document.getElementById('progression-editor-section-label');
+const editorSectionInput = document.getElementById('progression-editor-section-input');
+const editorSectionSuggestions = document.getElementById('progression-editor-section-suggestions');
 
 const editor = {
     measures: [],
+    sections: [],
+    sectionSuggestions: [],
+    sectionSuggestionIndex: -1,
     current: 0,
     entry: null,
     origin: { made: 'hand' },
@@ -8203,7 +8246,7 @@ function editorKey() {
 function editorSnapshot() {
     return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
         editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
-        editorPatternSelect.value, editorFeelSelect.value]);
+        editorPatternSelect.value, editorFeelSelect.value, editor.sections]);
 }
 
 function editorKeyClasses() {
@@ -8213,18 +8256,28 @@ function editorKeyClasses() {
 
 /**
  * What a measure option says: its chords, and which are outside the key. One chord says only
- * "outside the key"; with several, the ones outside it are named.
+ * "outside the key"; with several, the ones outside it are named. A measure starting a section
+ * says its name first: "Chorus: G".
  */
-function editorMeasureLabel(measure, keyClasses) {
-    if (!measure) return 'no chord';
+function editorMeasureLabel(measure, keyClasses, section = null) {
+    const prefix = section ? `${section}: ` : '';
+    if (!measure) return `${prefix}no chord`;
     const outside = measure.filter(chord => !isChordInKey(chordLibraryEntry(chord), keyClasses));
-    const text = formatMeasureChords(measure);
+    const text = prefix + formatMeasureChords(measure);
     if (outside.length === 0) return text;
     if (measure.length === 1) return `${text}, outside the key`;
     const names = [...new Set(outside.map(chordDisplayName))];
     const listed = names.length === 1 ? names[0]
         : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
     return `${text}, ${listed} outside the key`;
+}
+
+/** Puts a measure's chords and section into its option in the list, in place. */
+function refreshEditorMeasureOption(index) {
+    const option = editorMeasures.children[index];
+    if (option) {
+        option.textContent = editorMeasureLabel(editor.measures[index], editorKeyClasses(), editor.sections[index]);
+    }
 }
 
 function renderEditorMeasures() {
@@ -8236,7 +8289,7 @@ function renderEditorMeasures() {
         option.id = `progression-editor-measure-${index}`;
         option.tabIndex = index === editor.current ? 0 : -1;
         option.setAttribute('aria-selected', String(index === editor.current));
-        option.textContent = editorMeasureLabel(chord, keyClasses);
+        option.textContent = editorMeasureLabel(chord, keyClasses, editor.sections[index]);
         editorMeasures.append(option);
     }
 }
@@ -8270,6 +8323,7 @@ function syncEditorChordField() {
         (measure ? `now ${formatMeasureChords(measure)}` : 'no chord yet');
     editorChordInput.value = '';
     closeEditorSuggestions();
+    syncEditorSectionField();
 }
 
 // Emptied a few seconds after each message. The message is spoken when it is set; left in place,
@@ -8295,6 +8349,8 @@ function editorInsert({ duplicate = false, moveFocus = false, toChordField = fal
     const source = editor.measures[editor.current];
     const copy = duplicate && source ? source.map(chord => ({ ...chord })) : null;
     editor.measures.splice(editor.current + 1, 0, copy);
+    // A new measure, or a copy, starts no section: it joins the one it is inserted into.
+    editor.sections.splice(editor.current + 1, 0, null);
     editor.current += 1;
     renderEditorMeasures();
     if (toChordField) {
@@ -8316,11 +8372,16 @@ function editorRemove({ moveFocus = false } = {}) {
     }
     const removed = editor.current + 1;
     editor.measures.splice(editor.current, 1);
+    // A section starting at the measure removed starts at the one after it instead, where that
+    // measure starts none of its own: removing the first measure of a chorus keeps the chorus.
+    const { sections, moved } = removeMeasureSection(editor.sections, editor.current);
+    editor.sections = sections;
     editor.current = Math.min(editor.current, editor.measures.length - 1);
     renderEditorMeasures();
     if (moveFocus) focusEditorMeasure(editor.current);
     else setEditorCurrent(editor.current);
-    editorAnnounce(`Removed measure ${removed}. ${editor.measures.length} measures left.`);
+    editorAnnounce(`Removed measure ${removed}. ${editor.measures.length} measures left.` +
+        (moved ? ` ${moved} now starts at measure ${removed}.` : ''));
 }
 
 function editorMove(delta, { moveFocus = false } = {}) {
@@ -8331,6 +8392,9 @@ function editorMove(delta, { moveFocus = false } = {}) {
     }
     const measures = editor.measures;
     [measures[editor.current], measures[target]] = [measures[target], measures[editor.current]];
+    // A section start moves with its measure.
+    const sections = editor.sections;
+    [sections[editor.current], sections[target]] = [sections[target], sections[editor.current]];
     editor.current = target;
     renderEditorMeasures();
     if (moveFocus) focusEditorMeasure(target);
@@ -8533,8 +8597,7 @@ function editorLateChordsNote(measure) {
  */
 function commitEditorChords(measure, { returnToList = false } = {}) {
     editor.measures[editor.current] = measure;
-    const option = editorMeasures.children[editor.current];
-    if (option) option.textContent = editorMeasureLabel(measure, editorKeyClasses());
+    refreshEditorMeasureOption(editor.current);
     syncEditorChordField();
     const note = editorLateChordsNote(measure);
     if (returnToList) {
@@ -8614,6 +8677,132 @@ editorChordInput.addEventListener('keydown', event => {
 
 editorChordInput.addEventListener('change', () => commitEditorTypedChord({ revert: true }));
 
+// --- The section field, a combo box ---
+//
+// Free text, with the common names offered: downArrow lists Intro, Verse, Pre-Chorus, Chorus and
+// the rest, then the names this progression already uses, and typing narrows the list to the names
+// starting with what is typed. Any name can be typed, such as Verse 2 or A. Unlike the chord field
+// it shows what the measure has, since clearing it is how a section is ended.
+
+/** Points the section field at the current measure. */
+function syncEditorSectionField() {
+    editorSectionLabel.textContent = `Section starting at measure ${editor.current + 1}`;
+    editorSectionInput.value = editor.sections[editor.current] ?? '';
+    closeEditorSectionSuggestions();
+}
+
+function editorSectionSuggestionsFor(text) {
+    const needle = text.trim().toLowerCase();
+    const names = [...COMMON_SECTION_NAMES];
+    for (const name of editor.sections) {
+        if (name && !names.some(n => n.toLowerCase() === name.toLowerCase())) names.push(name);
+    }
+    return names.filter(name => name.toLowerCase().startsWith(needle));
+}
+
+function closeEditorSectionSuggestions() {
+    editor.sectionSuggestions = [];
+    editor.sectionSuggestionIndex = -1;
+    editorSectionSuggestions.replaceChildren();
+    editorSectionSuggestions.hidden = true;
+    editorSectionInput.setAttribute('aria-expanded', 'false');
+    editorSectionInput.removeAttribute('aria-activedescendant');
+}
+
+function renderEditorSectionSuggestions() {
+    editorSectionSuggestions.replaceChildren();
+    for (const [index, name] of editor.sectionSuggestions.entries()) {
+        const option = document.createElement('li');
+        option.setAttribute('role', 'option');
+        option.id = `progression-editor-section-suggestion-${index}`;
+        option.setAttribute('aria-selected', String(index === editor.sectionSuggestionIndex));
+        option.textContent = name;
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => takeEditorSectionName(name));
+        editorSectionSuggestions.append(option);
+    }
+    const open = editor.sectionSuggestions.length > 0;
+    editorSectionSuggestions.hidden = !open;
+    editorSectionInput.setAttribute('aria-expanded', String(open));
+    if (editor.sectionSuggestionIndex >= 0) {
+        editorSectionInput.setAttribute('aria-activedescendant',
+            `progression-editor-section-suggestion-${editor.sectionSuggestionIndex}`);
+    } else {
+        editorSectionInput.removeAttribute('aria-activedescendant');
+    }
+}
+
+function openEditorSectionSuggestions(highlight) {
+    editor.sectionSuggestions = editorSectionSuggestionsFor(editorSectionInput.value);
+    editor.sectionSuggestionIndex = editor.sectionSuggestions.length > 0 ? highlight : -1;
+    renderEditorSectionSuggestions();
+}
+
+/**
+ * Gives the current measure the section name in the field, or takes its section start away where
+ * the field is empty. Said only where something changed. With `returnToList`, focus goes back to
+ * the measure, whose option then says the name.
+ */
+function commitEditorSection({ returnToList = false } = {}) {
+    closeEditorSectionSuggestions();
+    const index = editor.current;
+    const name = cleanSectionName(editorSectionInput.value);
+    const before = editor.sections[index] ?? null;
+    editorSectionInput.value = name ?? '';
+    if (name !== before) {
+        editor.sections[index] = name;
+        refreshEditorMeasureOption(index);
+    }
+    if (returnToList) focusEditorMeasure(index);
+    if (name === before) return;
+    if (name) {
+        // Heard from the option itself when focus goes back to it.
+        if (!returnToList) editorAnnounce(`${name} starts at measure ${index + 1}.`);
+        return;
+    }
+    const joined = sectionOfMeasure(editor.sections, index);
+    editorAnnounce(`Measure ${index + 1} no longer starts a section. ` +
+        (joined ? `It is part of ${joined}.` : 'It is before the first section.'));
+}
+
+function takeEditorSectionName(name) {
+    editorSectionInput.value = name;
+    commitEditorSection({ returnToList: true });
+}
+
+editorSectionInput.addEventListener('input', () => openEditorSectionSuggestions(-1));
+
+editorSectionInput.addEventListener('keydown', event => {
+    const open = !editorSectionSuggestions.hidden;
+    if (event.key === 'ArrowDown') {
+        if (!open) openEditorSectionSuggestions(0);
+        else {
+            editor.sectionSuggestionIndex = Math.min(editor.sectionSuggestions.length - 1, editor.sectionSuggestionIndex + 1);
+            renderEditorSectionSuggestions();
+        }
+    } else if (event.key === 'ArrowUp') {
+        if (!open) return;
+        editor.sectionSuggestionIndex = Math.max(0, editor.sectionSuggestionIndex - 1);
+        renderEditorSectionSuggestions();
+    } else if (event.key === 'Enter') {
+        if (open && editor.sectionSuggestionIndex >= 0) {
+            takeEditorSectionName(editor.sectionSuggestions[editor.sectionSuggestionIndex]);
+        } else {
+            commitEditorSection({ returnToList: true });
+        }
+    } else if (event.key === 'Escape') {
+        // Closes the list and nothing else, as in the chord field.
+        if (!open) return;
+        closeEditorSectionSuggestions();
+    } else {
+        if (event.key === 'Tab') closeEditorSectionSuggestions();
+        return;
+    }
+    event.preventDefault();
+});
+
+editorSectionInput.addEventListener('change', () => commitEditorSection());
+
 // --- Opening, applying and cancelling ---
 
 function populateEditorKeys() {
@@ -8650,6 +8839,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         editorBeatUnitInput.value = String(progression.beatUnit);
         editor.measures = progression.chords.map(measure => chordsInMeasure(measure)
             .map(chord => ({ root: chord.root, suffix: chord.suffix, beat: chord.beat })));
+        editor.sections = progression.chords.map(measure => measure.section ?? null);
         editor.origin = progression.origin ?? { made: 'hand' };
         // The progression's own pattern is chosen, and offered even if it is not a built-in one.
         editorPatternSelect.patterns = null;
@@ -8662,6 +8852,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         editorBeatsInput.value = '4';
         editorBeatUnitInput.value = '4';
         editor.measures = [null];
+        editor.sections = [null];
         editor.origin = { made: 'hand' };
         editorPatternSelect.patterns = null;
         fillPatternSelect(editorPatternSelect, 4, 4);
@@ -8697,6 +8888,8 @@ function applyProgressionEditor() {
         editorChordInput.focus();
         return null;
     }
+    // Likewise a section name typed and not yet taken.
+    if (editorSectionDiffers()) commitEditorSection();
     const verb = editor.entry ? 'applied' : 'created';
     const empty = editor.measures.findIndex(chord => !chord);
     if (empty >= 0) {
@@ -8740,8 +8933,9 @@ function applyProgressionEditor() {
     editorStrumming.refreshPatterns();
     const progression = prepareProgression({
         key, mode, beatsPerBar, beatUnit, origin,
-        chords: editor.measures.map(([first, ...later]) => ({
-            root: first.root, suffix: first.suffix, laterChords: later
+        chords: editor.measures.map(([first, ...later], index) => ({
+            root: first.root, suffix: first.suffix, laterChords: later,
+            ...(editor.sections[index] ? { section: editor.sections[index] } : {})
         })),
         pattern: selectedPattern(editorPatternSelect),
         feel: editorFeelSelect.value || null
@@ -8771,6 +8965,7 @@ function applyProgressionEditor() {
 function editorHasChanges() {
     if (!editorDialog.open) return false;
     if (editorChordInput.value.trim() !== '') return true;
+    if (editorSectionDiffers()) return true;
     return editor.entry ? editorSnapshot() !== editor.original : editor.measures.some(Boolean);
 }
 
@@ -8794,6 +8989,11 @@ async function confirmDiscardEditor() {
     return !state.dirty || saveChordPractice(state);
 }
 
+/** Whether the section field holds a name, or an empty field, that the measure does not have yet. */
+function editorSectionDiffers() {
+    return cleanSectionName(editorSectionInput.value) !== (editor.sections[editor.current] ?? null);
+}
+
 editorApplyButton.addEventListener('click', applyProgressionEditor);
 document.getElementById('progression-editor-cancel-button')
     .addEventListener('click', () => editorDialog.close());
@@ -8811,6 +9011,7 @@ editorDialog.addEventListener('cancel', event => {
 
 editorDialog.addEventListener('close', () => {
     closeEditorSuggestions();
+    closeEditorSectionSuggestions();
     if (editor.opener?.isConnected) editor.opener.focus();
     editor.opener = null;
     editor.entry = null;

@@ -54,18 +54,23 @@ const read = await page.evaluate(() => {
         let heading = details.previousElementSibling;
         while (heading && heading.tagName !== 'H2') heading = heading.previousElementSibling;
         const measures = {};
-        for (const h4 of details.querySelectorAll('h4')) {
-            const match = h4.textContent.match(/^Measure (\d+)/);
+        // A track with sections has its measures at level 5, under a level 4 heading for each
+        // section (docs/progression-sections.md); one without has them at level 4.
+        for (const measureHeading of details.querySelectorAll('h4, h5')) {
+            const match = measureHeading.textContent.match(/^Measure (\d+)/);
             if (!match) continue;
             // The Play and Add buttons come between the heading and its list.
-            let list = h4.nextElementSibling;
+            let list = measureHeading.nextElementSibling;
             if (list?.classList.contains('button-row')) list = list.nextElementSibling;
             measures[match[1]] = {
-                heading: h4.textContent,
+                heading: measureHeading.textContent,
+                level: measureHeading.tagName,
                 items: list ? [...list.querySelectorAll('li')].map(li => li.textContent) : []
             };
         }
-        perTrack.push({ name: heading ? heading.textContent.trim() : '(unnamed)', measures });
+        const sections = [...details.querySelectorAll('h4')]
+            .filter(h => !/^Measure \d/.test(h.textContent)).map(h => h.textContent);
+        perTrack.push({ name: heading ? heading.textContent.trim() : '(unnamed)', measures, sections });
     }
     return perTrack;
 });
@@ -78,6 +83,8 @@ console.log('\n=== The track that wrote the text: Acoustic Lead ===');
 for (const bar of ['1', '18', '86']) console.log(`  ${lead.measures[bar].heading}`);
 check('bar 1 heading names the Intro', /Measure 1 - Intro/.test(lead.measures['1'].heading),
     lead.measures['1'].heading);
+check('each section is a level 4 heading, its measures level 5',
+    lead.sections[0] === 'Intro, measures 1 to 17' && lead.measures['1'].level === 'H5', lead.sections.join(' | '));
 check('bar 18 heading names End Intro with its beat',
     /Measure 18 - End Intro during beat 3/.test(lead.measures['18'].heading),
     lead.measures['18'].heading);

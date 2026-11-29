@@ -108,7 +108,7 @@ differently from today, and the entry says how.
    **Decided 2026-11-12:** progressions get Measures to Play, the same control as songs. With no
    sections they have First and Last measure to play only, and the summary says Entire
    Progression rather than Entire Song. If progressions ever get sections, the Section list
-   comes with them.
+   comes with them. They did on 2026-11-29: `progression-sections.md`.
 4. **Practicing measure by measure.** Track has Play measure N and Add measure N to selection under
    each measure. Chord practice's Progression list is one line per measure as the editor writes
    it. Whether progressions get these buttons, and how they fit that list.

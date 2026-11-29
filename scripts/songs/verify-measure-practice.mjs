@@ -107,7 +107,8 @@ const region = () => page.evaluate(() => {
     return {
         headings: [...r.querySelectorAll('h1, h2, h3, h4, h5, h6')].map(h => `${h.tagName} ${h.textContent}`),
         keysNote: [...r.querySelectorAll('h3')].find(h => h.textContent === 'Playback Controls')?.nextElementSibling?.textContent ?? null,
-        firstButtons: [...(r.querySelector('h4')?.nextElementSibling?.querySelectorAll('button') ?? [])].map(b => b.textContent),
+        firstButtons: [...([...r.querySelectorAll('h4, h5')].find(h => /^Measure \d/.test(h.textContent))
+            ?.nextElementSibling?.querySelectorAll('button') ?? [])].map(b => b.textContent),
         measureButtonCount: r.querySelectorAll('button[data-measure]').length,
         stopButtons: [...r.querySelectorAll('button[data-measure]')].map(b => b.textContent).filter(t => t.startsWith('Stop')),
         play: { text: r.querySelector('.audio-track button[aria-pressed]').textContent,
@@ -151,12 +152,21 @@ const waitPlaying = async () => {
 };
 
 let r = await region();
-const h4s = r.headings.filter(h => h.startsWith('H4'));
-check('headings: Playback Settings, Playback Controls, Measures, all h3, then the measures, h4',
+// A song with sections has a level 4 heading for each, and its measures at level 5; one without has
+// its measures at level 4 (docs/progression-sections.md).
+const measureHeadings = r.headings.filter(h => /^H[45] Measure \d/.test(h));
+const sectionHeadings = r.headings.filter(h => h.startsWith('H4 ') && !/^H4 Measure \d/.test(h));
+const measureLevel = sectionHeadings.length > 0 ? 'H5' : 'H4';
+console.log(`  ${sectionHeadings.length} section headings: ${sectionHeadings.join(' | ')}`);
+check('headings: Playback Settings, Playback Controls, Measures, all h3, then the sections and measures',
     r.headings[0] === 'H3 Playback Settings' && r.headings[1] === 'H3 Playback Controls' &&
-    r.headings[2] === `H3 Measures - ${barCount}` && h4s.length === barCount && r.headings.length === barCount + 3,
-    r.headings.slice(0, 4).join(' | '));
-check('measure headings are h4 and read as before', h4s[0].startsWith('H4 Measure 1'), h4s[0]);
+    r.headings[2] === `H3 Measures - ${barCount}` && measureHeadings.length === barCount &&
+    r.headings.length === barCount + 3 + sectionHeadings.length &&
+    (sectionHeadings.length === 0 || r.headings[3] === sectionHeadings[0]),
+    r.headings.slice(0, 5).join(' | '));
+check('measure headings are h5 under a section, or h4 without, and read as before',
+    measureHeadings.every(h => h.startsWith(measureLevel)) && measureHeadings[0].startsWith(`${measureLevel} Measure 1`),
+    measureHeadings[0]);
 check('Playback Controls starts by saying how to reach the keys', r.keysNote === 'Type ? for keyboard commands.', r.keysNote);
 check('each measure has Play and Add buttons naming it', r.measureButtonCount === barCount * 2 &&
     r.firstButtons.join(' | ') === 'Play measure 1 | Add measure 1 to selection', r.firstButtons.join(' | '));
@@ -372,7 +382,7 @@ console.log('\n=== Shorter beat descriptions rebuild the song ===');
 // track being played keeps playing.
 await clickInRegion('Play measure 4');
 await waitPlaying();
-const beforeBeats = await page.evaluate(() => [...window.__region.querySelectorAll('h4 + .button-row + ul')].map(ul => ul.textContent).join('|').length);
+const beforeBeats = await page.evaluate(() => [...window.__region.querySelectorAll(':is(h4, h5) + .button-row + ul')].map(ul => ul.textContent).join('|').length);
 await page.evaluate(() => {
     const box = document.getElementById('settings-terse-beats-checkbox');
     box.checked = !box.checked;
@@ -382,9 +392,9 @@ await pause(800);
 const rebuilt = await page.evaluate(() => ({
     same: document.contains(window.__region),
     open: window.__region.open,
-    measures: window.__region.querySelectorAll('h4').length,
+    measures: [...window.__region.querySelectorAll('h4, h5')].filter(h => /^Measure \d/.test(h.textContent)).length,
     buttons: window.__region.querySelectorAll('button[data-measure]').length,
-    lastBeat: [...window.__region.querySelectorAll('h4 + .button-row + ul')].map(ul => ul.textContent).join('|').length
+    lastBeat: [...window.__region.querySelectorAll(':is(h4, h5) + .button-row + ul')].map(ul => ul.textContent).join('|').length
 }));
 r = await region();
 check('the region is the same one, still open and playing', rebuilt.same && rebuilt.open && r.play.pressed === 'true',

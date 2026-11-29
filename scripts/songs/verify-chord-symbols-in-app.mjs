@@ -36,8 +36,8 @@ await new Promise(r => setTimeout(r, 1000)); // the chord library arrives after 
 
 // Each track's Chord Symbols, the last row of its details and a collapsed region of its own, and
 // the measures of its Measures and Playback region once opened. See docs/measure-practice.md. Each
-// track is an h2 and each measure an h4, followed by its Play and Add buttons and then its lyrics and
-// beats.
+// track is an h2 and each measure an h4, or an h5 under its section's h4 where the song has sections,
+// followed by its Play and Add buttons and then its lyrics and beats.
 const tracks = await page.evaluate(async panelSelector => {
     const panel = document.querySelector(panelSelector);
     const result = [];
@@ -68,7 +68,8 @@ const tracks = await page.evaluate(async panelSelector => {
             {
                 summary: 'Measures',
                 text: null,
-                headings: [...region.querySelectorAll('h4')].map(h => ({ text: h.textContent, beats: beatsAfter(h) })),
+                headings: [...region.querySelectorAll('h4, h5')].filter(h => /^Measure \d/.test(h.textContent))
+                    .map(h => ({ text: h.textContent, beats: beatsAfter(h) })),
                 rows: []
             }
         ] });

@@ -1,8 +1,8 @@
 # Sections in chord progressions
 
-Decided with Joel on 2026-11-29, before building. Not built yet. Strumming by section is part of
-the strumming design: see Patterns on some measures, and patterns longer than one, in
-`strumming-patterns-and-metronome.md`.
+Decided with Joel on 2026-11-29, before building, and built the same day, apart from strumming by
+section: see What was built, at the end. Strumming by section is part of the strumming design: see
+Patterns on some measures, and patterns longer than one, in `strumming-patterns-and-metronome.md`.
 
 ## What Joel asked for
 
@@ -90,3 +90,52 @@ to match progressions. Decided the same day.
 
 Sections first, standing on their own, with the song tracks' section headings. Then strumming by section and by measure together, then
 patterns longer than one measure.
+
+## What was built
+
+Built on 2026-11-29, the first step in Order: sections in progressions and section headings in
+song tracks. Strumming by section, by measure and over several measures is not built. Joel has not
+yet heard it with NVDA.
+
+- **Shared logic** is in `src/shared/sections.mjs`: the spans (`sectionSpans`, which the renderer's
+  `trackSections` now calls), the groups shown under headings with the one before the first section
+  (`sectionGroups`), the heading text (`sectionGroupText`), the Metadata line, the common names, and
+  what removing a measure does to a section start.
+- **Saving and opening.** `songFromProgression` writes each chord's `section`, and
+  `progressionFromSong` keeps it on the chord, as `prepareProgression` does. A progression measure
+  is `{ root, suffix, section?, laterChords? }`.
+- **A section names its first chord.** The writer names a chord only where it changes, and a song's
+  measure headings carry no chord across a section, so a section starting on the chord before named
+  none when the file was opened as a song: "Measure 7 - Outro" for a G after a G. `songToAlphaTex`
+  now names the first chord of every section, as sheet music reprints it. Found by the app check.
+- **The editor.** The Sections disclosure is after the row of measure buttons, where Strumming for
+  Some Measures is to go. Its field is a combo box built as the chord field is, not a `datalist`:
+  downArrow lists `COMMON_SECTION_NAMES` (Intro, Verse, Pre-Chorus, Chorus, Bridge, Solo, Interlude,
+  Break, Instrumental, Refrain, Tag, Vamp, Coda, Ending, Outro), then the names the progression
+  already uses, and typing narrows them by their start. Unlike the chord field it shows the
+  measure's name, since clearing it is how a section ends. enter takes the name and goes back to the
+  measure, whose option says it; leaving with tab takes it and says "Chorus starts at measure 5."
+  Clearing says "Measure 6 no longer starts a section. It is part of Chorus.", or "It is before the
+  first section."
+- **Editing measures.** A section start moves with its measure on alt+upArrow and alt+downArrow.
+  An inserted or duplicated measure starts none, so it joins the section it is put in. Removing the
+  measure that starts a section passes the start to the next measure, unless that one starts a
+  section of its own or there is none, and says "Chorus now starts at measure 5." The sections are
+  in the editor's snapshot, so a changed name is an unsaved change, and a name typed and not taken
+  counts as one too, and is taken by Apply.
+- **The tab.** Each section's list follows its level 4 heading directly in the tab, with no wrapper,
+  so the Edit, Save and Save As row still comes straight after the last list. A section of one
+  measure is "Outro, measure 7". The Metadata line comes after Length. The Section dropdown starts
+  with Entire Progression; its entries use the heading's words, as a song's already did.
+- **Song tracks** are as decided. Ripple's beat-text labels, which were already sections in its
+  Section dropdown, are now headings too: "End Intro during beat 3, measures 18 to 85". That name
+  marks where the intro ends rather than a section, and Joel may want it handled differently.
+- **Checks.** `scripts/progressions/check-progression-sections.mjs`, in `npm test`, covers the
+  shared logic and a round trip through alphaTab and its exporter.
+  `scripts/progressions/verify-progression-sections.mjs` drives the app: the editor field, its label
+  and list, moving, duplicating and removing, the tab's headings, Metadata and dropdown, saving,
+  reopening, and the file opened as a song. `verify-section-headings.mjs`,
+  `verify-chord-symbols-in-app.mjs` and `verify-measure-practice.mjs` find measures at level 4 or 5.
+- **Open question.** Reaching the section field from the list of measures is a tab past the chord
+  field, its help, the five measure buttons and the Sections summary. A key from the list straight
+  to the field, as enter goes to the chord field, was not in the design and is not built.
