@@ -3,7 +3,7 @@
 //
 // A song here is plain data:
 //
-//   { title, notes, instructions, key, mode, beatsPerBar, beatUnit, tempo,
+//   { title, notices, instructions, key, mode, beatsPerBar, beatUnit, tempo,
 //     measures: [{ section, chords: [{ root, suffix, beat, frets }], pattern: { slotsPerBeat, slots } }] }
 //
 // `beat` is where a chord starts, counted from 1 as players count; the first chord of a measure

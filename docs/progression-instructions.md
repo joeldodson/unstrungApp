@@ -103,7 +103,21 @@ italics, block quotes, images or tables; those are shown as typed.
   names the address with Cancel the default, Cancel opens nothing, Open opens the address, and the
   banner's link, on the list, opens with no question.
 
-## Not done
+## In Song Summary
 
-- A song opened with Open File does not show its notes or instructions. Song Summary could list
-  them, for progressions opened as songs and for Guitar Pro files that carry them.
+Added 2026-11-30, at Joel's request. A song opened with Open File, a progression opened as a song
+or a Guitar Pro file that carries them, shows its notes and instructions as the last rows of Song
+Summary's list, after Tracks: Notes, then Instructions, each a `details` in its list item, collapsed,
+holding a `div.progression-notes` with the Markdown. A row is there only when it has text.
+
+- **Reading.** `extractScoreMetadata` in `scoreMetadata.mjs` carries `notices` and `instructions`,
+  cleaned with `cleanScoreText`, '' for none.
+- **Headings.** The rows sit under Song Summary's h2 with no heading of their own, so the text is
+  rendered with `headingOffset: -2, minLevel: 3`: `#####`, an h5 in the progression's item, is an
+  h3 here, `######` an h4, and anything shallower an h3. The same text keeps the same shape, one
+  level under the heading it sits beneath, in both places.
+- **Collapsed** because the text can run long, and every track's heading comes after it.
+
+The check script tests the metadata, through alphaTex and a Guitar Pro 7 file, and the heading
+levels; the verify script opens the saved file with Open File and reads the summary's rows, and a
+copy without the two fields to see neither row.

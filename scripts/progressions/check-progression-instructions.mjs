@@ -1,7 +1,7 @@
 // Checks a progression's notes and instructions: written as alphaTex's \notices and \instructions,
-// read by alphaTab, and opened again as a progression, also after alphaTab's own alphaTex exporter
-// and after a Guitar Pro 7 file made by alphaTab; and the Markdown they are shown as. See
-// docs/progression-instructions.md.
+// read by alphaTab, read into a song's metadata for Song Summary, and opened again as a
+// progression, also after alphaTab's own alphaTex exporter and after a Guitar Pro 7 file made by
+// alphaTab; and the Markdown they are shown as. See docs/progression-instructions.md.
 //
 //   node scripts/progressions/check-progression-instructions.mjs
 
@@ -12,6 +12,7 @@ import {
     songFromProgression, songToAlphaTex, readSongFromScore, progressionFromSong, cleanScoreText
 } from '../../src/shared/songScore.mjs';
 import { markdownToHtml } from '../../src/shared/markdown.mjs';
+import { extractScoreMetadata } from '../../src/shared/scoreMetadata.mjs';
 
 const root = path.join(import.meta.dirname, '..', '..');
 const alphaTab = await import(pathToFileURL(path.join(root, 'node_modules', '@coderline', 'alphatab', 'dist', 'alphaTab.mjs')).href);
@@ -77,6 +78,13 @@ console.log('\n=== Saving and opening ===');
             JSON.stringify([back.progression?.notices, back.progression?.instructions]));
     }
 
+    // Opened with Open File, the same file is a song, and Song Summary shows what the metadata carries.
+    for (const [label, read] of [['written', score], ['through a Guitar Pro 7 file', throughGuitarPro(score)]]) {
+        const meta = extractScoreMetadata(read);
+        check(`${label}: a song's metadata carries both`, meta.notices === notices && meta.instructions === instructions,
+            JSON.stringify([meta.notices, meta.instructions]));
+    }
+
     const notesOnly = songToAlphaTex(songFromProgression({ ...progression, instructions: '' }, { library })).text;
     check('notes alone write no \\instructions', notesOnly.includes('\\notices') && !notesOnly.includes('\\instructions'), notesOnly);
     const without = songToAlphaTex(songFromProgression({ ...progression, notices: '', instructions: '' }, { library })).text;
@@ -98,6 +106,11 @@ console.log('\n=== Shown as Markdown ===');
         show('# One\n### Three'));
     check('lines run together into a paragraph, a blank line starts another', show('a\nb\n\nc') === '<p>a b</p>\n<p>c</p>',
         show('a\nb\n\nc'));
+    // In Song Summary they sit in a list under an h2, so the same text's headings are two levels up.
+    const inSummary = text => markdownToHtml(text, { headingOffset: -2, minLevel: 3 });
+    check('in Song Summary, level 5 and 6 are h3 and h4, anything above h3',
+        inSummary('##### Five\n###### Six\n# One') === '<h3>Five</h3>\n<h4>Six</h4>\n<h3>One</h3>',
+        inSummary('##### Five\n###### Six\n# One'));
     const hostile = show('<img src=x onerror="alert(1)"> [x](javascript:alert(1)) [y](https://e.com/"onmouseover="a)');
     check('raw HTML is escaped and only http and https make links',
         !hostile.includes('<img') && !hostile.includes('href="javascript') && !/href="[^"]*"on/.test(hostile), hostile);

@@ -1,7 +1,7 @@
 // Verifies a progression's notes and instructions against the real app: the editor's Notes and
 // Instructions disclosures and their fields, the Notes and Instructions section of the progression's
-// item with its Markdown, saving as \notices and \instructions, and opening again. See
-// docs/progression-instructions.md.
+// item with its Markdown, saving as \notices and \instructions, opening again, and the saved file
+// opened as a song, where Song Summary shows them. See docs/progression-instructions.md.
 //
 // Runs on a scratch profile (UNSTRUNG_TEST_PROFILE). The system Save dialog is replaced in the main
 // process with one that answers a chosen path; everything after it is the real code.
@@ -13,7 +13,7 @@
 
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { launchApp, runMenuCommand, closeCurrentItem, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { launchApp, runMenuCommand, closeCurrentItem, openSongFile, VISIBLE_PANEL } from '../lib/app-ui.mjs';
 
 let failures = 0;
 const check = (label, condition, detail = '') => {
@@ -275,6 +275,54 @@ try {
     await page.waitForTimeout(1500);
     tab = await tabState();
     check('no Notes and Instructions heading', !tab.includes('H3 Notes and Instructions'), tab.join(' / '));
+
+    console.log('\n=== The saved file opened as a song ===');
+    // Open File reads an .atex as a song, so Song Summary is where its notes and instructions show.
+    // Each summary row as a line; a collapsed row as its summary, whether it is open, and then the
+    // Markdown inside it.
+    const songSummary = () => page.evaluate(selector => {
+        const heading = [...document.querySelector(selector).querySelectorAll('h2')].find(h => h.textContent === 'Song Summary');
+        const list = heading.nextElementSibling;
+        const lines = [];
+        for (const li of list.children) {
+            const details = li.querySelector(':scope > details');
+            if (!details) {
+                lines.push(`LI ${li.textContent.split(' - ')[0]}`);
+                continue;
+            }
+            lines.push(`LI ${details.querySelector('summary').textContent} ${details.open ? 'open' : 'collapsed'}`);
+            for (const el of details.querySelector('.progression-notes').children) {
+                if (el.tagName === 'UL') {
+                    lines.push(`UL marker ${getComputedStyle(el).listStyleType}`);
+                    for (const item of el.children) {
+                        const link = item.querySelector('a');
+                        lines.push(`LI ${item.textContent.trim()}${link ? ` -> ${link.getAttribute('href')}` : ''}`);
+                    }
+                } else lines.push(`${el.tagName} ${el.textContent}`);
+            }
+        }
+        return lines;
+    }, VISIBLE_PANEL);
+    await openSongFile(app, 'Notes.atex', Buffer.from(text, 'utf8'));
+    await page.waitForTimeout(1500);
+    let summary = await songSummary();
+    for (const line of summary) console.log(`  ${line}`);
+    const expectedEnd = [
+        'LI Tracks', 'LI Notes collapsed', 'H3 Recordings', 'UL marker none',
+        'LI The album version -> https://example.com/album?a=1&b=2', 'LI Live at the Rainbow, 1977',
+        'LI Instructions collapsed',
+        'P Intro: pick the riff over A, "one and" then let it ring. Keep the thumb on the 5th string.',
+        'P <b>Not bold</b> [not a link](javascript:alert(1))'
+    ];
+    check('Notes and Instructions are the last rows, after Tracks, collapsed, a ##### heading an h3 under Song Summary',
+        summary.slice(-expectedEnd.length).join(' / ') === expectedEnd.join(' / '), summary.join(' / '));
+
+    const withoutText = text.split('\n').filter(line => !/^\\(notices|instructions) /.test(line)).join('\n');
+    await openSongFile(app, 'Plain.atex', Buffer.from(withoutText, 'utf8'));
+    await page.waitForTimeout(1500);
+    summary = await songSummary();
+    check('a song with neither has no such rows, Tracks the last',
+        summary.at(-1) === 'LI Tracks' && !summary.some(line => / (open|collapsed)$/.test(line)), summary.join(' / '));
 
     check('no console errors', consoleErrors.length === 0, consoleErrors.join(' | '));
 } catch (error) {

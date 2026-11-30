@@ -92,6 +92,22 @@ You can then play along with the progression at a chosen tempo and strumming sty
 And you can edit a generated progression or create your own from scratch.
 For example, if you've found a video describing a song you want to play, you can create a chord progression of that song and practice along with unstrung.
 
+### Blurred Line Between Chord Progressions and Songs
+
+Initially the chord progressions were auto-generated based on chosen settings.
+The ability to create and edit was added to support focusing on specific chord changes.
+As I thought more about the feature, though, I realized chord progressions are a good way to specify simplified versions of songs.
+
+Now a chord progression can have sections, such as intro, verse and chorus, as well as places to write notes and instructions for playing.
+Strumming patterns for each section and measure are there for simplified songs too.
+I'm trying not to turn chord progressions into a full song-editing tool, and to keep them simple enough for beginners.
+Eventually I'd like to support song editing in the part of unstrung that reads and plays tab files.
+
+Each new feature added to chord progressions is not very complicated, and some are fairly trivial.
+They can combine, though, like compound interest, to turn a simple feature into a morass of HTML elements.
+Then I realize, after a long day in Claude, that I've turned chord progressions into a full song-editing tool.
+Hopefully I stop myself before that point.
+
 ## References and Articles
 
 ### The Chord Library

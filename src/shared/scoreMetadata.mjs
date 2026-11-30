@@ -4,6 +4,7 @@
 
 import { PITCH_CLASSES, STANDARD_TUNING_MIDI, identifyChordFromNotes, midiToPitchName } from './musicTheory.mjs';
 import { fileTempo } from './tempo.mjs';
+import { cleanScoreText } from './songScore.mjs';
 
 const KEY_SIGNATURE_NAMES = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 
@@ -1133,6 +1134,11 @@ export function extractScoreMetadata(score, { terseBeats = false, musicXml = fal
         title: score.title || '(untitled)',
         artist: score.artist || null,
         album: score.album || null,
+        // Free text on the whole score, Markdown to unstrung: what a progression saves as alphaTex's
+        // \notices and \instructions, and what a Guitar Pro file calls Notices and Instructions.
+        // '' when there is none. docs/progression-instructions.md.
+        notices: cleanScoreText(score.notices),
+        instructions: cleanScoreText(score.instructions),
         tempo: fileTempo(score),
         tempoVaries,
         feel,

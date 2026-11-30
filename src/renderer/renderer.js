@@ -168,6 +168,30 @@ function addSummaryRow(ul, label, value) {
     ul.append(li);
 }
 
+/**
+ * A song's notes or instructions as the summary's last rows: a collapsed region named Notes or
+ * Instructions, holding the text as Markdown. Left out when there is none, as most files have.
+ * Collapsed because the text can run long, and the tracks come after it.
+ *
+ * Here they sit in a list under Song Summary's h2, so a `#####` heading in the text, an h5 in a
+ * progression's item under its h4, is an h3, and `######` an h4. docs/progression-instructions.md.
+ */
+function appendSummaryText(ul, name, text) {
+    if (!text) return;
+    const li = document.createElement('li');
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = name;
+    const body = document.createElement('div');
+    body.className = 'progression-notes';
+    // markdownToHtml escapes everything first and links only http and https addresses, so a shared
+    // file's text cannot add markup of its own.
+    body.innerHTML = markdownToHtml(text, { headingOffset: -2, minLevel: 3 });
+    details.append(summary, body);
+    li.append(details);
+    ul.append(li);
+}
+
 function buildSummaryPanel(meta, { trackRegionFor } = {}) {
     const container = document.createElement('div');
 
@@ -206,6 +230,8 @@ function buildSummaryPanel(meta, { trackRegionFor } = {}) {
     addSummaryRow(ul, 'Tracks', String(meta.tracks.length) + (meta.otherTrackCount
         ? ` guitar and bass; ${meta.otherTrackCount} other${meta.otherTrackCount === 1 ? ' is' : 's are'} not listed`
         : ''));
+    appendSummaryText(ul, 'Notes', meta.notices);
+    appendSummaryText(ul, 'Instructions', meta.instructions);
     container.append(ul);
 
     if (meta.tracks.length === 0) {
@@ -214,8 +240,8 @@ function buildSummaryPanel(meta, { trackRegionFor } = {}) {
         container.append(p);
     }
 
-    // Each track is an h2 beside Song Summary. The number of tracks is the summary's last row, so
-    // a Tracks heading would only repeat it, and would push everything inside a track a level down.
+    // Each track is an h2 beside Song Summary. The summary already has a row for the number of tracks,
+    // so a Tracks heading would only repeat it, and would push everything inside a track a level down.
     meta.tracks.forEach((track, index) => {
         const trackHeading = document.createElement('h2');
         trackHeading.textContent = `Track ${index + 1} - ${track.name}`;

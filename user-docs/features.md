@@ -196,10 +196,15 @@ It lists what the file says about the song:
 - The time signature, such as 4/4, where the first number is the beats in a measure.
 - The key signature.
 - The number of tracks.
+- Notes and Instructions, where the file has them, each a collapsed section.
 
 The key signature is given as a key: "A minor" where the file marks the key as minor, and the major key alone, such as "C", where it doesn't.
 Most files are marked major whatever the song is, so "C" names the signature, no sharps or flats, more than the key.
 Where the tempo, time signature or key signature changes later in the song, the summary says so.
+
+Notes and Instructions are writing kept in the file, such as a progression's notes and instructions, described under Notes and Instructions for a Progression.
+Guitar Pro files can have them too.
+Each is shown as Markdown, as a progression's are, but its headings are two levels higher, since they sit under Song Summary's level 2 heading: five number signs make a level 3 heading, and six make a level 4.
 
 ### Tracks
 
@@ -736,7 +741,7 @@ Anything else is shown as you typed it, HTML included.
 
 They're saved in the progression's file as alphaTex's notices and instructions fields.
 Guitar Pro files have the same fields, so other programs that read the file take them in their stride rather than refusing it.
-Opened as a song, with Open File, a progression doesn't show its notes or instructions yet.
+Opened as a song, with Open File, a progression shows them at the end of Song Summary.
 
 ### Saving and Opening Progressions
 
