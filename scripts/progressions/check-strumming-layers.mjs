@@ -159,6 +159,17 @@ console.log('\n=== Reading layers from a file\'s patterns ===');
         r.base === 'c' && r.sections === '----a---' && r.measures === '--------', JSON.stringify(r));
     r = read('aaacbaab', ['Verse', null, null, null, 'Chorus', null, null, null]);
     check('a tie inside a section goes to its earliest pattern', same(r, { base: 'a', sections: '----b---', measures: '---c-aa-' }), JSON.stringify(r));
+
+    // Sections with the same name, ignoring case, are read together, as the editor sets them.
+    const sixteen = ['Verse', null, null, null, 'Chorus', null, null, null, 'Verse', null, null, null, 'chorus', null, null, null];
+    r = read('aaaaccccaaaabbcc', sixteen);
+    check('a chorus with two measures varied comes back as entered: the choruses\' pattern, and the two measures\' own',
+        same(r, { base: 'a', sections: '----c-------c---', measures: '------------bb--' }), JSON.stringify(r));
+    r = read('aaaaccccaaaabbbb', sixteen);
+    check('two choruses strummed differently share the earlier pattern, the other chorus\'s measures their own',
+        same(r, { base: 'a', sections: '----c-------c---', measures: '------------bbbb' }), JSON.stringify(r));
+    r = read('aaaaccccaaaacccc', [...sixteen.slice(0, 12), 'Chorus 2', null, null, null]);
+    check('a different name is a different group', same(r, { base: 'a', sections: '----c-------c---', measures: '----------------' }), JSON.stringify(r));
 }
 
 console.log('\n=== Saving and opening ===');

@@ -752,6 +752,8 @@ The file holds strokes only, as decided on 2026-10-14, so opening it has to deci
 is the progression's. The pattern on the most measures is the progression's, the earliest on a
 tie. Within each section, the pattern on most of its measures, earliest on a tie, is the
 section's, where it differs from the progression's. What is left differing is the measures' own.
+Changed the same day, after the first build: sections with the same name, ignoring case, are read
+together, the pattern on most of all their measures being theirs; see Step 1 as built.
 The file always plays the same. What can differ from what
 was entered is which pattern counts as the progression's, and only when the measures' own covered
 more measures than it did; that decides what the Playback Settings list changes. Chosen by Joel
@@ -786,8 +788,19 @@ Joel has not yet heard it with NVDA.
   are most of a section, theirs becomes the section's, and a section whose measures are split
   evenly takes the earlier one, which may be the progression's. Found while writing the app check,
   with two-measure sections. It plays the same; only the wording and what the Playback Settings
-  list changes can differ. Joel may want same-named sections read together, as the editor sets
-  them; not done, since it was not what was decided.
+  list changes can differ.
+- **Sections with the same name are read together** (decided by Joel the same day, after the
+  first build). Read one by one, a progression of Verse, Chorus, Verse, Chorus, four measures each,
+  with Old Faithful for the progression, Eighth-Note Downs for Chorus and Boom-Chicka on the first
+  two measures of the last chorus, reopened with that chorus strumming Boom-Chicka and its last two
+  measures Eighth-Note Downs of their own: a tie, two measures each, going to the earlier. Read
+  together, the choruses' eight measures are six to two, so both strum Eighth-Note Downs and the
+  two measures keep Boom-Chicka, as entered. This matches the editor, which sets a pattern on every
+  section of a name. The cost is two choruses strummed wholly differently, as a file from elsewhere
+  may have them: read together they share the earlier one's pattern and every measure of the other
+  says its own, where read one by one each heading would have said its own. That case was judged
+  rarer, and it reads correctly either way. `readPatternLayers` groups the sections by name,
+  ignoring case; Verse 1 and Verse 2 are still two names.
 - **Strumming for this section** is in Sections, after the name field. It follows the section the
   current measure is in, not only a measure that starts one, so it can be set from anywhere in a
   section; on a measure before the first section, choosing a pattern says "Measure 2 is before the

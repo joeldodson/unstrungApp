@@ -725,8 +725,9 @@ A few details of how the file is written matter when it's opened as a song with 
 - A feel is saved only where it has an effect, so a progression in 6/8 with Triplet eighths chosen opens as Straight.
 - Each measure is written with the strokes it plays, and no pattern names are saved.
 - Opening works the patterns out again: the pattern on the most measures is the progression's, the earliest if two are tied.
-- In each section, the pattern on most of its measures is the section's, where it isn't the progression's, and any other measure has its own.
-- The progression always plays the same, but which pattern counts as the progression's, or a section's, can differ from what you chose, such as where measures with their own pattern cover most of a section.
+- Sections with the same name are taken together, as the editor sets them: the pattern on most of their measures is theirs, where it isn't the progression's, and any other measure has its own.
+- So a chorus with a measure or two strummed differently comes back as you made it.
+- The progression always plays the same, but which pattern counts as the progression's, or a section's, can differ from what you chose, such as where measures with their own pattern cover most of the sections of a name.
 - That decides what the Strumming pattern list under Playback Settings changes.
 - An upstroke is written on the four highest strings of the chord, or all of them for a chord of four strings or fewer, as a hand coming back up catches the top of the chord.
 - Opened as a song, an upstroke plays that way, the lower strings ringing on from the stroke before.

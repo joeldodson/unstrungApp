@@ -93,9 +93,15 @@ function mostCommon(patterns) {
 
 /**
  * The layers of a file's patterns, measure by measure, as decided on 2026-11-29: the pattern on
- * the most measures is the progression's, the earliest on a tie; within each section the pattern
- * on most of its measures, the earliest on a tie, is the section's where it differs from the
- * progression's; what is left differing is the measures' own.
+ * the most measures is the progression's, the earliest on a tie; for each section name, the
+ * pattern on most of the measures of all the sections with that name, ignoring case, the earliest
+ * on a tie, is theirs where it differs from the progression's; what is left differing is the
+ * measures' own.
+ *
+ * Sections with the same name are read together because the editor sets them together, so a
+ * chorus with a measure or two strummed differently comes back as it was entered. Each section was
+ * at first read on its own, which in a chorus of four with two measures varied gave that chorus the
+ * variation as its pattern. Changed by Joel the same day.
  *
  * `patterns` is each measure's pattern; `sections` each measure's section name or null. Returns
  * { base, sectionPatterns, measurePatterns }, the last two measure by measure, null where there is
@@ -105,13 +111,20 @@ export function readPatternLayers(patterns, sections) {
     const base = mostCommon(patterns);
     const sectionPatterns = patterns.map(() => null);
     const measurePatterns = patterns.map(() => null);
-    const spans = sectionSpans(sections.map(section => ({ section })));
+    const groups = new Map();
+    for (const span of sectionSpans(sections.map(section => ({ section })))) {
+        const name = span.name.toLowerCase();
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(span);
+    }
     const below = patterns.map(() => base);
-    for (const span of spans) {
-        const own = mostCommon(patterns.slice(span.first - 1, span.last));
+    for (const spans of groups.values()) {
+        const own = mostCommon(spans.flatMap(span => patterns.slice(span.first - 1, span.last)));
         if (samePattern(own, base)) continue;
-        sectionPatterns[span.first - 1] = own;
-        for (let i = span.first - 1; i < span.last; i++) below[i] = own;
+        for (const span of spans) {
+            sectionPatterns[span.first - 1] = own;
+            for (let i = span.first - 1; i < span.last; i++) below[i] = own;
+        }
     }
     patterns.forEach((pattern, index) => {
         if (!samePattern(pattern, below[index])) measurePatterns[index] = pattern;
