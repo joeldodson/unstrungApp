@@ -66,6 +66,7 @@ Run each with `node <script>`; the comment at the top of each says what it takes
 - `scripts/progressions/verify-saved-progressions.mjs`
 - `scripts/progressions/verify-section-headings.mjs`
 - `scripts/progressions/verify-spinner-keys.mjs`
+- `scripts/progressions/verify-strumming-layers.mjs`
 - `scripts/progressions/verify-track-start-measure.mjs`
 - `scripts/progressions/verify-window-title.mjs`
 - `scripts/settings/verify-default-folder-field.mjs`

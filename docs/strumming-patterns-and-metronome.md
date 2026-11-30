@@ -1,8 +1,8 @@
 # Strumming patterns and a configurable metronome
 
 A record of the design discussion begun 2026-10-14. What has been built since is recorded in the
-dated sections near the end: Stage 1, the built-in patterns, your own patterns, and the Metronome
-item.
+dated sections near the end: Stage 1, the built-in patterns, your own patterns, the Metronome
+item, swing, and patterns on some sections and measures (Step 1 as built).
 
 ## What Joel asked for
 
@@ -686,9 +686,10 @@ palm muting, and humanized timing.
 
 ## Patterns on some measures, and patterns longer than one
 
-Decided with Joel on 2026-11-29, before building. Not built yet. Revised the same day for sections
-in progressions, decided then too (`progression-sections.md`): a section can have a pattern of its
-own, between the progression's and a measure's.
+Decided with Joel on 2026-11-29, before building. Revised the same day for sections in
+progressions, decided then too (`progression-sections.md`): a section can have a pattern of its
+own, between the progression's and a measure's. Step 1 was built the same day; see Step 1 as built,
+after Reading a saved file. Step 2 is not built.
 
 Joel asked for two things. First, a different strumming pattern on some measures of a progression,
 set in the editor, while the progression's own pattern still covers the rest. Second, patterns that
@@ -756,6 +757,82 @@ was entered is which pattern counts as the progression's, and only when the meas
 more measures than it did; that decides what the Playback Settings list changes. Chosen by Joel
 over printing the pattern's name as text above the measure where it takes over, as a lead sheet
 does: more exact, but a convention of unstrung's own inside the file.
+
+### Step 1 as built (2026-11-29)
+
+Joel has not yet heard it with NVDA.
+
+- **Shared logic** is in `src/shared/strummingLayers.mjs`: which pattern each measure strums
+  (`layeredPatterns`), whether a measure or section names its pattern (`ownPatternShown`,
+  `sectionPatternShown`), reading the layers from a file's strokes (`readPatternLayers`), setting a
+  section's pattern by name (`setSectionPattern`), what changing the beats per measure drops
+  (`unfittingPatterns`), the wording, and the Metadata line's additions. Patterns are compared by
+  their strokes on the coarsest grid (`patternKey`), as `namedPatternLike` compares them.
+- **The model.** A measure's own pattern is `pattern` on its item in the progression's `chords`; a
+  section's is `sectionPattern` on the measure that starts it, beside its `section` name. Kept per
+  section start rather than per name, since a file read back can give two sections of one name
+  different patterns; the editor keeps same-named sections alike when it sets them.
+- **Writing and opening.** `songFromProgression` strums each measure with its layer's pattern.
+  `progressionFromSong` no longer refuses a file with several patterns; it reads them as Reading a
+  saved file says. A file with one pattern opens with none on any measure or section.
+- **Kept only where it makes a difference.** Apply in the editor drops a section's pattern that is
+  the progression's, and a measure's own that is what it would strum without it
+  (`tidyPatternLayers`), so what Apply leaves is what reopening the saved file gives, apart from
+  which pattern counts as the progression's. The lists say "strumming" only where a pattern differs
+  from the layer under it, worked out each time, so after the Playback Settings list changes the
+  progression's pattern a measure whose own pattern it now matches reads as plain.
+- **A section's pattern can differ after reopening too.** Reading a saved file says only the
+  progression's can, but a section's follows the same rule: where measures with their own pattern
+  are most of a section, theirs becomes the section's, and a section whose measures are split
+  evenly takes the earlier one, which may be the progression's. Found while writing the app check,
+  with two-measure sections. It plays the same; only the wording and what the Playback Settings
+  list changes can differ. Joel may want same-named sections read together, as the editor sets
+  them; not done, since it was not what was decided.
+- **Strumming for this section** is in Sections, after the name field. It follows the section the
+  current measure is in, not only a measure that starts one, so it can be set from anywhere in a
+  section; on a measure before the first section, choosing a pattern says "Measure 2 is before the
+  first section, so there is no section to strum." and goes back to the progression's pattern.
+  Setting it says "Set for 2 sections named Chorus. They strum Eighth-Note Downs.", or "Chorus
+  strums Eighth-Note Downs." for one.
+- **A new section named as others are** takes their pattern, so a third chorus strums as the other
+  two, and leaving the field with tab says so: "Chorus starts at measure 8, strumming Eighth-Note
+  Downs." Clearing a section's name takes its pattern away with its start; removing the measure
+  that starts it passes the pattern on with the start.
+- **Strumming for Some Measures** comes after Sections, both after the row of measure buttons:
+  Sections was already there, and its list is the section's half of the same idea. First measure
+  and Last measure follow the current measure of the Measures list, as the section field does, so
+  arrowing through the measures resets them. Apply to Measures says "Measures 9 to 12 strum
+  Boom-Chicka." or, for the progression's pattern, "Measures 9 to 12 have no pattern of their own."
+  Numbers outside the measures, or a last measure before the first, are refused with focus on the
+  field. Its list is labelled Strumming pattern, as the design says, the same as the list at the
+  top of the dialog; inside the disclosure that should be clear, but NVDA's list of form fields
+  will show two of that name.
+- **Both lists** start with "The progression's pattern", then the patterns for the time signature,
+  then any pattern without a name that the progression already strums, as "From this progression:
+  D - - U D - D U", so a pattern from a file can be put on other measures. They are refilled when
+  the time signature or the progression's pattern changes.
+- **A duplicate keeps the measure's own pattern; an inserted measure has none.** Patterns are in
+  the editor's snapshot, so changing one is an unsaved change Escape will not throw away.
+- **Changing beats per measure** drops measure and section patterns that no longer fit, and Apply
+  says so after its usual words: "Strumming patterns on 2 measures and 2 sections were dropped,
+  since they do not fit 3/4." Sections are counted too, since theirs no longer fit either.
+- **The tab.** Measures read "C, strumming Boom-Chicka" in the Progression list, section headings
+  "Chorus, measures 5 to 6, strumming Eighth-Note Downs". The Section dropdown in Measures to Play
+  keeps the heading's words without the strumming, since it chooses measures. The Metadata line is
+  as decided, with measure numbers as "measures 4 and 6" or "measures 3, 9 to 12 and 15". Where
+  Am I adds ", strumming Boom-Chicka" after the chords. The late-chord note in the editor ("The
+  pattern first strums C on 3.") uses the measure's own layered pattern.
+- **Feel.** It stays one setting, kept or dropped by the progression's pattern alone, as before.
+  A measure on another grid plays as the file then says: a feel moves only notes of the value it
+  pairs, so a measure in sixteenths under triplet eighths plays straight, and one in eighths under
+  a sixteenth feel too. That is what the track player and other programs do with the file anyway,
+  so nothing was added for it. `check-strumming-layers.mjs` checks it by playing such a file.
+- **Checks.** `scripts/progressions/check-strumming-layers.mjs`, in `npm test`, covers the shared
+  logic, the writer, reading files back, also after alphaTab's exporter, and the feel.
+  `scripts/progressions/verify-strumming-layers.mjs` drives the app: both lists and their labels,
+  Apply to Measures, moving and duplicating, the Measures list, the tab's list and headings,
+  Metadata, Where Am I, the Playback Settings list, saving, reopening, editing again and changing
+  the beats per measure.
 
 ### Step 2: patterns longer than one measure
 

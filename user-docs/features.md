@@ -520,6 +520,7 @@ It changes with the tempo.
 The strumming pattern is given by its name and its strokes, such as Old Faithful: D - D U - U D U.
 A pattern unstrung doesn't have a name for is given by its strokes alone.
 A progression with a feel names it after the strokes: Old Faithful: D - D U - U D U, triplet eighths (swing).
+Where sections or measures have patterns of their own, described under Strumming for Sections and Measures, the line adds each section's and then the measures with their own, such as "Old Faithful: D - D U - U D U; Chorus, Eighth-Note Downs: D D D D D D D D; other patterns in measures 9 to 12".
 The cadence is the chord change that ends a progression, and its name, such as authentic, says what kind of ending it is.
 A progression with sections lists them in order, such as "Sections - Intro, Verse 1, Chorus, Verse 2, Chorus".
 
@@ -529,6 +530,11 @@ A progression with sections has its measures split by section under Progression.
 Each section has a level 4 heading with its name and measures, such as "Chorus, measures 9 to 16", followed by its measures, so h moves from section to section as it does through a song's.
 Measures before the first section are under "Before the first section, measures 1 to 2", as in a song.
 A progression without sections is one list.
+
+A measure with a strumming pattern of its own says it after its chords, such as "C, strumming Boom-Chicka".
+A section with one says it in its heading, such as "Chorus, measures 9 to 16, strumming Eighth-Note Downs".
+A pattern unstrung has no name for is given by its strokes.
+Measures that strum their section's pattern, or the progression's, read as before.
 
 In Progression, each measure is followed by a button, Add measure 5 to selection, which works as a track's does; see Practicing Measure by Measure.
 It says what the selection now is, such as "Selection is now measures 2 through 5."
@@ -548,6 +554,7 @@ Playback Settings has a track's settings, described under Playback Settings for 
 - **Strumming pattern.**
   Changing it carries on from where the progression is, so you can try patterns while it plays.
   Like the tempo, it isn't counted as an unsaved change, but saving keeps the pattern you're on.
+  It changes the progression's pattern only; sections and measures with their own keep them.
 - **Feel,** described under Feel, in Strumming Patterns.
   Like the pattern, it changes while the progression plays, isn't counted as an unsaved change, and is saved with the progression.
 - **Speak the next measure,** checked by default, where a song's isn't.
@@ -569,6 +576,7 @@ The Section dropdown starts with Entire Progression, then has one entry for each
 
 Playback Controls has a track's buttons: Play and Where Am I; Slower, Faster and Default Tempo; Restart Selection, Previous Measure, Next Measure and Start of Measure.
 Default Tempo goes back to the tempo the progression opened with, until you type another into the Tempo field.
+Where Am I names a measure's own strumming pattern after its chords, as the Progression list does: "Measure 9 of 16, C, strumming Boom-Chicka, beat 2".
 
 The keys are a track's, listed under Playback Keys, l for Loop included.
 Like a track's, they work while focus is in the progression, and not on the unstrung menu button or in the list of open items.
@@ -657,13 +665,43 @@ A section moves with the measure that starts it.
 An inserted or duplicated measure starts no section, so it joins the one it's put in.
 Removing the measure that starts a section starts it at the next measure instead, unless that measure starts a section of its own.
 
+#### Strumming for Sections and Measures
+
+The Strumming pattern list at the top of the dialog is the progression's pattern.
+A section, or some measures, can strum a different one.
+The most specific wins: a measure's own pattern, then its section's, then the progression's.
+These are for progressions that are songs, where a verse might strum one way and a chorus another, and most progressions don't need them.
+
+In Sections, after the name field, is a list called Strumming for this section.
+It's for the section the current measure is in.
+Its first option is The progression's pattern, then the patterns for the time signature.
+Choosing one sets it on every section with the same name, whatever its capitals, and says so, such as "Set for 3 sections named Chorus. They strum Eighth-Note Downs."
+Verse 1 and Verse 2 are different names.
+On a measure before the first section there's no section to set, and choosing a pattern says so.
+A new section given a name that other sections have strums as they do.
+
+After Sections is another collapsed section, Strumming for Some Measures.
+It has First measure and Last measure, which start on the current measure, then a Strumming pattern list, then an Apply to Measures button.
+Apply to Measures gives the pattern to those measures and every one between, and says so, such as "Measures 9 to 12 strum Boom-Chicka."
+Choosing The progression's pattern takes their own patterns away, so they strum their section's, or the progression's.
+A pattern from a file that unstrung has no name for is in both lists, after the named ones, so it can be used on other measures too.
+
+In the list of measures, a measure with its own pattern says it after its chords, such as "C, strumming Boom-Chicka".
+A measure keeps its pattern when it's moved or duplicated.
+A section's pattern moves with the measure that starts it, as its name does.
+
+Changing the beats per measure drops the patterns that no longer fit, and Apply Changes says how many, such as "Strumming patterns on 2 measures and 1 section were dropped, since they do not fit 3/4."
+
+The feel is one setting for the whole progression, decided by the progression's pattern.
+A feel moves only the notes it pairs, so a measure strumming sixteenths under a swing feel plays straight, as it would in a song file.
+
 ### Saving and Opening Progressions
 
 Save Progression, or ctrl+s, saves the progression.
 The first time, unstrung suggests a name such as Am-60-intermediate-occasional: the key, the number of measures, the level and the setting for chords from outside the key.
 Save Progression As, or ctrl+shift+s, saves a copy under a new name.
 
-The key, time signature, chords, sections, strumming pattern, feel and tempo are saved, the pattern, feel and tempo as they're set under Playback Settings.
+The key, time signature, chords, sections, strumming patterns, feel and tempo are saved, the progression's pattern, the feel and the tempo as they're set under Playback Settings.
 The metronome and the number of repeats aren't.
 Opening a progression sets the tempo to the one it was saved with.
 
@@ -680,6 +718,11 @@ A few details of how the file is written matter when it's opened as a song with 
 - Sections are marked on the measures where they start, as music programs mark them, so a song file with sections keeps them when it's opened as a progression, and a progression's sections are headings when it's opened as a song.
 - The first chord of a section is named even when the measure before has the same chord, as sheet music reprints it, so the section's first measure heading names its chord.
 - A feel is saved only where it has an effect, so a progression in 6/8 with Triplet eighths chosen opens as Straight.
+- Each measure is written with the strokes it plays, and no pattern names are saved.
+- Opening works the patterns out again: the pattern on the most measures is the progression's, the earliest if two are tied.
+- In each section, the pattern on most of its measures is the section's, where it isn't the progression's, and any other measure has its own.
+- The progression always plays the same, but which pattern counts as the progression's, or a section's, can differ from what you chose, such as where measures with their own pattern cover most of a section.
+- That decides what the Strumming pattern list under Playback Settings changes.
 - An upstroke is written on the four highest strings of the chord, or all of them for a chord of four strings or fewer, as a hand coming back up catches the top of the chord.
 - Opened as a song, an upstroke plays that way, the lower strings ringing on from the stroke before.
 - Earlier versions of unstrung wrote every string on an upstroke; those files still open, and are written the new way when saved again.
@@ -692,7 +735,7 @@ The folder is shown as a tree.
 upArrow and downArrow move, rightArrow and leftArrow open and close a folder, a letter moves to the next name starting with that letter, and enter opens the progression.
 
 Any file that can't be opened is listed after the tree with the reason.
-That includes music chord practice can't show, such as single notes rather than chords, more than one strumming pattern, or a feel, such as swing, that changes partway through.
+That includes music chord practice can't show, such as single notes rather than chords, or a feel, such as swing, that changes partway through.
 A file like that can still be opened as a song with Open File, where it plays as written.
 A folder that holds a great deal besides progressions, such as Documents itself, is listed only in part, and the dialog says so.
 Choose a folder just for saved progressions.

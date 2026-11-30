@@ -29,6 +29,7 @@ import {
     feelApplies, feelPairTicks, FEELS
 } from './strummingPatterns.mjs';
 import { DEFAULT_TEMPO, scoreTempo } from './tempo.mjs';
+import { layeredPatterns, patternFits, readPatternLayers } from './strummingLayers.mjs';
 
 export const TICKS_PER_QUARTER = 960;
 
@@ -136,8 +137,9 @@ export function progressionQuarterTempo(tempo, beatUnit) {
 }
 
 /**
- * A generated or edited progression as a song, with one pattern throughout. Each measure is its
- * chord, and the `laterChords` after it, each with the beat it starts on.
+ * A generated or edited progression as a song. Each measure is its chord, and the `laterChords`
+ * after it, each with the beat it starts on, strummed with its own pattern, its section's, or
+ * `pattern`, the progression's (strummingLayers.mjs).
  *
  * `feel` is one of FEELS' ids, or null for straight; `swing`, as chord practice still gives it until
  * its Feel list comes in stage 3, means triplet eighths. The song's `feel` is kept only where it has
@@ -146,7 +148,10 @@ export function progressionQuarterTempo(tempo, beatUnit) {
 export function songFromProgression(progression, {
     library, tempo = DEFAULT_TEMPO, pattern = null, title = '', swing = false, feel = null
 }) {
-    const songPattern = pattern ?? everyBeatDown(progression.beatsPerBar);
+    const songPattern = patternFits(pattern, progression.beatsPerBar) ? pattern : everyBeatDown(progression.beatsPerBar);
+    // Each measure's own pattern, else its section's, else the progression's. The feel is judged by
+    // the progression's alone (docs/strumming-patterns-and-metronome.md, Step 1).
+    const measurePatterns = layeredPatterns(progression.chords, songPattern, progression.beatsPerBar);
     const wanted = feel ?? (swing ? 'triplet8th' : null);
     const kept = feelApplies(wanted, progression.beatUnit, songPattern.slotsPerBeat) ? wanted : null;
     return {
@@ -164,7 +169,7 @@ export function songFromProgression(progression, {
         // Played at mf, chord practice's level, rather than the f alphaTab reads a note with no
         // dynamic as (docs/one-player.md, decision 15, settled by Joel 2026-11-12).
         dynamic: 'mf',
-        measures: progression.chords.map(chord => ({
+        measures: progression.chords.map((chord, index) => ({
             // A section's name on the measure where it starts, written as \section
             // (docs/progression-sections.md). Until 2026-11-29 progressions had none.
             section: chord.section ?? null,
@@ -173,7 +178,7 @@ export function songFromProgression(progression, {
                     root: c.root, suffix: c.suffix, beat: c.beat,
                     frets: libraryFrets(library, c) ?? spelledFrets(c)
                 })),
-            pattern: { slotsPerBeat: songPattern.slotsPerBeat, slots: songPattern.slots }
+            pattern: { slotsPerBeat: measurePatterns[index].pattern.slotsPerBeat, slots: measurePatterns[index].pattern.slots }
         }))
     };
 }
@@ -731,11 +736,14 @@ export function readSongFromScore(score, { library, trackIndex = 0 }) {
 }
 
 /**
- * A song as chord practice shows it: chords in each measure, one strumming pattern throughout.
- * A measure's first chord is its entry in `chords`, and any after it are its `laterChords`.
+ * A song as chord practice shows it: chords in each measure, and the strumming patterns in three
+ * layers. A measure's first chord is its entry in `chords`, and any after it are its `laterChords`.
+ * The pattern on most measures is the progression's `pattern`; a section's, where it differs, is
+ * the `sectionPattern` of the measure starting it, and a measure's own is its `pattern`
+ * (readPatternLayers). Until 2026-11-29 a file with more than one pattern was refused.
  *
  * Returns { progression } in the shape chord practice is built from, with the song's tempo and
- * pattern, or { error } saying, in the words the Open dialog uses, what chord practice cannot show
+ * patterns, or { error } saying, in the words the Open dialog uses, what chord practice cannot show
  * yet. A saved song does not record that it was generated, so it reads as made by hand.
  */
 export function progressionFromSong(song, { library, maxMeasures = 256 }) {
@@ -751,7 +759,7 @@ export function progressionFromSong(song, { library, maxMeasures = 256 }) {
     // stage 3 of docs/one-player.md. Until then a feel other than triplet eighths was refused.
 
     const chords = [];
-    let pattern = null;
+    const patterns = [];
     for (const [index, measure] of song.measures.entries()) {
         const number = index + 1;
         if (measure.form === 'written') return { error: `measure ${number} is written out, because ${measure.reason}` };
@@ -763,11 +771,7 @@ export function progressionFromSong(song, { library, maxMeasures = 256 }) {
             }
         }
         const [chord, ...later] = measure.chords;
-        const text = formatStrummingPattern(measure.pattern.slots);
-        if (pattern && text !== pattern.text) {
-            return { error: 'it uses more than one strumming pattern, which chord practice cannot show yet' };
-        }
-        pattern ??= { text, slotsPerBeat: measure.pattern.slotsPerBeat, slots: measure.pattern.slots };
+        patterns.push({ slotsPerBeat: measure.pattern.slotsPerBeat, slots: measure.pattern.slots });
         chords.push({
             root: chord.root, suffix: chord.suffix,
             // Kept, so a song file with sections keeps them when opened as a progression.
@@ -775,6 +779,12 @@ export function progressionFromSong(song, { library, maxMeasures = 256 }) {
             ...(later.length ? { laterChords: later.map(c => ({ root: c.root, suffix: c.suffix, beat: c.beat })) } : {})
         });
     }
+    const layers = readPatternLayers(patterns, chords.map(chord => chord.section ?? null));
+    const pattern = layers.base;
+    chords.forEach((chord, index) => {
+        if (layers.sectionPatterns[index]) chord.sectionPattern = layers.sectionPatterns[index];
+        if (layers.measurePatterns[index]) chord.pattern = layers.measurePatterns[index];
+    });
     return {
         progression: {
             key: song.key,

@@ -33,6 +33,10 @@ import {
     removeMeasureSection, sectionOfMeasure, COMMON_SECTION_NAMES
 } from '../shared/sections.mjs';
 import {
+    patternFits, samePattern, ownPatternShown, sectionPatternShown, tidyPatternLayers, unfittingPatterns,
+    setSectionPattern, patternForSectionName, patternName, layeredPatterns, layeredStrummingText
+} from '../shared/strummingLayers.mjs';
+import {
     chordsInMeasure, parseMeasureChords, formatMeasureChords, formatBeat, chordsStruckLate, formatHarmony,
     spokenMeasureWords, spokenMeasureTimes, songSpokenChords, SPOKEN_REPEAT, SPOKEN_WORD_GAP_SECONDS
 } from '../shared/measureChords.mjs';
@@ -3458,6 +3462,12 @@ function announceCurrentMeasure(state) {
     }
     const harmony = state.harmonies[index] ?? [];
     if (harmony.length > 0) text += `, ${formatHarmony(harmony)}`;
+    // A progression's measure with a strumming pattern of its own says it, as its list item does.
+    const { progression } = state;
+    if (progression?.chords?.[index]) {
+        text += measureStrummingWords(progression.chords, index, progressionPattern(progression),
+            progression.beatsPerBar, progression.beatUnit);
+    }
     const bar = state.audioTrack.bars[index];
     if (bar) {
         // A pickup's first beat is not beat 1, and one of a beat and a half starts on the and of
@@ -5146,7 +5156,7 @@ function refreshProgressionLength(state) {
 /** The Strumming line of the Metadata list, and the note saying whether the feel has any effect. */
 function refreshChordPracticeStrumming(state) {
     const { progression } = state;
-    state.ui.strummingItem.textContent = `Strumming - ${progressionPatternLabel(progression)}`;
+    state.ui.strummingItem.textContent = `Strumming - ${progressionStrummingText(progression)}`;
     showFeelNote(state.ui.feelNote, progression.feel, progression.beatsPerBar, progression.beatUnit,
         progressionPattern(progression).slotsPerBeat);
 }
@@ -5359,7 +5369,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
         ul.className = 'chord-progression progression-list';
         for (let number = first; number <= last; number++) {
             const item = document.createElement('li');
-            item.append(formatMeasureChords(chordsInMeasure(progression.chords[number - 1])), ' ');
+            item.append(progressionMeasureText(progression, number - 1), ' ');
             const add = document.createElement('button');
             add.type = 'button';
             add.textContent = `Add measure ${number} to selection`;
@@ -5374,7 +5384,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
     if (groups.length === 0) container.append(measureList(1, progression.chords.length));
     for (const group of groups) {
         const sectionHeading = document.createElement('h4');
-        sectionHeading.textContent = sectionGroupText(group);
+        sectionHeading.textContent = progressionSectionHeadingText(progression, group);
         container.append(sectionHeading, measureList(group.first, group.last));
     }
 
@@ -5557,6 +5567,10 @@ function prepareProgression({
         outsideKey: outsideKey(chord),
         // The name of the section starting at this measure (docs/progression-sections.md).
         ...(chord.section ? { section: chord.section } : {}),
+        // Its section's strumming pattern, on the measure starting it, and the measure's own, where
+        // they fit (docs/strumming-patterns-and-metronome.md, Step 1).
+        ...(chord.section && patternFits(chord.sectionPattern, beatsPerBar) ? { sectionPattern: chord.sectionPattern } : {}),
+        ...(patternFits(chord.pattern, beatsPerBar) ? { pattern: chord.pattern } : {}),
         ...(chord.laterChords?.length ? {
             laterChords: chord.laterChords.map(later => ({
                 root: later.root, suffix: later.suffix, beat: later.beat, outsideKey: outsideKey(later)
@@ -5587,7 +5601,7 @@ function chordPracticeMetadataRows(progression) {
         rows.push(
             `Level - ${levelName}`,
             `Time signature - ${progression.beatsPerBar}/${progression.beatUnit}`,
-            `Strumming - ${progressionPatternLabel(progression)}`,
+            `Strumming - ${progressionStrummingText(progression)}`,
             `Length - ${progression.chords.length} measures`,
             ...[sectionsMetadataLine(progression.chords)].filter(Boolean),
             `Ends with - ${progression.cadence ?? 'no cadence available in this key'}`,
@@ -5601,7 +5615,7 @@ function chordPracticeMetadataRows(progression) {
         .filter(chord => chord.outsideKey || chord.borrowed).length;
     rows.push(
         `Time signature - ${progression.beatsPerBar}/${progression.beatUnit}`,
-        `Strumming - ${progressionPatternLabel(progression)}`,
+        `Strumming - ${progressionStrummingText(progression)}`,
         `Length - ${progression.chords.length} measures`,
         // Only where there are sections: "Sections - Intro, Verse 1, Chorus".
         ...[sectionsMetadataLine(progression.chords)].filter(Boolean),
@@ -5722,6 +5736,41 @@ function progressionPatternLabel(progression) {
     const label = strummingPatternLabel(progressionPattern(progression), progression.beatsPerBar, progression.beatUnit);
     const feel = FEELS.find(f => f.id === progressionFeel(progression));
     return feel ? `${label}, ${feel.label.charAt(0).toLowerCase()}${feel.label.slice(1)}` : label;
+}
+
+/**
+ * The Metadata list's Strumming line, after "Strumming - ": the progression's pattern and feel, then
+ * each section with a pattern of its own and the measures with theirs, where there are any.
+ * "Old Faithful: D - D U - U D U; Chorus, Eighth-Note Downs: D D D D D D D D; other patterns in
+ * measures 9 to 12" (docs/strumming-patterns-and-metronome.md, Step 1).
+ */
+function progressionStrummingText(progression) {
+    return progressionPatternLabel(progression) + layeredStrummingText(progression.chords,
+        progressionPattern(progression), progression.beatsPerBar, progression.beatUnit, ownStrummingPatterns);
+}
+
+/**
+ * ", strumming Boom-Chicka" for a measure, counted from 0, with a pattern of its own that differs
+ * from its section's or the progression's; '' for any other. A pattern without a name gives its
+ * strokes. In the tab's Progression list, Where Am I and the editor's Measures list alike.
+ */
+function measureStrummingWords(chords, index, base, beatsPerBar, beatUnit) {
+    const own = ownPatternShown(chords, index, base, beatsPerBar);
+    return own ? `, strumming ${patternName(own, beatsPerBar, beatUnit, ownStrummingPatterns)}` : '';
+}
+
+/** A measure in the tab's Progression list: "C", or "C, strumming Boom-Chicka" with its own pattern. */
+function progressionMeasureText(progression, index) {
+    return formatMeasureChords(chordsInMeasure(progression.chords[index])) + measureStrummingWords(progression.chords,
+        index, progressionPattern(progression), progression.beatsPerBar, progression.beatUnit);
+}
+
+/** A section's heading in the tab: "Chorus, measures 9 to 16", then ", strumming Eighth-Note Downs" where it has its own. */
+function progressionSectionHeadingText(progression, group) {
+    const text = sectionGroupText(group);
+    if (!group.name) return text;
+    const own = sectionPatternShown(progression.chords, group.first - 1, progressionPattern(progression), progression.beatsPerBar);
+    return own ? `${text}, strumming ${patternName(own, progression.beatsPerBar, progression.beatUnit, ownStrummingPatterns)}` : text;
 }
 
 /** The feel the progression is played with: its own, where its pattern has pairs for it to move. */
@@ -8196,7 +8245,9 @@ async function openProgressionOpenDialog({ opener = document.activeElement, opti
 // A measure's chords are typed as a list, "G D C@4": see measureChords.mjs for how they are
 // placed. editor.measures holds each measure as [{ root, suffix, beat }], or null before it has
 // any. editor.sections holds, measure by measure, the name of the section starting there, or null
-// (docs/progression-sections.md).
+// (docs/progression-sections.md). editor.measurePatterns holds each measure's own strumming
+// pattern, and editor.sectionPatterns the pattern of the section starting there, or null
+// (docs/strumming-patterns-and-metronome.md, Step 1).
 
 const editorDialog = document.getElementById('progression-editor-dialog');
 // The dialog's name, without the words Dialog Box that follow it in its heading.
@@ -8222,10 +8273,17 @@ const editorApplyButton = document.getElementById('progression-editor-apply-butt
 const editorSectionLabel = document.getElementById('progression-editor-section-label');
 const editorSectionInput = document.getElementById('progression-editor-section-input');
 const editorSectionSuggestions = document.getElementById('progression-editor-section-suggestions');
+const editorSectionPatternSelect = document.getElementById('progression-editor-section-pattern-select');
+const editorMeasureStrumming = document.getElementById('progression-editor-measure-strumming');
+const editorStrumFirstInput = document.getElementById('progression-editor-strum-first-input');
+const editorStrumLastInput = document.getElementById('progression-editor-strum-last-input');
+const editorMeasurePatternSelect = document.getElementById('progression-editor-measure-pattern-select');
 
 const editor = {
     measures: [],
     sections: [],
+    measurePatterns: [],
+    sectionPatterns: [],
     sectionSuggestions: [],
     sectionSuggestionIndex: -1,
     current: 0,
@@ -8244,9 +8302,25 @@ function editorKey() {
 }
 
 function editorSnapshot() {
+    const keys = list => list.map(pattern => (pattern ? formatStrummingPattern(pattern.slots) : null));
     return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
         editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
-        editorPatternSelect.value, editorFeelSelect.value, editor.sections]);
+        editorPatternSelect.value, editorFeelSelect.value, editor.sections,
+        keys(editor.measurePatterns), keys(editor.sectionPatterns)]);
+}
+
+/** The progression's pattern as the editor's Strumming pattern list has it, made to fit. */
+function editorBasePattern() {
+    return progressionPattern({ beatsPerBar: editorBeatsPerBar(), pattern: selectedPattern(editorPatternSelect) });
+}
+
+/** The editor's measures as strummingLayers.mjs reads them: section, its pattern, the measure's own. */
+function editorLayerChords() {
+    return editor.measures.map((_, index) => ({
+        section: editor.sections[index] ?? null,
+        sectionPattern: editor.sectionPatterns[index] ?? null,
+        pattern: editor.measurePatterns[index] ?? null
+    }));
 }
 
 function editorKeyClasses() {
@@ -8257,41 +8331,66 @@ function editorKeyClasses() {
 /**
  * What a measure option says: its chords, and which are outside the key. One chord says only
  * "outside the key"; with several, the ones outside it are named. A measure starting a section
- * says its name first: "Chorus: G".
+ * says its name first: "Chorus: G". A measure with a strumming pattern of its own says it last:
+ * "C, strumming Boom-Chicka".
  */
-function editorMeasureLabel(measure, keyClasses, section = null) {
+function editorMeasureLabel(measure, keyClasses, section = null, strumming = '') {
     const prefix = section ? `${section}: ` : '';
-    if (!measure) return `${prefix}no chord`;
+    if (!measure) return `${prefix}no chord${strumming}`;
     const outside = measure.filter(chord => !isChordInKey(chordLibraryEntry(chord), keyClasses));
     const text = prefix + formatMeasureChords(measure);
-    if (outside.length === 0) return text;
-    if (measure.length === 1) return `${text}, outside the key`;
+    if (outside.length === 0) return text + strumming;
+    if (measure.length === 1) return `${text}, outside the key${strumming}`;
     const names = [...new Set(outside.map(chordDisplayName))];
     const listed = names.length === 1 ? names[0]
         : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-    return `${text}, ${listed} outside the key`;
+    return `${text}, ${listed} outside the key${strumming}`;
 }
 
-/** Puts a measure's chords and section into its option in the list, in place. */
+/** What strummingLayers.mjs needs to word the editor's measures, worked out once for a pass. */
+const editorLayers = () => ({
+    chords: editorLayerChords(), base: editorBasePattern(),
+    beatsPerBar: editorBeatsPerBar(), beatUnit: signatureNumber(editorBeatUnitInput)
+});
+
+/** The label of measure `index` in the list. */
+function editorOptionText(index, keyClasses, layers) {
+    return editorMeasureLabel(editor.measures[index], keyClasses, editor.sections[index],
+        measureStrummingWords(layers.chords, index, layers.base, layers.beatsPerBar, layers.beatUnit));
+}
+
+/** Puts a measure's chords, section and strumming into its option in the list, in place. */
 function refreshEditorMeasureOption(index) {
     const option = editorMeasures.children[index];
-    if (option) {
-        option.textContent = editorMeasureLabel(editor.measures[index], editorKeyClasses(), editor.sections[index]);
+    if (option) option.textContent = editorOptionText(index, editorKeyClasses(), editorLayers());
+}
+
+/**
+ * Every option's text, in place: for a change that can alter what other measures say, such as a
+ * section's pattern, a section starting or ending, or the progression's pattern.
+ */
+function refreshEditorMeasureOptions() {
+    const keyClasses = editorKeyClasses();
+    const layers = editorLayers();
+    for (const [index, option] of [...editorMeasures.children].entries()) {
+        option.textContent = editorOptionText(index, keyClasses, layers);
     }
 }
 
 function renderEditorMeasures() {
     const keyClasses = editorKeyClasses();
+    const layers = editorLayers();
     editorMeasures.replaceChildren();
-    for (const [index, chord] of editor.measures.entries()) {
+    for (const index of editor.measures.keys()) {
         const option = document.createElement('li');
         option.setAttribute('role', 'option');
         option.id = `progression-editor-measure-${index}`;
         option.tabIndex = index === editor.current ? 0 : -1;
         option.setAttribute('aria-selected', String(index === editor.current));
-        option.textContent = editorMeasureLabel(chord, keyClasses, editor.sections[index]);
+        option.textContent = editorOptionText(index, keyClasses, layers);
         editorMeasures.append(option);
     }
+    for (const input of [editorStrumFirstInput, editorStrumLastInput]) input.max = String(editor.measures.length);
 }
 
 /** Makes a measure current without moving focus: what the buttons do. */
@@ -8324,6 +8423,7 @@ function syncEditorChordField() {
     editorChordInput.value = '';
     closeEditorSuggestions();
     syncEditorSectionField();
+    syncEditorMeasureStrumming();
 }
 
 // Emptied a few seconds after each message. The message is spoken when it is set; left in place,
@@ -8351,6 +8451,10 @@ function editorInsert({ duplicate = false, moveFocus = false, toChordField = fal
     editor.measures.splice(editor.current + 1, 0, copy);
     // A new measure, or a copy, starts no section: it joins the one it is inserted into.
     editor.sections.splice(editor.current + 1, 0, null);
+    editor.sectionPatterns.splice(editor.current + 1, 0, null);
+    // A copy keeps the measure's own strumming pattern; a new measure has none.
+    editor.measurePatterns.splice(editor.current + 1, 0,
+        copy ? editor.measurePatterns[editor.current] ?? null : null);
     editor.current += 1;
     renderEditorMeasures();
     if (toChordField) {
@@ -8376,6 +8480,11 @@ function editorRemove({ moveFocus = false } = {}) {
     // measure starts none of its own: removing the first measure of a chorus keeps the chorus.
     const { sections, moved } = removeMeasureSection(editor.sections, editor.current);
     editor.sections = sections;
+    // The section's strumming pattern goes where its start goes.
+    const sectionPattern = editor.sectionPatterns[editor.current] ?? null;
+    editor.sectionPatterns.splice(editor.current, 1);
+    if (moved) editor.sectionPatterns[editor.current] = sectionPattern;
+    editor.measurePatterns.splice(editor.current, 1);
     editor.current = Math.min(editor.current, editor.measures.length - 1);
     renderEditorMeasures();
     if (moveFocus) focusEditorMeasure(editor.current);
@@ -8393,8 +8502,10 @@ function editorMove(delta, { moveFocus = false } = {}) {
     const measures = editor.measures;
     [measures[editor.current], measures[target]] = [measures[target], measures[editor.current]];
     // A section start moves with its measure.
-    const sections = editor.sections;
-    [sections[editor.current], sections[target]] = [sections[target], sections[editor.current]];
+    // A measure keeps its own strumming pattern, and a section start keeps its section's.
+    for (const list of [editor.sections, editor.sectionPatterns, editor.measurePatterns]) {
+        [list[editor.current], list[target]] = [list[target], list[editor.current]];
+    }
     editor.current = target;
     renderEditorMeasures();
     if (moveFocus) focusEditorMeasure(target);
@@ -8582,9 +8693,9 @@ function editorBeatsPerBar() {
  * Said after the chords are taken: it is how they will sound, not a mistake.
  */
 function editorLateChordsNote(measure) {
-    const late = chordsStruckLate(measure, progressionPattern({
-        beatsPerBar: editorBeatsPerBar(), pattern: selectedPattern(editorPatternSelect)
-    }), editorBeatsPerBar());
+    // The pattern this measure strums: its own, its section's or the progression's.
+    const pattern = layeredPatterns(editorLayerChords(), editorBasePattern(), editorBeatsPerBar())[editor.current].pattern;
+    const late = chordsStruckLate(measure, pattern, editorBeatsPerBar());
     return late.map(({ chord, heardAt }) => (heardAt === null
         ? `The pattern does not strum ${chordDisplayName(chord)} before the next chord.`
         : `The pattern first strums ${chordDisplayName(chord)} on ${formatBeat(heardAt)}.`)).join(' ');
@@ -8691,6 +8802,7 @@ function syncEditorSectionField() {
     editorSectionLabel.textContent = `Section starting at measure ${editor.current + 1}`;
     editorSectionInput.value = editor.sections[editor.current] ?? '';
     closeEditorSectionSuggestions();
+    syncEditorSectionPatternSelect();
 }
 
 function editorSectionSuggestionsFor(text) {
@@ -8751,15 +8863,26 @@ function commitEditorSection({ returnToList = false } = {}) {
     const name = cleanSectionName(editorSectionInput.value);
     const before = editor.sections[index] ?? null;
     editorSectionInput.value = name ?? '';
+    let strumming = '';
     if (name !== before) {
         editor.sections[index] = name;
-        refreshEditorMeasureOption(index);
+        // Ending a section takes its pattern with it. A new section named as others are strums as
+        // they do, so a third chorus is strummed like the other two.
+        if (!name) editor.sectionPatterns[index] = null;
+        else if (!before) {
+            const pattern = patternForSectionName(editor.sections, editor.sectionPatterns, name, index);
+            editor.sectionPatterns[index] = pattern;
+            if (pattern) strumming = `, strumming ${editorPatternName(pattern)}`;
+        }
+        // Other measures can change what they say: one whose own pattern is now its section's.
+        refreshEditorMeasureOptions();
+        syncEditorSectionPatternSelect();
     }
     if (returnToList) focusEditorMeasure(index);
     if (name === before) return;
     if (name) {
         // Heard from the option itself when focus goes back to it.
-        if (!returnToList) editorAnnounce(`${name} starts at measure ${index + 1}.`);
+        if (!returnToList) editorAnnounce(`${name} starts at measure ${index + 1}${strumming}.`);
         return;
     }
     const joined = sectionOfMeasure(editor.sections, index);
@@ -8819,6 +8942,135 @@ editorSectionInput.addEventListener('keydown', event => {
 
 editorSectionInput.addEventListener('change', () => commitEditorSection());
 
+// --- Strumming for a section and for some measures ---
+//
+// Three layers, the most specific winning: a measure's own pattern, its section's, the
+// progression's (strummingLayers.mjs). The Strumming pattern list at the top stays the
+// progression's. docs/strumming-patterns-and-metronome.md, Step 1.
+
+/**
+ * Fills a list of patterns for a section or some measures: first "The progression's pattern",
+ * whose value is '', then the patterns for the time signature, then any pattern without a name
+ * that this progression already strums, so it can be put on other measures too. `current` is
+ * chosen where it is there.
+ */
+function fillLayerPatternSelect(select, current) {
+    const beatsPerBar = editorBeatsPerBar();
+    const beatUnit = signatureNumber(editorBeatUnitInput);
+    const patterns = patternsFor(beatsPerBar, beatUnit, ownStrummingPatterns).map(p => ({ ...p }));
+    for (const pattern of [editorBasePattern(), ...editor.sectionPatterns, ...editor.measurePatterns]) {
+        if (!patternFits(pattern, beatsPerBar) || patterns.some(p => samePattern(p, pattern))) continue;
+        patterns.push({ name: null, slotsPerBeat: pattern.slotsPerBeat, slots: pattern.slots });
+    }
+    select.patterns = patterns;
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = "The progression's pattern";
+    select.replaceChildren(first, ...patterns.map((pattern, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = pattern.name ? `${pattern.name}: ${pattern.text}`
+            : `From this progression: ${formatStrummingPattern(pattern.slots)}`;
+        return option;
+    }));
+    const chosen = patternFits(current, beatsPerBar) ? patterns.findIndex(p => samePattern(p, current)) : -1;
+    select.value = chosen >= 0 ? String(chosen) : '';
+}
+
+/** The pattern chosen in a list filled by fillLayerPatternSelect, or null for the progression's. */
+function selectedLayerPattern(select) {
+    return select.value === '' ? null : selectedPattern(select);
+}
+
+/** The index of the measure starting the section measure `index` is in, or -1 before the first. */
+function editorSectionStart(index) {
+    for (let i = index; i >= 0; i--) if (editor.sections[i]) return i;
+    return -1;
+}
+
+/** Points Strumming for this section at the section the current measure is in. */
+function syncEditorSectionPatternSelect() {
+    const start = editorSectionStart(editor.current);
+    fillLayerPatternSelect(editorSectionPatternSelect, start >= 0 ? editor.sectionPatterns[start] : null);
+}
+
+/** First measure and Last measure start on the current measure, and the list on its own pattern. */
+function syncEditorMeasureStrumming() {
+    editorStrumFirstInput.value = String(editor.current + 1);
+    editorStrumLastInput.value = String(editor.current + 1);
+    fillLayerPatternSelect(editorMeasurePatternSelect, editor.measurePatterns[editor.current] ?? null);
+}
+
+/** A pattern's name, or its strokes, in the editor's time signature. */
+function editorPatternName(pattern) {
+    return patternName(pattern, editorBeatsPerBar(), signatureNumber(editorBeatUnitInput), ownStrummingPatterns);
+}
+
+/**
+ * Sets the pattern of the section the current measure is in, and of every section with the same
+ * name, ignoring case, and says so: "Set for 3 sections named Chorus." A measure before the first
+ * section has no section to set.
+ */
+function setEditorSectionPattern() {
+    const pattern = selectedLayerPattern(editorSectionPatternSelect);
+    const result = setSectionPattern(editor.sections, editor.sectionPatterns, editor.current, pattern);
+    if (!result) {
+        editorSectionPatternSelect.value = '';
+        editorAnnounce(`Measure ${editor.current + 1} is before the first section, so there is no section to strum.`);
+        return;
+    }
+    editor.sectionPatterns = result.sectionPatterns;
+    refreshEditorMeasureOptions();
+    const what = pattern ? editorPatternName(pattern) : "the progression's pattern";
+    editorAnnounce(result.count > 1
+        ? `Set for ${result.count} sections named ${result.name}. They strum ${what}.`
+        : `${result.name} strums ${what}.`);
+}
+
+/**
+ * Apply to Measures: gives First measure to Last measure the pattern chosen, or, with "The
+ * progression's pattern", takes their own away, so they strum their section's or the
+ * progression's.
+ */
+function applyEditorMeasurePattern() {
+    const count = editor.measures.length;
+    const first = Number(editorStrumFirstInput.value);
+    const last = Number(editorStrumLastInput.value);
+    for (const [input, value] of [[editorStrumFirstInput, first], [editorStrumLastInput, last]]) {
+        if (!Number.isInteger(value) || value < 1 || value > count) {
+            input.focus();
+            editorAnnounce(`Measures are numbered from 1 to ${count}.`);
+            return;
+        }
+    }
+    if (last < first) {
+        editorStrumLastInput.focus();
+        editorAnnounce(`Last measure, ${last}, is before First measure, ${first}.`);
+        return;
+    }
+    const pattern = selectedLayerPattern(editorMeasurePatternSelect);
+    for (let i = first - 1; i < last; i++) editor.measurePatterns[i] = pattern;
+    refreshEditorMeasureOptions();
+    const one = first === last;
+    const which = one ? `Measure ${first}` : `Measures ${first} to ${last}`;
+    editorAnnounce(pattern
+        ? `${which} ${one ? 'strums' : 'strum'} ${editorPatternName(pattern)}.`
+        : `${which} ${one ? 'has no pattern of its own' : 'have no pattern of their own'}.`);
+}
+
+editorSectionPatternSelect.addEventListener('change', setEditorSectionPattern);
+document.getElementById('progression-editor-measure-pattern-button').addEventListener('click', applyEditorMeasurePattern);
+// The progression's pattern decides which measures and sections differ from it, and the time
+// signature which patterns are offered. Registered after wirePatternAndFeel's own listeners, so
+// the Strumming pattern list is refilled first.
+for (const control of [editorPatternSelect, editorBeatsInput, editorBeatUnitInput]) {
+    control.addEventListener('change', () => {
+        refreshEditorMeasureOptions();
+        syncEditorSectionPatternSelect();
+        fillLayerPatternSelect(editorMeasurePatternSelect, selectedLayerPattern(editorMeasurePatternSelect));
+    });
+}
+
 // --- Opening, applying and cancelling ---
 
 function populateEditorKeys() {
@@ -8856,6 +9108,8 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         editor.measures = progression.chords.map(measure => chordsInMeasure(measure)
             .map(chord => ({ root: chord.root, suffix: chord.suffix, beat: chord.beat })));
         editor.sections = progression.chords.map(measure => measure.section ?? null);
+        editor.sectionPatterns = progression.chords.map(measure => (measure.section ? measure.sectionPattern ?? null : null));
+        editor.measurePatterns = progression.chords.map(measure => measure.pattern ?? null);
         editor.origin = progression.origin ?? { made: 'hand' };
         // The progression's own pattern is chosen, and offered even if it is not a built-in one.
         editorPatternSelect.patterns = null;
@@ -8869,6 +9123,8 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         editorBeatUnitInput.value = '4';
         editor.measures = [null];
         editor.sections = [null];
+        editor.sectionPatterns = [null];
+        editor.measurePatterns = [null];
         editor.origin = { made: 'hand' };
         editorPatternSelect.patterns = null;
         fillPatternSelect(editorPatternSelect, 4, 4);
@@ -8878,6 +9134,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
 
     editorFeelSelect.value = editor.entry?.state.progression.feel ?? '';
     editorStrumming.showFeel();
+    editorMeasureStrumming.open = false;
 
     editor.original = editor.entry ? editorSnapshot() : '';
     editorStatus.textContent = '';
@@ -8947,15 +9204,23 @@ function applyProgressionEditor() {
         : { made: 'edited', levelId: previous.levelId, borrowingId: previous.borrowingId };
     // Refilled first, in case the time signature was typed and Apply pressed without leaving it.
     editorStrumming.refreshPatterns();
+    // Measure and section patterns that no longer fit the beats per measure are dropped, and said.
+    const dropped = unfittingPatterns(editor.measurePatterns,
+        editor.sectionPatterns.filter((_, index) => editor.sections[index]), beatsPerBar);
+    const base = progressionPattern({ beatsPerBar, pattern: selectedPattern(editorPatternSelect) });
+    // Kept only where they make a difference, as reading the saved file back would keep them.
+    const chords = tidyPatternLayers(editor.measures.map(([first, ...later], index) => ({
+        root: first.root, suffix: first.suffix, laterChords: later,
+        ...(editor.sections[index] ? { section: editor.sections[index] } : {}),
+        ...(editor.sections[index] && editor.sectionPatterns[index] ? { sectionPattern: editor.sectionPatterns[index] } : {}),
+        ...(editor.measurePatterns[index] ? { pattern: editor.measurePatterns[index] } : {})
+    })), base, beatsPerBar);
     const progression = prepareProgression({
-        key, mode, beatsPerBar, beatUnit, origin,
-        chords: editor.measures.map(([first, ...later], index) => ({
-            root: first.root, suffix: first.suffix, laterChords: later,
-            ...(editor.sections[index] ? { section: editor.sections[index] } : {})
-        })),
+        key, mode, beatsPerBar, beatUnit, origin, chords,
         pattern: selectedPattern(editorPatternSelect),
         feel: editorFeelSelect.value || null
     });
+    const droppedNote = droppedPatternsNote(dropped, beatsPerBar, beatUnit);
 
     // Focus goes to the tab, not back to whatever opened the dialog.
     editor.opener = null;
@@ -8964,13 +9229,24 @@ function applyProgressionEditor() {
     if (editor.entry) {
         const state = replaceChordPracticeProgression(editor.entry, progression, { dirty: true });
         state.ui.editButton.focus();
-        state.announce(`Changes applied. ${progression.chords.length} measures, not saved yet.`);
+        state.announce(`Changes applied. ${progression.chords.length} measures, not saved yet.${droppedNote}`);
         return state;
     }
     const { state } = openChordPracticeTab(progression, editor.options, { dirty: true });
     setStatus(`Created a progression of ${progression.chords.length} measures in ${key} ${mode}. ` +
-        'It is not saved yet.');
+        `It is not saved yet.${droppedNote}`);
     return state;
+}
+
+/**
+ * " Strumming patterns on 2 measures and 1 section were dropped, since they do not fit 3/4.", or
+ * '' where none were: what Apply says after the beats per measure change.
+ */
+function droppedPatternsNote({ measures, sections }, beatsPerBar, beatUnit) {
+    if (measures === 0 && sections === 0) return '';
+    const counted = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const parts = [measures && counted(measures, 'measure'), sections && counted(sections, 'section')].filter(Boolean);
+    return ` Strumming patterns on ${parts.join(' and ')} were dropped, since they do not fit ${beatsPerBar}/${beatUnit}.`;
 }
 
 /**

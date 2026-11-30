@@ -453,12 +453,47 @@
                     autocomplete="off" />
             </p>
             <ul id="progression-editor-section-suggestions" role="listbox" aria-label="Section names" hidden></ul>
+            <!-- The pattern of the section the current measure is in, set on every section with the
+                 same name. docs/strumming-patterns-and-metronome.md, Step 1. -->
+            <p>
+                <label for="progression-editor-section-pattern-select">Strumming for this section</label>
+                <select id="progression-editor-section-pattern-select"></select>
+            </p>
             <p>
                 A section runs from the measure where it starts to the next section, or to the end.
                 Type a name to start one at the current measure, or press downArrow for common names.
                 ctrl+e in the list of measures comes straight to this field.
                 enter takes the name and goes back to the measure in the list.
                 Clearing the name ends the section there, and the measure joins the one before.
+                Strumming for this section sets the pattern of the section the current measure is in,
+                and of every section with the same name.
+            </p>
+        </details>
+
+        <!-- Collapsed, since a pattern on some measures is used now and then. Adds one stop.
+             docs/strumming-patterns-and-metronome.md, Step 1. -->
+        <details id="progression-editor-measure-strumming">
+            <summary>Strumming for Some Measures</summary>
+            <p>
+                <label for="progression-editor-strum-first-input">First measure</label>
+                <input type="number" inputmode="numeric" id="progression-editor-strum-first-input" min="1" step="1" value="1" />
+            </p>
+            <p>
+                <label for="progression-editor-strum-last-input">Last measure</label>
+                <input type="number" inputmode="numeric" id="progression-editor-strum-last-input" min="1" step="1" value="1" />
+            </p>
+            <p>
+                <label for="progression-editor-measure-pattern-select">Strumming pattern</label>
+                <select id="progression-editor-measure-pattern-select"></select>
+            </p>
+            <div class="button-row">
+                <button type="button" id="progression-editor-measure-pattern-button">Apply to Measures</button>
+            </div>
+            <p>
+                First measure and Last measure start on the current measure.
+                The pattern applies to those measures and every one between, over their section's
+                pattern and the progression's.
+                The progression's pattern takes their own patterns away.
             </p>
         </details>
 

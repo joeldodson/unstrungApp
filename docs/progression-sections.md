@@ -1,8 +1,9 @@
 # Sections in chord progressions
 
-Decided with Joel on 2026-11-29, before building, and built the same day, apart from strumming by
-section: see What was built, at the end. Strumming by section is part of the strumming design: see
-Patterns on some measures, and patterns longer than one, in `strumming-patterns-and-metronome.md`.
+Decided with Joel on 2026-11-29, before building, and built the same day: see What was built, at
+the end. Strumming by section is part of the strumming design, and was built straight after: see
+Patterns on some measures, and patterns longer than one, and Step 1 as built, in
+`strumming-patterns-and-metronome.md`.
 
 ## What Joel asked for
 
@@ -94,7 +95,8 @@ patterns longer than one measure.
 ## What was built
 
 Built on 2026-11-29, the first step in Order: sections in progressions and section headings in
-song tracks. Strumming by section, by measure and over several measures is not built. Joel has not
+song tracks. Strumming by section and by measure followed the same day (Step 1 as built, in
+`strumming-patterns-and-metronome.md`); strumming over several measures is not built. Joel has not
 yet heard it with NVDA.
 
 - **Shared logic** is in `src/shared/sections.mjs`: the spans (`sectionSpans`, which the renderer's
