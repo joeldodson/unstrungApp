@@ -15,9 +15,11 @@
 //   [text](url)       link
 //   ```code```        inline code
 //
-// The input is first-party content shipped inside the application, not anything a user supplies,
-// but everything is HTML-escaped before markup is added regardless: correctness here means "&"
-// and "<" in prose survive intact, which matters for text like ".gp*" and "Help-> About".
+// Everything is HTML-escaped before markup is added: correctness here means "&" and "<" in prose
+// survive intact, which matters for text like ".gp*" and "Help-> About". It is also what keeps a
+// progression's notes and instructions safe: since 2026-11-30 they are rendered with this
+// and come from files anyone can share: no raw HTML gets through, and a link is made only from an
+// http or https address.
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
@@ -25,17 +27,22 @@ function escapeHtml(text) {
     return text.replace(/[&<>"']/g, character => HTML_ESCAPES[character]);
 }
 
-/** Escapes, then applies the inline constructs: code spans first, so links inside them stay literal. */
+/**
+ * Escapes, then applies the inline constructs. Code spans are found first and left as they are, so
+ * bold and links inside them stay literal: until 2026-11-30 a link written in backticks became a
+ * link inside the code.
+ */
 function renderInline(text) {
-    let html = escapeHtml(text);
-    html = html.replace(/```([^`]+)```/g, (_match, code) => `<code>${code}</code>`);
-    html = html.replace(/`([^`]+)`/g, (_match, code) => `<code>${code}</code>`);
-    html = html.replace(/\*\*([^*]+)\*\*/g, (_match, text) => `<strong>${text}</strong>`);
-    html = html.replace(
-        /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-        (_match, label, url) => `<a href="${url}">${label}</a>`
-    );
-    return html;
+    return escapeHtml(text)
+        .split(/(```[^`]+```|`[^`]+`)/g)
+        .map((piece, index) => {
+            // The split's odd pieces are the code spans it matched.
+            if (index % 2 === 1) return `<code>${piece.replace(/^`+|`+$/g, '')}</code>`;
+            return piece
+                .replace(/\*\*([^*]+)\*\*/g, (_match, bold) => `<strong>${bold}</strong>`)
+                .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_match, label, url) => `<a href="${url}">${label}</a>`);
+        })
+        .join('');
 }
 
 const HEADING = /^(#{1,6})\s+(.*)$/;
@@ -52,8 +59,10 @@ function indentOf(line) {
  * @param headingOffset  levels to push headings down by. The default of 1 turns the source's
  *   single "#" into an h2, so the document sits under the tab's own heading structure rather
  *   than competing with it.
+ * @param minLevel  the shallowest heading allowed; any above it is written at this level. A
+ *   progression's notes and instructions sit under an h4, so theirs start at 5.
  */
-export function markdownToHtml(markdown, { headingOffset = 1 } = {}) {
+export function markdownToHtml(markdown, { headingOffset = 1, minLevel = 1 } = {}) {
     const lines = markdown.replace(/\r\n/g, '\n').split('\n');
     const out = [];
 
@@ -88,7 +97,7 @@ export function markdownToHtml(markdown, { headingOffset = 1 } = {}) {
         const heading = HEADING.exec(line);
         if (heading) {
             closeEverything();
-            const level = Math.max(1, Math.min(heading[1].length + headingOffset, 6));
+            const level = Math.max(minLevel, Math.min(heading[1].length + headingOffset, 6));
             out.push(`<h${level}>${renderInline(heading[2].trim())}</h${level}>`);
             continue;
         }

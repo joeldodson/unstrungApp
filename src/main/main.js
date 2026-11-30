@@ -42,11 +42,31 @@ const ALLOWED_EXTERNAL_URLS = new Set([
     ...(Array.isArray(helpContent.urls) ? helpContent.urls : [])
 ].map(canonicalUrl).filter(Boolean));
 
-ipcMain.on('shell:open-external', (_event, url) => {
+// An address on the list opens at once. Any other http or https address, such as a link in a
+// progression's notes, opens only after a question naming the full address is answered Open: the
+// notes come from files anyone can share, and a link's text need not say where it goes. Cancel is
+// the default, so Enter or Escape on the question opens nothing. Since 2026-11-30; see
+// docs/progression-instructions.md.
+ipcMain.on('shell:open-external', async (event, url) => {
     const canonical = canonicalUrl(url);
-    if (canonical && ALLOWED_EXTERNAL_URLS.has(canonical)) {
+    if (!canonical) return;
+    if (ALLOWED_EXTERNAL_URLS.has(canonical)) {
         shell.openExternal(canonical);
+        return;
     }
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const options = {
+        type: 'question',
+        title: 'Open web link',
+        message: 'Open this address in your web browser?',
+        detail: canonical,
+        buttons: ['Open', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+    };
+    const { response } = owner ? await dialog.showMessageBox(owner, options) : await dialog.showMessageBox(options);
+    if (response === 0) shell.openExternal(canonical);
 });
 
 // The verification scripts point this at a scratch folder, so saving a progression or changing a
@@ -893,7 +913,7 @@ async function createWindow() {
     });
 
     // The page never navigates. A link that would leave it is opened in the default browser by
-    // the renderer instead, through shell:open-external and its allowlist; this stops anything
+    // the renderer instead, through shell:open-external, its allowlist and its question; this stops anything
     // that gets past that from replacing the app with a web page.
     window.webContents.on('will-navigate', event => event.preventDefault());
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

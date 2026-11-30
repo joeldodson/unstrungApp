@@ -3,7 +3,7 @@
 //
 // A song here is plain data:
 //
-//   { title, key, mode, beatsPerBar, beatUnit, tempo,
+//   { title, notes, instructions, key, mode, beatsPerBar, beatUnit, tempo,
 //     measures: [{ section, chords: [{ root, suffix, beat, frets }], pattern: { slotsPerBeat, slots } }] }
 //
 // `beat` is where a chord starts, counted from 1 as players count; the first chord of a measure
@@ -65,6 +65,23 @@ const slotTicks = (beatUnit, slotsPerBeat) => beatTicks(beatUnit) / slotsPerBeat
 const fretsKey = frets => [...frets].sort((a, b) => b.string - a.string).map(f => `${f.string}:${f.fret}`).join(' ');
 const sameChord = (a, b) => !!a && !!b && a.root === b.root && a.suffix === b.suffix && fretsKey(a.frets) === fretsKey(b.frets);
 const quoted = text => `"${String(text).replace(/["\\]/g, "'")}"`;
+// Free text kept exactly, with alphaTex's escapes: \\, \", \n and \t. Line breaks are written as
+// \n, so the whole of it stays on one line of the file.
+const escaped = text => `"${String(text)
+    .replace(/\r\n?/g, '\n')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n')
+    .replace(/\t/g, '\\t')}"`;
+
+/**
+ * Notes or instructions as a progression keeps them: line breaks as \n, spaces trimmed from the end of each
+ * line, blank lines at the start and end dropped, and '' for none.
+ */
+export function cleanScoreText(text) {
+    return String(text ?? '').replace(/\r\n?/g, '\n').split('\n')
+        .map(line => line.trimEnd()).join('\n').replace(/^\n+|\n+$/g, '');
+}
 
 /**
  * The strings an upstroke strikes: the four highest the chord plays, or all of them for a chord of
@@ -156,6 +173,11 @@ export function songFromProgression(progression, {
     const kept = feelApplies(wanted, progression.beatUnit, songPattern.slotsPerBeat) ? wanted : null;
     return {
         title,
+        // Notes, and how to play what the progression cannot hold, such as a picked intro, written
+        // as alphaTex's \notices and \instructions: fields of the score that Guitar Pro files have
+        // too, so any reader takes them. Markdown, to unstrung. docs/progression-instructions.md.
+        notices: cleanScoreText(progression.notices),
+        instructions: cleanScoreText(progression.instructions),
         feel: kept,
         swing: kept === 'triplet8th',
         key: progression.key,
@@ -353,6 +375,8 @@ export function songToAlphaTex(song) {
     // alphaTab 1.8's own style: arguments in parentheses, and no dot after the score's metadata.
     const lines = [];
     if (song.title) lines.push(`\\title ${quoted(song.title)}`);
+    if (song.notices) lines.push(`\\notices ${escaped(song.notices)}`);
+    if (song.instructions) lines.push(`\\instructions ${escaped(song.instructions)}`);
     lines.push(`\\tempo ${song.tempo}`);
 
     const declared = new Map();
@@ -690,6 +714,8 @@ export function readSongFromScore(score, { library, trackIndex = 0 }) {
     const firstBar = staff?.bars?.[0];
     const song = {
         title: score.title ?? '',
+        notices: cleanScoreText(score.notices),
+        instructions: cleanScoreText(score.instructions),
         ...keyFromSignature(firstBar?.keySignature ?? 0, firstBar?.keySignatureType ?? 0),
         beatsPerBar: firstMaster?.timeSignatureNumerator ?? 4,
         beatUnit: firstMaster?.timeSignatureDenominator ?? 4,
@@ -810,6 +836,8 @@ export function progressionFromSong(song, { library, maxMeasures = 256, own = []
             swing: !!song.swing && swingApplies(song.beatUnit, pattern.slotsPerBeat),
             chords,
             pattern,
+            ...(song.notices ? { notices: song.notices } : {}),
+            ...(song.instructions ? { instructions: song.instructions } : {}),
             origin: { made: 'hand' }
         }
     };

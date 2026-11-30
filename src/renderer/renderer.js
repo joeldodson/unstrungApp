@@ -19,7 +19,7 @@ import {
 } from '../shared/keyChords.mjs';
 import {
     songFromProgression, songToAlphaTex, readSongFromScore, progressionFromSong, alphaTexError, chordIndex,
-    progressionQuarterTempo
+    progressionQuarterTempo, cleanScoreText
 , upstrokeFrets
 } from '../shared/songScore.mjs';
 import {
@@ -56,6 +56,7 @@ import {
     rmsToDecibels, createPitchSmoother, IN_TUNE_CENTS, LEAVE_TUNE_CENTS, TUNER_MIN_CLARITY
 } from '../shared/pitchDetection.mjs';
 import { createTunerSpeech, createPluckDetector } from '../shared/tunerSpeech.mjs';
+import { markdownToHtml } from '../shared/markdown.mjs';
 import { createMenuButton } from './menu.js';
 
 const statusElement = document.getElementById('status');
@@ -5329,6 +5330,26 @@ function buildChordPracticeTab(progression, options, file = {}) {
     // Likewise the strumming line, which the pattern list under Playback changes.
     const strummingItem = [...summaryList.children].find(item => item.textContent.startsWith('Strumming - '));
 
+    // The progression's notes and instructions, where it has either, each under an h4: read before
+    // the chords, since they say how to play them. Written as Markdown, with its headings kept at
+    // level 5 or deeper, under the h4 (docs/progression-instructions.md).
+    if (progression.notices || progression.instructions) {
+        const notesHeading = document.createElement('h3');
+        notesHeading.textContent = 'Notes and Instructions';
+        container.append(notesHeading);
+        for (const [name, text] of [['Notes', progression.notices], ['Instructions', progression.instructions]]) {
+            if (!text) continue;
+            const partHeading = document.createElement('h4');
+            partHeading.textContent = name;
+            const body = document.createElement('div');
+            body.className = 'progression-notes';
+            // markdownToHtml escapes everything first and links only http and https addresses, so
+            // a shared file's text cannot add markup of its own.
+            body.innerHTML = markdownToHtml(text, { headingOffset: 0, minLevel: 5 });
+            container.append(partHeading, body);
+        }
+    }
+
     // Each distinct chord once, with everything known about it. This is what you study before
     // playing: the progression below repeats chords, and repeating their fingerings with them
     // would mean reading the same shape four times to get through eight measures.
@@ -5546,13 +5567,18 @@ async function ensureChordPracticeReady() {
  */
 function prepareProgression({
     key, mode, beatsPerBar, beatUnit, chords, origin, fresh = false,
-    level = null, cadence = null, borrowing = null, borrowedCount = 0, pattern = null, feel = null, swing = false
+    level = null, cadence = null, borrowing = null, borrowedCount = 0, pattern = null, feel = null, swing = false,
+    notices = '', instructions = ''
 }) {
     const prepared = {
         key, mode, beatsPerBar, beatUnit, origin, fresh, level, cadence, borrowing, borrowedCount,
         // One of FEELS' ids, or null for straight. `swing`, from anything still giving one, is
         // triplet eighths.
-        feel: feel || (swing === true ? 'triplet8th' : null)
+        feel: feel || (swing === true ? 'triplet8th' : null),
+        // Markdown: notes, shown as Notes, and how to play it, '' for none
+        // (docs/progression-instructions.md).
+        notices: cleanScoreText(notices),
+        instructions: cleanScoreText(instructions)
     };
     // The strumming pattern, kept only where it fits the time signature.
     prepared.pattern = progressionPattern({ beatsPerBar, pattern });
@@ -8294,6 +8320,20 @@ const editorMeasureStrumming = document.getElementById('progression-editor-measu
 const editorStrumFirstInput = document.getElementById('progression-editor-strum-first-input');
 const editorStrumLastInput = document.getElementById('progression-editor-strum-last-input');
 const editorMeasurePatternSelect = document.getElementById('progression-editor-measure-pattern-select');
+const editorNotesDetails = document.getElementById('progression-editor-notes');
+const editorNotesInput = document.getElementById('progression-editor-notes-input');
+const editorInstructionsDetails = document.getElementById('progression-editor-instructions');
+const editorInstructionsInput = document.getElementById('progression-editor-instructions-input');
+
+/** The notes as the editor's field has them, cleaned as the progression keeps them. */
+function editorNotes() {
+    return cleanScoreText(editorNotesInput.value);
+}
+
+/** The instructions as the editor's field has them, cleaned as the progression keeps them. */
+function editorInstructions() {
+    return cleanScoreText(editorInstructionsInput.value);
+}
 
 const editor = {
     measures: [],
@@ -8322,7 +8362,7 @@ function editorSnapshot() {
     return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
         editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
         editorPatternSelect.value, editorFeelSelect.value, editor.sections,
-        keys(editor.measurePatterns), keys(editor.sectionPatterns)]);
+        keys(editor.measurePatterns), keys(editor.sectionPatterns), editorNotes(), editorInstructions()]);
 }
 
 /** The progression's pattern as the editor's Strumming pattern list has it, made to fit. */
@@ -9179,6 +9219,11 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
     editorFeelSelect.value = editor.entry?.state.progression.feel ?? '';
     editorStrumming.showFeel();
     editorMeasureStrumming.open = false;
+    // Each expanded where it has text, so it is met without looking for it.
+    editorNotesInput.value = editor.entry?.state.progression.notices ?? '';
+    editorNotesDetails.open = editorNotesInput.value !== '';
+    editorInstructionsInput.value = editor.entry?.state.progression.instructions ?? '';
+    editorInstructionsDetails.open = editorInstructionsInput.value !== '';
 
     editor.original = editor.entry ? editorSnapshot() : '';
     editorStatus.textContent = '';
@@ -9262,7 +9307,9 @@ function applyProgressionEditor() {
     const progression = prepareProgression({
         key, mode, beatsPerBar, beatUnit, origin, chords,
         pattern: selectedPattern(editorPatternSelect),
-        feel: editorFeelSelect.value || null
+        feel: editorFeelSelect.value || null,
+        notices: editorNotes(),
+        instructions: editorInstructions()
     });
     const droppedNote = droppedPatternsNote(dropped, beatsPerBar, beatUnit);
 
@@ -9302,7 +9349,14 @@ function editorHasChanges() {
     if (!editorDialog.open) return false;
     if (editorChordInput.value.trim() !== '') return true;
     if (editorSectionDiffers()) return true;
-    return editor.entry ? editorSnapshot() !== editor.original : editor.measures.some(Boolean);
+    return editorChanged();
+}
+
+/** Whether the editor's progression differs from the one it opened on, or a new one has anything. */
+function editorChanged() {
+    return editor.entry
+        ? editorSnapshot() !== editor.original
+        : editor.measures.some(Boolean) || editorNotes() !== '' || editorInstructions() !== '';
 }
 
 /**
@@ -9337,10 +9391,7 @@ document.getElementById('progression-editor-cancel-button')
 // Escape would throw away every change without a word. With changes made it says how to leave
 // instead, and Cancel -- a deliberate choice -- is what discards them.
 editorDialog.addEventListener('cancel', event => {
-    const changed = editor.entry
-        ? editorSnapshot() !== editor.original
-        : editor.measures.some(Boolean);
-    if (!changed) return;
+    if (!editorChanged()) return;
     event.preventDefault();
     editorAnnounce('There are changes. Press Cancel to discard them, or apply them first.');
 });

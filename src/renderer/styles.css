@@ -480,6 +480,12 @@ main {
     margin-left: 0;
 }
 
+/* A progression's notes and instructions, written as Markdown: bulleted lists without bullets,
+   as Joel asked. Numbered lists keep their numbers. */
+.progression-notes ul {
+    list-style-type: none;
+}
+
 /* A dialog's title, an h1 ending in Dialog Box, at a size that suits a dialog. */
 dialog h1 {
     font-size: 1.5rem;

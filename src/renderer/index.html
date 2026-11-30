@@ -500,6 +500,38 @@
             </p>
         </details>
 
+        <!-- Notes and Instructions, each collapsed unless the progression has some. Saved as
+             alphaTex's \notices and \instructions, and shown as Markdown.
+             docs/progression-instructions.md. -->
+        <details id="progression-editor-notes">
+            <summary>Notes</summary>
+            <p>
+                <label for="progression-editor-notes-input">Notes on this progression</label>
+                <textarea id="progression-editor-notes-input" rows="6" cols="60"></textarea>
+            </p>
+            <p>
+                Anything you want to keep with the progression, such as where it comes from or links
+                to recordings.
+                Written as Markdown, like the instructions.
+            </p>
+        </details>
+
+        <details id="progression-editor-instructions">
+            <summary>Instructions</summary>
+            <p>
+                <label for="progression-editor-instructions-input">Instructions for playing this progression</label>
+                <textarea id="progression-editor-instructions-input" rows="6" cols="60"></textarea>
+            </p>
+            <p>
+                Anything the chords and strumming cannot say, such as how to pick an intro.
+                Notes and instructions are shown in the progression, after the metadata, under the
+                heading Notes and Instructions.
+                They are written as Markdown: a blank line between paragraphs, a hyphen and a space
+                to start a list item, square brackets and an address in parentheses for a link, and
+                five or six number signs for a heading.
+            </p>
+        </details>
+
         <!-- Announces what a button or key just did, then empties itself, so it is heard when it
              happens and not met again when reading through the dialog. -->
         <p id="progression-editor-status" aria-live="polite"></p>

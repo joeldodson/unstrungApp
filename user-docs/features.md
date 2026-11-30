@@ -510,6 +510,7 @@ The progression opens as a new item in the list of open items.
 A progression's item has these parts.
 
 - **Metadata:** the key, level, time signature, strumming pattern, length, its sections if it has any, the cadence it ends with, how many chords come from outside the key, and whether it's been saved.
+- **Notes and Instructions:** only if the progression has either, described under Notes and Instructions for a Progression.
 - **Chords Used:** each different chord once, collapsed, with its fingering and notes.
 - **Progression:** the measures in order, each written as the editor writes its chords, such as G D C@4.
 - The Edit Progression, Save Progression and Save Progression As buttons.
@@ -701,6 +702,41 @@ Changing the beats per measure drops the patterns that no longer fit, and Apply 
 
 The feel is one setting for the whole progression, decided by the progression's pattern.
 A feel moves only the notes it pairs, so a measure strumming sixteenths under a swing feel plays straight, as it would in a song file.
+
+#### Notes and Instructions for a Progression
+
+A progression can carry two pieces of writing in your own words.
+Notes are anything you want to keep with it, such as where it comes from, or links to recordings.
+Instructions say how to play what chords and strumming can't hold, such as a picked intro, or a riff between verses.
+
+The editor has two collapsed sections, Notes and then Instructions, after Strumming for Some Measures.
+Each is expanded when the progression already has some.
+Their fields, Notes on this progression and Instructions for playing this progression, are text areas, so enter starts a new line rather than applying the dialog.
+Changing either is a change to apply, as anything else in the dialog is.
+
+In the progression's item, they come after the Metadata, under a level 3 heading, Notes and Instructions.
+Under it, a level 4 heading, Notes, has the notes, and another, Instructions, has the instructions.
+A progression with only one of them has only that level 4 heading, and a progression with neither has no Notes and Instructions heading.
+
+Both are written in Markdown, a plain-text way of marking up writing.
+unstrung understands these parts of it:
+
+- A blank line starts a new paragraph, and lines with no blank line between them run together into one paragraph.
+- A hyphen and a space at the start of a line make it an item in a list, and a number and a full stop make it an item in a numbered list.
+- A link is its text in square brackets followed by the address in parentheses, such as `[the album version](address)`, and the address has to start with http or https.
+- Five number signs and a space start a level 5 heading, and six start a level 6 heading.
+- Text between two asterisks on each side is bold, and text between backticks is code.
+
+Lists have no bullets before their items, and numbered lists keep their numbers.
+A heading written with fewer than five number signs is shown at level 5, so it stays under the level 4 heading.
+In the desktop app, activating a link first asks, "Open this address in your web browser?", and gives the whole address, because a file someone shares with you can have link text that doesn't say where it goes.
+Open opens it in your default browser, and Cancel, the default, opens nothing.
+In the web version, a link opens in a new tab without asking, as links on web pages do.
+Anything else is shown as you typed it, HTML included.
+
+They're saved in the progression's file as alphaTex's notices and instructions fields.
+Guitar Pro files have the same fields, so other programs that read the file take them in their stride rather than refusing it.
+Opened as a song, with Open File, a progression doesn't show its notes or instructions yet.
 
 ### Saving and Opening Progressions
 
