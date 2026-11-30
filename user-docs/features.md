@@ -531,7 +531,7 @@ Each section has a level 4 heading with its name and measures, such as "Chorus, 
 Measures before the first section are under "Before the first section, measures 1 to 2", as in a song.
 A progression without sections is one list.
 
-A measure with a strumming pattern of its own says it after its chords, such as "C, strumming Boom-Chicka".
+A measure with a strumming pattern of its own says it after its chords, such as "C, strumming Boom-Chicka", and with a pattern longer than one measure which part it plays, such as "Am, strumming Folk Eight part 2".
 A section with one says it in its heading, such as "Chorus, measures 9 to 16, strumming Eighth-Note Downs".
 A pattern unstrung has no name for is given by its strokes.
 Measures that strum their section's pattern, or the progression's, read as before.
@@ -692,6 +692,8 @@ Choosing The progression's pattern takes their own patterns away, so they strum 
 A pattern from a file that unstrung has no name for is in both lists, after the named ones, so it can be used on other measures too.
 
 In the list of measures, a measure with its own pattern says it after its chords, such as "C, strumming Boom-Chicka".
+With a pattern longer than one measure, it also says which of the pattern's measures it plays, such as "Am, strumming Folk Eight part 2".
+Measures strumming a longer pattern as their section's or the progression's say nothing about it, as with any other pattern.
 A measure keeps its pattern when it's moved or duplicated.
 A section's pattern moves with the measure that starts it, as its name does.
 
@@ -724,6 +726,9 @@ A few details of how the file is written matter when it's opened as a song with 
 - The first chord of a section is named even when the measure before has the same chord, as sheet music reprints it, so the section's first measure heading names its chord.
 - A feel is saved only where it has an effect, so a progression in 6/8 with Triplet eighths chosen opens as Straight.
 - Each measure is written with the strokes it plays, and no pattern names are saved.
+- Opening finds runs of measures that play one of your patterns longer than one measure, its measures in turn from the first, and reads them as that pattern.
+- A run has to take in every measure of the pattern at least, and stops at a section, so a run cut short by the end of a section reads as patterns of one measure, which play the same.
+- On a computer that doesn't have the pattern among its own, the measures read as patterns of one measure too.
 - Opening works the patterns out again: the pattern on the most measures is the progression's, the earliest if two are tied.
 - Sections with the same name are taken together, as the editor sets them: the pattern on most of their measures is theirs, where it isn't the progression's, and any other measure has its own.
 - So a chorus with a measure or two strummed differently comes back as you made it.
@@ -843,6 +848,17 @@ A pattern with no accents plays every stroke at the same level.
 With eight places in a measure of 4/4, the downstrokes fall on the beats and the upstrokes on the ands between them.
 The and is the halfway point between two beats, as in counting "1 and 2 and".
 
+#### Patterns Longer Than One Measure
+
+A pattern can be up to four measures long, 16 beats in 4/4.
+Put a bar line, the vertical line character, between the measures, as in D - D U - U D U | D - D U D U D U.
+Each measure has to fill a whole measure of the time signature on its own, but they needn't be on the same grid: D D D D | D U D U D U D U is fine.
+The patterns that come with unstrung are all one measure; make your own to have a longer one.
+
+On a progression, a run of measures strumming the same pattern plays its measures in turn: first, second, first, second.
+It starts again from its first measure at the start of a section, and after measures with another pattern.
+A single measure strumming it plays its first measure.
+
 ### Patterns That Come with unstrung
 
 These come with unstrung, and each list starts with Down Only and All Down-Up.
@@ -947,6 +963,7 @@ Copy one instead.
 The New Strumming Pattern dialog asks for a name, the time signature and the strokes.
 The strokes are typed as described under Writing a Strumming Pattern.
 The line after the field reads them back in words as you type, or says what's wrong.
+For a pattern longer than one measure it says "measure 2" where the second measure starts, and counts its beats from 1 again.
 Play plays them the same way, with the feel chosen in the Strumming Patterns item, until you press Pause or close the dialog.
 Save Pattern keeps the pattern.
 A name has to be new in its time signature, and so do the strokes: strokes that are already a pattern are refused, with that pattern's name.
@@ -960,6 +977,7 @@ Under the Export and Import heading:
 - **Import Patterns** adds the patterns in such a file to yours.
 
 In the exported file, each line is one pattern, written as its time signature, a comma, its name, a colon and its strokes, such as 4/4, Busy Folk: D - D U D U D U.
+A pattern longer than one measure keeps its bar lines there, such as 4/4, Folk Eight: D - D U - U D U | D - D U D U D U.
 On import, one you already have is skipped.
 One with a name you already use but other strokes is added with "(imported)" after its name.
 Any line that couldn't be added is listed with the reason.
@@ -985,6 +1003,7 @@ That's beat 1 in most patterns, and the and of 1 in a pattern with nothing on be
 It's also louder, and a down there is hit harder, with a sharp attack.
 A pattern with accents of its own, such as Three-Three-Two, makes its accents louder, and its downs hit harder, at their own pitch.
 Its first stroke is still the higher one, so beat 1 stands out from the other accents.
+A pattern longer than one measure clicks its measures in turn, and each measure's first stroke is the higher one.
 
 ### Metronome Settings
 
@@ -996,6 +1015,8 @@ Under the Settings heading:
 - **Volume,** from 1 to 5, and 3 by default.
 
 After the pattern, a line says where the clicks fall, such as "Clicks on 1 high strong down, 2 down, 2 and up, 3 and up, 4 down, 4 and up".
+For a pattern longer than one measure it says "measure 2" where the second measure starts.
+Changing to another pattern keeps your place in the measure, and starts the new pattern from its first measure.
 
 A feel plays the clicks in pairs, long then short, or short then long for Scottish, as described under Feel, in Strumming Patterns.
 An eighth feel has no effect on a pattern in sixteenths or in 6/8, and a sixteenth feel none on a pattern with no sixteenths.

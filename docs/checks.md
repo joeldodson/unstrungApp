@@ -53,6 +53,7 @@ Run each with `node <script>`; the comment at the top of each says what it takes
 - `scripts/progressions/verify-editor-quit.mjs`
 - `scripts/progressions/verify-frets-to-library.mjs`
 - `scripts/progressions/verify-hung-page-quit.mjs`
+- `scripts/progressions/verify-long-patterns.mjs`
 - `scripts/progressions/verify-loop-and-range.mjs`
 - `scripts/progressions/verify-measure-chords.mjs`
 - `scripts/progressions/verify-media-session.mjs`

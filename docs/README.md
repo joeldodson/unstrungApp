@@ -29,8 +29,7 @@ eyesunstrung.vip.
   configurable metronome, and alphaTab's score, saved as alphaTex, as the model for songs and
   chord progressions. Partly built: alphaTex files, built-in and your own strumming patterns
   (0.8.0), and the Metronome item, clicking in the rhythm of a pattern. Patterns on some
-  sections and measures, decided and built 2026-11-29; patterns up to four measures long, decided
-  then and not built.
+  sections and measures, and patterns up to four measures long, decided and built 2026-11-29.
 - `progression-sections.md` -- sections such as verse and chorus in chord progressions, read as
   headings in the Progression list, each able to have its own strumming pattern. Decided and
   built 2026-11-29.

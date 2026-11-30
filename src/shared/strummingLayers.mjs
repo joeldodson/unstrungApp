@@ -8,27 +8,25 @@
 // one with `section` (sections.mjs). Both are { slotsPerBeat, slots }, as the progression's
 // `pattern` is, and either may be absent. A saved file holds only strokes, measure by measure;
 // readPatternLayers works the layers out again when it is opened.
+//
+// Any of the three can be a pattern of several measures (strummingPatterns.mjs). A run of
+// consecutive measures strumming the same pattern plays its measures in turn, starting from its
+// first wherever it takes over: at the start of a section, and wherever the measure before strums
+// something else (Step 2 of the same design).
 
-import { coarsestPattern, formatStrummingPattern, namedPatternLike } from './strummingPatterns.mjs';
+import { formatPatternText, namedPatternLike, patternKey, patternMeasures, patternParts } from './strummingPatterns.mjs';
 import { sectionSpans } from './sections.mjs';
 
-/**
- * A pattern's strokes on its coarsest grid, which two patterns that sound the same share however
- * they are written. Null for no pattern.
- */
-export function patternKey(pattern) {
-    if (!pattern?.slots) return null;
-    return formatStrummingPattern(coarsestPattern(pattern.slots, pattern.slotsPerBeat).slots);
-}
+export { patternKey };
 
 /** Whether two patterns sound the same. Two absent patterns are the same. */
 export function samePattern(a, b) {
     return patternKey(a) === patternKey(b);
 }
 
-/** Whether a pattern fills one measure of `beatsPerBar` beats. */
+/** Whether a pattern fills whole measures of `beatsPerBar` beats: one, or as many as it says. */
 export function patternFits(pattern, beatsPerBar) {
-    return !!pattern?.slots && pattern.slots.length === beatsPerBar * pattern.slotsPerBeat;
+    return !!pattern?.slots && pattern.slots.length === patternMeasures(pattern) * beatsPerBar * pattern.slotsPerBeat;
 }
 
 /**
@@ -46,16 +44,35 @@ export function sectionPatternsByMeasure(chords, beatsPerBar) {
 }
 
 /**
- * What each measure strums, as [{ pattern, layer }], where layer is "measure", "section" or
- * "progression". `base` is the progression's pattern, which always fits.
+ * What each measure strums, as [{ pattern, layer, part, strokes }]: `pattern` is the measure's own,
+ * its section's or the progression's, as `layer` says ("measure", "section" or "progression");
+ * `part` is which of that pattern's measures it plays, counted from 0; `strokes` is that measure
+ * of it, a pattern of one measure, which is what is written and played. `base` is the
+ * progression's pattern, which always fits.
+ *
+ * A run of measures strumming the same pattern takes its measures in turn. The run starts again
+ * at the start of a section, and wherever the measure before strums another pattern.
  */
 export function layeredPatterns(chords, base, beatsPerBar) {
     const sections = sectionPatternsByMeasure(chords, beatsPerBar);
-    return chords.map((chord, index) => {
-        if (patternFits(chord?.pattern, beatsPerBar)) return { pattern: chord.pattern, layer: 'measure' };
-        if (sections[index]) return { pattern: sections[index], layer: 'section' };
-        return { pattern: base, layer: 'progression' };
+    const result = [];
+    chords.forEach((chord, index) => {
+        let entry;
+        if (patternFits(chord?.pattern, beatsPerBar)) entry = { pattern: chord.pattern, layer: 'measure' };
+        else if (sections[index]) entry = { pattern: sections[index], layer: 'section' };
+        else entry = { pattern: base, layer: 'progression' };
+        const before = result[index - 1];
+        const continues = before && !chord?.section && patternKey(before.pattern) === patternKey(entry.pattern);
+        entry.part = continues ? (before.part + 1) % patternMeasures(entry.pattern) : 0;
+        entry.strokes = patternParts(entry.pattern)[entry.part];
+        result.push(entry);
     });
+    return result;
+}
+
+/** Which measure of its pattern measure `index` plays, counted from 0. */
+export function patternPartAt(chords, index, base, beatsPerBar) {
+    return layeredPatterns(chords, base, beatsPerBar)[index]?.part ?? 0;
 }
 
 /**
@@ -92,6 +109,38 @@ function mostCommon(patterns) {
 }
 
 /**
+ * A file's patterns, one measure each, with the runs that match a named pattern of several
+ * measures put back as that pattern, measure by measure. A run must start at the pattern's first
+ * measure and take in all of its measures at least, going on as long as the measures follow it in
+ * turn, and it stops at the start of a section, where playing it would start again. The longest
+ * pattern that matches is taken. A shorter run, as where a section ends before the pattern does,
+ * is left as patterns of one measure, which play the same: taking it as the pattern would also
+ * take every lone measure that happens to match a pattern's first measure.
+ *
+ * `multi` is the named patterns of more than one measure, built-in or the player's own.
+ */
+export function recognizeLongPatterns(patterns, sections, multi) {
+    const result = [...patterns];
+    const candidates = [...multi].sort((a, b) => patternMeasures(b) - patternMeasures(a));
+    const parts = candidates.map(pattern => patternParts(pattern));
+    let i = 0;
+    while (i < result.length) {
+        let best = null;
+        candidates.forEach((pattern, c) => {
+            const count = patternMeasures(pattern);
+            let k = 0;
+            while (i + k < result.length && (k === 0 || !sections[i + k]) &&
+                samePattern(result[i + k], parts[c][k % count])) k++;
+            if (k >= count && (!best || k > best.k)) best = { pattern, k };
+        });
+        if (!best) { i++; continue; }
+        for (let j = i; j < i + best.k; j++) result[j] = best.pattern;
+        i += best.k;
+    }
+    return result;
+}
+
+/**
  * The layers of a file's patterns, measure by measure, as decided on 2026-11-29: the pattern on
  * the most measures is the progression's, the earliest on a tie; for each section name, the
  * pattern on most of the measures of all the sections with that name, ignoring case, the earliest
@@ -103,11 +152,14 @@ function mostCommon(patterns) {
  * at first read on its own, which in a chorus of four with two measures varied gave that chorus the
  * variation as its pattern. Changed by Joel the same day.
  *
- * `patterns` is each measure's pattern; `sections` each measure's section name or null. Returns
+ * `patterns` is each measure's pattern; `sections` each measure's section name or null; `multi`
+ * the named patterns of several measures to look for first (recognizeLongPatterns). Returns
  * { base, sectionPatterns, measurePatterns }, the last two measure by measure, null where there is
- * none: a section's pattern sits on the measure starting it.
+ * none: a section's pattern sits on the measure starting it. A pattern of several measures counts
+ * every measure of its runs.
  */
-export function readPatternLayers(patterns, sections) {
+export function readPatternLayers(measureStrokes, sections, { multi = [] } = {}) {
+    const patterns = recognizeLongPatterns(measureStrokes, sections, multi);
     const base = mostCommon(patterns);
     const sectionPatterns = patterns.map(() => null);
     const measurePatterns = patterns.map(() => null);
@@ -216,13 +268,22 @@ export function measureNumbersText(numbers) {
  * or a section heading says after "strumming".
  */
 export function patternName(pattern, beatsPerBar, beatUnit, own = []) {
-    return namedPatternLike(pattern, beatsPerBar, beatUnit, own)?.name ?? formatStrummingPattern(pattern.slots);
+    return namedPatternLike(pattern, beatsPerBar, beatUnit, own)?.name ?? formatPatternText(pattern);
+}
+
+/**
+ * What a measure strumming its own pattern says after "strumming": the pattern's name, and for a
+ * pattern of several measures which of them it plays, "Folk Eight part 2".
+ */
+export function measurePatternWords(pattern, part, beatsPerBar, beatUnit, own = []) {
+    const name = patternName(pattern, beatsPerBar, beatUnit, own);
+    return patternMeasures(pattern) > 1 ? `${name} part ${part + 1}` : name;
 }
 
 /** A pattern as the Metadata list and the pattern lists say it: "Old Faithful: D - D U - U D U". */
 export function patternLabel(pattern, beatsPerBar, beatUnit, own = []) {
     const named = namedPatternLike(pattern, beatsPerBar, beatUnit, own);
-    return named ? `${named.name}: ${named.text}` : formatStrummingPattern(pattern.slots);
+    return named ? `${named.name}: ${named.text}` : formatPatternText(pattern);
 }
 
 /**

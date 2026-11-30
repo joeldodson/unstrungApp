@@ -25,7 +25,7 @@
 // docs/strumming-patterns-and-metronome.md.
 
 import { DEFAULT_TEMPO, MIN_TEMPO, MAX_TEMPO } from './tempo.mjs';
-import { FEELS, feelApplies } from './strummingPatterns.mjs';
+import { FEELS, feelApplies, patternMeasures } from './strummingPatterns.mjs';
 
 // The range everything in unstrung plays in: tempo.mjs.
 export const METRONOME_MIN_TEMPO = MIN_TEMPO;
@@ -75,14 +75,23 @@ export function metronomeVolumeGain(volume) {
 /**
  * The click of each slot of a pattern, from its strokes ({ slots } as patternsFor gives them):
  * null on a miss, otherwise { sound: 'down' | 'up' | 'mute', first, strong }.
+ *
+ * A pattern of several measures clicks them in turn, and the first stroke of each measure is
+ * `first`, so every measure still starts on the higher click (Step 2 of the strumming design).
+ * Where the pattern has no accents anywhere, each measure's first stroke is strong too.
  */
 export function metronomeClicks(pattern) {
     const { slots } = pattern;
+    const length = slots.length / patternMeasures(pattern);
     const accented = slots.some(slot => slot.accent && slot.stroke !== 'miss');
-    const firstStroke = slots.findIndex(slot => slot.stroke !== 'miss');
+    const firsts = new Set();
+    for (let start = 0; start < slots.length; start += length) {
+        const index = slots.slice(start, start + length).findIndex(slot => slot.stroke !== 'miss');
+        if (index >= 0) firsts.add(start + index);
+    }
     return slots.map((slot, index) => {
         if (slot.stroke === 'miss') return null;
-        const first = index === firstStroke;
+        const first = firsts.has(index);
         return { sound: slot.stroke, first, strong: accented ? slot.accent : first };
     });
 }
@@ -110,15 +119,21 @@ function clickMarks(click) {
  * 2 down, 2 and up, 3 and up, 4 down, 4 and up." A position between beats is named with its beat,
  * since a bare "and" cannot say which beat it follows when the beat itself has no click.
  */
-export function describeMetronomeClicks(clicks, slotsPerBeat) {
+export function describeMetronomeClicks(clicks, slotsPerBeat, measures = 1) {
     const between = { 1: [], 2: ['and'], 4: ['e', 'and', 'a'] }[slotsPerBeat] ?? [];
+    const length = clicks.length / measures;
+    // A pattern of several measures counts the beats of each from 1 and says "measure 2" where
+    // the second starts, as the words under the strokes field do.
     const words = clicks.flatMap((click, index) => {
         if (!click) return [];
-        const beat = Math.floor(index / slotsPerBeat) + 1;
-        const within = index % slotsPerBeat;
+        const measure = Math.floor(index / length);
+        const inMeasure = index % length;
+        const beat = Math.floor(inMeasure / slotsPerBeat) + 1;
+        const within = inMeasure % slotsPerBeat;
         const position = within === 0 ? String(beat) : `${beat} ${between[within - 1] ?? ''}`.trim();
-        return [[position, ...clickMarks(click), click.sound].join(' ')];
-    });
+        return [{ measure, text: [position, ...clickMarks(click), click.sound].join(' ') }];
+    }).map((word, i, all) => (word.measure > 0 && (i === 0 || all[i - 1].measure !== word.measure)
+        ? `measure ${word.measure + 1}, ${word.text}` : word.text));
     return words.length ? `Clicks on ${words.join(', ')}.` : 'No clicks: the pattern strikes nothing.';
 }
 

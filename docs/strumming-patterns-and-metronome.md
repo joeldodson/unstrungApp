@@ -2,7 +2,8 @@
 
 A record of the design discussion begun 2026-10-14. What has been built since is recorded in the
 dated sections near the end: Stage 1, the built-in patterns, your own patterns, the Metronome
-item, swing, and patterns on some sections and measures (Step 1 as built).
+item, swing, patterns on some sections and measures (Step 1 as built), and patterns longer than one
+measure (Step 2 as built).
 
 ## What Joel asked for
 
@@ -688,8 +689,8 @@ palm muting, and humanized timing.
 
 Decided with Joel on 2026-11-29, before building. Revised the same day for sections in
 progressions, decided then too (`progression-sections.md`): a section can have a pattern of its
-own, between the progression's and a measure's. Step 1 was built the same day; see Step 1 as built,
-after Reading a saved file. Step 2 is not built.
+own, between the progression's and a measure's. Both steps were built the same day; see Step 1 as
+built, after Reading a saved file, and Step 2 as built, after Step 2.
 
 Joel asked for two things. First, a different strumming pattern on some measures of a progression,
 set in the editor, while the progression's own pattern still covers the rest. Second, patterns that
@@ -882,6 +883,66 @@ Joel has not yet heard it with NVDA.
   as one-measure patterns, which play the same.
 - **The Metronome item and the pattern preview** play the pattern's measures in turn. The first
   stroke of each measure keeps its higher click.
+
+### Step 2 as built (2026-11-29)
+
+Built straight after Step 1, the same day. Joel has not yet heard it with NVDA.
+
+- **The pattern.** `{ slotsPerBeat, slots, measures }`: every measure on the finest grid any of
+  them needs, one after another, with `measures` left out for a pattern of one measure, so nothing
+  that held a pattern before changes shape. `parseStrummingPattern` splits at the bar lines and
+  gives `parts` as well as `slots`; `fitStrokes` fits each part to a measure, on whatever grid,
+  and puts them on the finest. `patternParts` gives each measure back on its own coarsest grid,
+  `formatPatternText` writes it out with " | ", and `patternKey`, moved into
+  `strummingPatterns.mjs`, compares patterns measure by measure, so `namedPatternLike` names a long
+  pattern too. The stored text of the player's own keeps each measure as typed.
+- **Refused:** more than four measures, an empty measure ("Measure 2 of the pattern is empty."), a
+  measure that does not fill a measure ("Measure 2: it has 2 slots; a measure of 4 beats needs 4,
+  8, 16."), a bad slot ("Measure 2, slot 2, "Q", is not D, U, x or a dash."), and a pattern whose
+  measures are all the same ("Every measure of the pattern is the same; write it as one measure."),
+  which was added while building: such a pattern is one measure written twice, and reading files
+  back would have had two names for the same strokes.
+- **Placement** is `layeredPatterns`, which now gives each measure its `part` and its `strokes`, the
+  one measure of its pattern it plays. A run continues while the measure before strums the same
+  pattern, by `patternKey`, and the measure starts no section. So the run follows the strokes, not
+  the layer: a measure's own pattern the same as its section's carries on the section's run rather
+  than starting again, which is also why tidying it away (`tidyPatternLayers`) changes nothing. The
+  writer writes `strokes`, so a saved file holds each measure's part, and plays the same anywhere.
+- **Wording.** `measurePatternWords` gives "Folk Eight part 2" for a measure's own long pattern, in
+  the editor's Measures list, the tab's list and Where Am I. "Part 1" is said too, so every measure
+  of the run has the same shape. A section heading and the Metadata line name the pattern alone,
+  the Metadata with all its strokes: "Chorus, Folk Eight: D - D U - U D U | D - D U D U D U".
+- **Reading a file** (`recognizeLongPatterns`, before the layers are worked out). A run must start
+  at the pattern's first measure, follow its measures in turn, take in all of them at least, and
+  stop at a section start, where playing would start again. The longest pattern that matches wins.
+  Decided while building: a shorter run, as where a section ends partway through the pattern, is
+  left as patterns of one measure. Taking it would also have taken every lone measure that happens
+  to match some long pattern's first measure, such as an Old Faithful measure when a pattern of the
+  player's own starts with Old Faithful. Those measures play the same either way. The long patterns
+  looked for are the built-in ones, of which there are none yet, and the player's own, which the
+  renderer passes to `progressionFromSong`; on a computer without the pattern the measures read as
+  one-measure patterns. The layers then count every measure of a run for the pattern, and only
+  strokes are kept on the progression, not the name the pattern was found under.
+- **The Strumming Patterns item and its dialog** take the bar line in the strokes field; How
+  Strokes Are Written says how. The words after the field and in the item say "measure 2" at the
+  bar line and count the beats of each measure from 1. Play plays the measures in turn through the
+  progression it writes, G, C, D and F two measures each, so a three-measure pattern does not line
+  up with the chords, which is fine for hearing it.
+- **The Metronome.** `metronomeClicks` makes the first stroke of each measure `first`, and, in a
+  pattern without accents, strong. The grid has `slotsPerCycle`, all the pattern's slots, which the
+  clicks run through, and `slotsPerMeasure`, one measure, by which `regridMetronome` keeps the
+  place in the measure on a change of pattern; the new pattern starts from its first measure.
+  `describeMetronomeClicks` says "measure 2" where it starts.
+- **The lists** in the Chord Practice dialog, Playback Settings, the editor's three lists and the
+  Metronome all offer long patterns of the player's own, as "Folk Eight: D - D U - U D U | D - D U
+  D U D U". `selectedPattern` carries `measures`.
+- **Feel** is judged by the pattern's one grid, as before.
+- **Checks.** `scripts/progressions/check-long-patterns.mjs`, in `npm test`: the notation and its
+  refusals, the player's own and importing them, the metronome's clicks and words, placement with
+  sections and other patterns, finding runs, saving and opening with and without the player's
+  patterns, and the feel. `scripts/progressions/verify-long-patterns.mjs` drives the app: making
+  one in the Strumming Patterns item, its words, the Metronome's words, putting it on measures 2 to
+  5 with ctrl+u, a section starting it again, the tab, Metadata, Where Am I, saving and reopening.
 
 ### Order
 

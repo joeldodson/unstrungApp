@@ -25,7 +25,7 @@ import {
 import {
     everyBeatDown, formatStrummingPattern, patternsFor, namedPatternLike, parseStrummingPattern, fitPattern,
     checkOwnPattern, formatPatternFile, mergeImportedPatterns, describeStrummingPattern, BUILT_IN_PATTERNS,
-    FEELS, feelNote, feelApplies
+    FEELS, feelNote, feelApplies, fitStrokes, formatPatternText, patternMeasures, patternKey
 } from '../shared/strummingPatterns.mjs';
 import { trimSilence, spokenChordName } from '../shared/spokenPhrases.mjs';
 import {
@@ -34,7 +34,8 @@ import {
 } from '../shared/sections.mjs';
 import {
     patternFits, samePattern, ownPatternShown, sectionPatternShown, tidyPatternLayers, unfittingPatterns,
-    setSectionPattern, patternForSectionName, patternName, layeredPatterns, layeredStrummingText
+    setSectionPattern, patternForSectionName, patternName, layeredPatterns, layeredStrummingText,
+    measurePatternWords, patternPartAt
 } from '../shared/strummingLayers.mjs';
 import {
     chordsInMeasure, parseMeasureChords, formatMeasureChords, formatBeat, chordsStruckLate, formatHarmony,
@@ -5716,7 +5717,8 @@ const PROGRESSION_FILE_EXTENSION = 'atex';
 /** The progression's strumming pattern, or a downstroke on every beat where it has none that fits. */
 function progressionPattern(progression) {
     const pattern = progression.pattern;
-    if (pattern && pattern.slots.length === progression.beatsPerBar * pattern.slotsPerBeat) return pattern;
+    // One measure long or several, filling whole measures.
+    if (patternFits(pattern, progression.beatsPerBar)) return pattern;
     return everyBeatDown(progression.beatsPerBar);
 }
 
@@ -5726,7 +5728,7 @@ function progressionPattern(progression) {
  * "Old Faithful: D - D U - U D U".
  */
 function strummingPatternLabel(pattern, beatsPerBar, beatUnit) {
-    const text = formatStrummingPattern(pattern.slots);
+    const text = formatPatternText(pattern);
     const builtIn = namedPatternLike(pattern, beatsPerBar, beatUnit, ownStrummingPatterns);
     return builtIn ? `${builtIn.name}: ${builtIn.text}` : text;
 }
@@ -5756,7 +5758,10 @@ function progressionStrummingText(progression) {
  */
 function measureStrummingWords(chords, index, base, beatsPerBar, beatUnit) {
     const own = ownPatternShown(chords, index, base, beatsPerBar);
-    return own ? `, strumming ${patternName(own, beatsPerBar, beatUnit, ownStrummingPatterns)}` : '';
+    if (!own) return '';
+    // A pattern of several measures names the one this measure plays: "Folk Eight part 2".
+    const part = patternMeasures(own) > 1 ? patternPartAt(chords, index, base, beatsPerBar) : 0;
+    return `, strumming ${measurePatternWords(own, part, beatsPerBar, beatUnit, ownStrummingPatterns)}`;
 }
 
 /** A measure in the tab's Progression list: "C", or "C, strumming Boom-Chicka" with its own pattern. */
@@ -5791,11 +5796,11 @@ function fillPatternSelect(select, beatsPerBar, beatUnit, current = null) {
     const previous = select.patterns?.[Number(select.value)]?.name;
     const patterns = patternsFor(beatsPerBar, beatUnit, ownStrummingPatterns);
     let chosen = previous ? patterns.findIndex(p => p.name === previous) : 0;
-    if (current && current.slots.length === beatsPerBar * current.slotsPerBeat) {
+    if (patternFits(current, beatsPerBar)) {
         const builtIn = namedPatternLike(current, beatsPerBar, beatUnit, ownStrummingPatterns);
         if (builtIn) chosen = patterns.findIndex(p => p.name === builtIn.name);
         else {
-            patterns.push({ name: null, slotsPerBeat: current.slotsPerBeat, slots: current.slots });
+            patterns.push({ name: null, slotsPerBeat: current.slotsPerBeat, slots: current.slots, measures: current.measures });
             chosen = patterns.length - 1;
         }
     }
@@ -5803,7 +5808,7 @@ function fillPatternSelect(select, beatsPerBar, beatUnit, current = null) {
     select.replaceChildren(...patterns.map((pattern, index) => {
         const option = document.createElement('option');
         option.value = String(index);
-        option.textContent = pattern.name ? `${pattern.name}: ${pattern.text}` : `From this progression: ${formatStrummingPattern(pattern.slots)}`;
+        option.textContent = pattern.name ? `${pattern.name}: ${pattern.text}` : `From this progression: ${formatPatternText(pattern)}`;
         return option;
     }));
     select.value = String(Math.max(0, chosen));
@@ -5812,7 +5817,10 @@ function fillPatternSelect(select, beatsPerBar, beatUnit, current = null) {
 /** The pattern chosen in a list filled by fillPatternSelect. */
 function selectedPattern(select) {
     const pattern = select.patterns?.[Number(select.value)];
-    return pattern ? { slotsPerBeat: pattern.slotsPerBeat, slots: pattern.slots } : null;
+    if (!pattern) return null;
+    // `measures` only for a pattern of several, as a pattern of one has always been written.
+    return { slotsPerBeat: pattern.slotsPerBeat, slots: pattern.slots,
+        ...(patternMeasures(pattern) > 1 ? { measures: patternMeasures(pattern) } : {}) };
 }
 
 /** The alphaTex a saved file holds. Throws only on a program error. */
@@ -5860,8 +5868,9 @@ function readProgressionFile(text) {
         return { error: line === null ? `it could not be read: ${message}`
             : `it could not be read at line ${line}, column ${column}: ${message}` };
     }
+    // The player's own patterns too, so a run matching one of several measures reads as it.
     return progressionFromSong(readSongFromScore(score, { library: chordLibrary }),
-        { library: chordLibrary, maxMeasures: MAX_MEASURES });
+        { library: chordLibrary, maxMeasures: MAX_MEASURES, own: ownStrummingPatterns });
 }
 
 /**
@@ -6233,7 +6242,7 @@ async function saveOwnStrummingPatterns(patterns) {
 
 /** What the item says about the pattern chosen in its list. */
 function describeListedPattern(pattern) {
-    const words = `In words: ${describeStrummingPattern(pattern.slots, pattern.slotsPerBeat)}.`;
+    const words = `In words: ${describeStrummingPattern(pattern.slots, pattern.slotsPerBeat, patternMeasures(pattern))}.`;
     return pattern.own ? `One of yours. ${words}` : `${pattern.about} ${words}`;
 }
 
@@ -6515,9 +6524,10 @@ function patternDialogStrokes() {
     const beatsPerBar = Number(patternBeatsInput.value);
     const read = parseStrummingPattern(patternStrokesInput.value);
     if (read.error) return { error: read.error };
-    const fit = fitPattern(read.slots, beatsPerBar);
+    // Up to four measures, with a bar line between them.
+    const fit = fitStrokes(read, beatsPerBar);
     if (fit.error) return { error: fit.error };
-    return { pattern: { slotsPerBeat: fit.slotsPerBeat, slots: read.slots }, beatsPerBar };
+    return { pattern: fit.pattern, beatsPerBar };
 }
 
 function updatePatternReadback() {
@@ -6528,7 +6538,7 @@ function updatePatternReadback() {
     const result = patternDialogStrokes();
     patternReadback.textContent = result.error
         ? `Not yet a pattern: ${result.error}`
-        : `In words: ${describeStrummingPattern(result.pattern.slots, result.pattern.slotsPerBeat)}.`;
+        : `In words: ${describeStrummingPattern(result.pattern.slots, result.pattern.slotsPerBeat, patternMeasures(result.pattern))}.`;
 }
 
 /**
@@ -6653,12 +6663,17 @@ function chosenMetronomePattern() {
     return ui?.patterns?.[Number(ui.patternSelect.value)] ?? null;
 }
 
-/** The clicks and grid of a listed pattern. */
+/**
+ * The clicks and grid of a listed pattern. A pattern of several measures clicks them in turn:
+ * `slotsPerCycle` is all of them, and `slotsPerMeasure` one measure, by which a change of pattern
+ * keeps its place in the measure (regridMetronome).
+ */
 function metronomeGrid(pattern) {
     const clicks = metronomeClicks(pattern);
     return {
         clicks, timeSignature: pattern.timeSignature, beatsPerBar: pattern.beatsPerBar, beatUnit: pattern.beatUnit,
-        slotsPerBeat: pattern.slotsPerBeat, slotsPerMeasure: clicks.length
+        slotsPerBeat: pattern.slotsPerBeat, slotsPerMeasure: clicks.length / patternMeasures(pattern),
+        slotsPerCycle: clicks.length, measures: patternMeasures(pattern)
     };
 }
 
@@ -6702,7 +6717,7 @@ function metronomePatternChosen() {
     if (!pattern) return;
     metronome.chosen = { timeSignature: pattern.timeSignature, name: pattern.name };
     const grid = metronomeGrid(pattern);
-    metronome.ui.about.textContent = describeMetronomeClicks(grid.clicks, grid.slotsPerBeat);
+    metronome.ui.about.textContent = describeMetronomeClicks(grid.clicks, grid.slotsPerBeat, grid.measures);
     const before = metronome.grid;
     metronome.grid = grid;
     showMetronomeFeelNote();
@@ -6731,13 +6746,14 @@ function scheduleMetronomeAhead() {
     const context = getSharedAudioContext();
     const now = context.currentTime;
     const until = now + METRONOME_LEAD_SECONDS;
-    const { clicks, slotsPerMeasure } = metronome.grid;
+    const { clicks, slotsPerCycle } = metronome.grid;
     // Only what is still to sound is kept, so a long session does not pile up finished sources.
     metronome.sources = metronome.sources.filter(entry => entry.endsAt > now);
     for (;;) {
         const slotAt = metronomeSlotTime(metronome.anchor, metronome.nextSlot);
         if (slotAt >= until) break;
-        const slotInMeasure = metronomeSlotInMeasure(metronome.nextSlot, slotsPerMeasure);
+        // Through every measure of the pattern, then round again.
+        const slotInMeasure = metronomeSlotInMeasure(metronome.nextSlot, slotsPerCycle);
         const click = clicks[slotInMeasure];
         // The second of a pair clicks where the feel puts it; the slots stay even.
         const at = slotAt + metronomeFeelDelay(slotInMeasure, metronome.grid, metronome.anchor.slotSeconds, metronome.feel);
@@ -8302,7 +8318,7 @@ function editorKey() {
 }
 
 function editorSnapshot() {
-    const keys = list => list.map(pattern => (pattern ? formatStrummingPattern(pattern.slots) : null));
+    const keys = list => list.map(pattern => (pattern ? patternKey(pattern) : null));
     return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
         editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
         editorPatternSelect.value, editorFeelSelect.value, editor.sections,
@@ -8696,7 +8712,7 @@ function editorBeatsPerBar() {
  */
 function editorLateChordsNote(measure) {
     // The pattern this measure strums: its own, its section's or the progression's.
-    const pattern = layeredPatterns(editorLayerChords(), editorBasePattern(), editorBeatsPerBar())[editor.current].pattern;
+    const pattern = layeredPatterns(editorLayerChords(), editorBasePattern(), editorBeatsPerBar())[editor.current].strokes;
     const late = chordsStruckLate(measure, pattern, editorBeatsPerBar());
     return late.map(({ chord, heardAt }) => (heardAt === null
         ? `The pattern does not strum ${chordDisplayName(chord)} before the next chord.`
@@ -8962,7 +8978,7 @@ function fillLayerPatternSelect(select, current) {
     const patterns = patternsFor(beatsPerBar, beatUnit, ownStrummingPatterns).map(p => ({ ...p }));
     for (const pattern of [editorBasePattern(), ...editor.sectionPatterns, ...editor.measurePatterns]) {
         if (!patternFits(pattern, beatsPerBar) || patterns.some(p => samePattern(p, pattern))) continue;
-        patterns.push({ name: null, slotsPerBeat: pattern.slotsPerBeat, slots: pattern.slots });
+        patterns.push({ name: null, slotsPerBeat: pattern.slotsPerBeat, slots: pattern.slots, measures: pattern.measures });
     }
     select.patterns = patterns;
     const first = document.createElement('option');
@@ -8972,7 +8988,7 @@ function fillLayerPatternSelect(select, current) {
         const option = document.createElement('option');
         option.value = String(index);
         option.textContent = pattern.name ? `${pattern.name}: ${pattern.text}`
-            : `From this progression: ${formatStrummingPattern(pattern.slots)}`;
+            : `From this progression: ${formatPatternText(pattern)}`;
         return option;
     }));
     const chosen = patternFits(current, beatsPerBar) ? patterns.findIndex(p => samePattern(p, current)) : -1;

@@ -12,9 +12,18 @@
 // with `>` before D, U or x for an accent. Slots are separated by spaces: `>D - D U - U D U`.
 // Letter case means nothing, since a screen reader's "cap" announcement depends on its settings.
 //
+// A pattern can be up to four measures long, the measures separated by a bar line:
+// `D - D U - U D U | D - D U D U D U`. Each measure must fill one measure of the time signature,
+// on any grid. Held as { slotsPerBeat, slots, measures }: every measure on the finest grid any of
+// them needs, one after another, and `measures` left out for a pattern of one measure, which is
+// what every pattern was until 2026-11-29 (docs/strumming-patterns-and-metronome.md, Step 2).
+//
 // See docs/strumming-patterns-and-metronome.md.
 
 export const SLOTS_PER_BEAT_CHOICES = [1, 2, 4];
+
+/** The most measures a pattern can be: 16 beats in 4/4. Chosen by Joel on 2026-11-29. */
+export const MAX_PATTERN_MEASURES = 4;
 
 const STROKE_BY_LETTER = { d: 'down', u: 'up', '-': 'miss', x: 'mute' };
 const LETTER_BY_STROKE = { down: 'D', up: 'U', miss: '-', mute: 'x' };
@@ -27,27 +36,113 @@ export function slotsPerMeasure(beatsPerBar, slotsPerBeat) {
 /**
  * Reads pattern text into slots, or says plainly why it cannot.
  *
- * Returns { slots } or { error }. The slot count is not checked here; `fitPattern` does that
- * against a time signature, so a pattern can be read before its measure is known.
+ * Returns { slots, parts } or { error }: `parts` holds each measure's slots, split at the bar
+ * lines, and `slots` all of them in order. A pattern without a bar line has one part. The slot
+ * count is not checked here; `fitStrokes` does that against a time signature, so a pattern can be
+ * read before its measure is known.
  */
 export function parseStrummingPattern(text) {
-    const tokens = String(text ?? '').trim().split(/\s+/).filter(Boolean);
-    if (tokens.length === 0) return { error: 'The pattern is empty.' };
-
-    const slots = [];
-    for (const [index, token] of tokens.entries()) {
-        const accent = token.startsWith('>');
-        const letter = (accent ? token.slice(1) : token).toLowerCase();
-        const stroke = STROKE_BY_LETTER[letter];
-        if (!stroke) {
-            return { error: `Slot ${index + 1}, "${token}", is not D, U, x or a dash.` };
-        }
-        if (accent && stroke === 'miss') {
-            return { error: `Slot ${index + 1} accents a miss, which strikes nothing.` };
-        }
-        slots.push({ stroke, accent });
+    const pieces = String(text ?? '').split('|');
+    if (pieces.length > MAX_PATTERN_MEASURES) {
+        return { error: `A pattern can be at most ${MAX_PATTERN_MEASURES} measures long.` };
     }
-    return { slots };
+    const several = pieces.length > 1;
+    const parts = [];
+    for (const [partIndex, piece] of pieces.entries()) {
+        const where = several ? `Measure ${partIndex + 1}, slot` : 'Slot';
+        const tokens = piece.trim().split(/\s+/).filter(Boolean);
+        if (tokens.length === 0) {
+            return { error: several ? `Measure ${partIndex + 1} of the pattern is empty.` : 'The pattern is empty.' };
+        }
+        const slots = [];
+        for (const [index, token] of tokens.entries()) {
+            const accent = token.startsWith('>');
+            const letter = (accent ? token.slice(1) : token).toLowerCase();
+            const stroke = STROKE_BY_LETTER[letter];
+            if (!stroke) {
+                return { error: `${where} ${index + 1}, "${token}", is not D, U, x or a dash.` };
+            }
+            if (accent && stroke === 'miss') {
+                return { error: `${where} ${index + 1} accents a miss, which strikes nothing.` };
+            }
+            slots.push({ stroke, accent });
+        }
+        parts.push(slots);
+    }
+    return { slots: parts.flat(), parts };
+}
+
+/** How many measures a pattern is: 1 unless it says otherwise. */
+export function patternMeasures(pattern) {
+    return pattern?.measures ?? 1;
+}
+
+/**
+ * Each measure of a pattern as a pattern of its own, { slotsPerBeat, slots }, on its coarsest
+ * grid. A pattern of one measure gives itself, as it is.
+ */
+export function patternParts(pattern) {
+    const count = patternMeasures(pattern);
+    if (count === 1) return [{ slotsPerBeat: pattern.slotsPerBeat, slots: pattern.slots }];
+    const length = pattern.slots.length / count;
+    return Array.from({ length: count }, (_, i) =>
+        coarsestPattern(pattern.slots.slice(i * length, (i + 1) * length), pattern.slotsPerBeat));
+}
+
+/**
+ * The pattern written out: its strokes, with a bar line between measures, each measure on its
+ * coarsest grid. "D - D U - U D U | D - D U D U D U".
+ */
+export function formatPatternText(pattern) {
+    if (patternMeasures(pattern) === 1) return formatStrummingPattern(pattern.slots);
+    return patternParts(pattern).map(part => formatStrummingPattern(part.slots)).join(' | ');
+}
+
+/**
+ * A pattern's strokes on its coarsest grid, measure by measure, which two patterns that sound the
+ * same share however they are written. Null for no pattern.
+ */
+export function patternKey(pattern) {
+    if (!pattern?.slots) return null;
+    if (patternMeasures(pattern) === 1) {
+        return formatStrummingPattern(coarsestPattern(pattern.slots, pattern.slotsPerBeat).slots);
+    }
+    return formatPatternText(pattern);
+}
+
+/** Pattern text tidied as it is stored: capital letters, single spaces, " | " between measures. */
+function tidyStrokes(read) {
+    return read.parts.map(formatStrummingPattern).join(' | ');
+}
+
+/**
+ * Read strokes, from parseStrummingPattern, fitted to a time signature: { pattern } with the
+ * pattern as { slotsPerBeat, slots, measures? }, or { error }. Each measure must fill one measure
+ * on some grid; they are put on the finest grid any of them needs. A pattern whose measures are
+ * all the same is refused, since it is a pattern of one measure.
+ */
+export function fitStrokes(read, beatsPerBar) {
+    if (read.parts.length === 1) {
+        const fit = fitPattern(read.slots, beatsPerBar);
+        return fit.error ? { error: fit.error } : { pattern: { slotsPerBeat: fit.slotsPerBeat, slots: read.slots } };
+    }
+    const fitted = [];
+    for (const [index, part] of read.parts.entries()) {
+        const fit = fitPattern(part, beatsPerBar);
+        if (fit.error) return { error: `Measure ${index + 1}: ${fit.error.replace('The pattern has', 'it has')}` };
+        fitted.push({ slotsPerBeat: fit.slotsPerBeat, slots: part });
+    }
+    const finest = Math.max(...fitted.map(part => part.slotsPerBeat));
+    const pattern = {
+        slotsPerBeat: finest,
+        slots: fitted.flatMap(part => finerPattern(part, finest).slots),
+        measures: fitted.length
+    };
+    const keys = new Set(patternParts(pattern).map(part => formatStrummingPattern(part.slots)));
+    if (keys.size === 1) {
+        return { error: 'Every measure of the pattern is the same; write it as one measure.' };
+    }
+    return { pattern };
 }
 
 /** The text form of a pattern's slots, the inverse of parseStrummingPattern. */
@@ -278,17 +373,15 @@ export function patternsFor(beatsPerBar, beatUnit, own = []) {
         ...own.filter(p => p.timeSignature === signature).map(p => ({ name: p.name, about: '', text: p.text, own: true }))
     ];
     return entries.map(entry => {
-        const { slots } = parseStrummingPattern(entry.text);
-        const { slotsPerBeat } = fitPattern(slots, beatsPerBar);
-        return { ...entry, slotsPerBeat, slots };
+        const { pattern } = fitStrokes(parseStrummingPattern(entry.text), beatsPerBar);
+        return { ...entry, ...pattern };
     });
 }
 
 /** The named pattern, built-in or the player's own, that a pattern sounds the same as, or null. */
 export function namedPatternLike(pattern, beatsPerBar, beatUnit, own = []) {
-    const wanted = formatStrummingPattern(coarsestPattern(pattern.slots, pattern.slotsPerBeat).slots);
-    return patternsFor(beatsPerBar, beatUnit, own).find(candidate =>
-        formatStrummingPattern(coarsestPattern(candidate.slots, candidate.slotsPerBeat).slots) === wanted) ?? null;
+    const wanted = patternKey(pattern);
+    return patternsFor(beatsPerBar, beatUnit, own).find(candidate => patternKey(candidate) === wanted) ?? null;
 }
 
 // --- A player's own patterns ---------------------------------------------------------------------
@@ -328,7 +421,7 @@ export function checkOwnPattern({ name, beatsPerBar, beatUnit, text }, { own = [
     }
     const read = parseStrummingPattern(text);
     if (read.error) return { error: read.error, field: 'strokes' };
-    const fit = fitPattern(read.slots, beatsPerBar);
+    const fit = fitStrokes(read, beatsPerBar);
     if (fit.error) return { error: fit.error, field: 'strokes' };
 
     const timeSignature = `${beatsPerBar}/${beatUnit}`;
@@ -341,9 +434,9 @@ export function checkOwnPattern({ name, beatsPerBar, beatUnit, text }, { own = [
     // One set of strokes, one name: otherwise which name a progression's pattern is given would
     // depend on the order the lists happen to be in.
     const others = own.filter(p => p !== replacing);
-    const twin = namedPatternLike({ slotsPerBeat: fit.slotsPerBeat, slots: read.slots }, beatsPerBar, beatUnit, others);
+    const twin = namedPatternLike(fit.pattern, beatsPerBar, beatUnit, others);
     if (twin) return { error: `Those strokes are already ${twin.name} in ${timeSignature}.`, field: 'strokes' };
-    return { pattern: { name: cleanName, timeSignature, text: formatStrummingPattern(read.slots) } };
+    return { pattern: { name: cleanName, timeSignature, text: tidyStrokes(read) } };
 }
 
 /** A pattern as one line of an exported file. */
@@ -405,7 +498,7 @@ export function mergeImportedPatterns(own, text) {
         const read = parseStrummingPattern(entry.text);
         const timeSignature = `${entry.beatsPerBar}/${entry.beatUnit}`;
         if (!read.error) {
-            const strokes = formatStrummingPattern(read.slots);
+            const strokes = tidyStrokes(read);
             const sameAsBuiltIn = builtInEntriesFor(entry.beatsPerBar, entry.beatUnit)
                 .some(p => sameName(p.name, entry.name) && p.text === strokes);
             const sameAsOwn = result.some(p => p.timeSignature === timeSignature &&
@@ -439,9 +532,15 @@ export function mergeImportedPatterns(own, text) {
  *
  * Beats are numbered; between them come "and", or "e, and, a" in sixteenths. Accented strokes say
  * so. Used under the strokes field, where a screen reader reading the text itself may pass over
- * the dashes and the greater-than signs.
+ * the dashes and the greater-than signs. A pattern of several measures, given as `measures`, says
+ * "measure 2" at the bar line, each measure on its own coarsest grid, its beats counted from 1.
  */
-export function describeStrummingPattern(slots, slotsPerBeat) {
+export function describeStrummingPattern(slots, slotsPerBeat, measures = 1) {
+    if (measures > 1) {
+        return patternParts({ slots, slotsPerBeat, measures })
+            .map((part, i) => `${i === 0 ? '' : `measure ${i + 1}, `}${describeStrummingPattern(part.slots, part.slotsPerBeat)}`)
+            .join(', ');
+    }
     const between = { 1: [], 2: ['and'], 4: ['e', 'and', 'a'] }[slotsPerBeat] ?? [];
     const word = { down: 'down', up: 'up', miss: 'miss', mute: 'mute' };
     return slots.map((slot, index) => {

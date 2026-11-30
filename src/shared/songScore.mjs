@@ -26,7 +26,7 @@ import {
 } from './musicTheory.mjs';
 import {
     coarsestPattern, everyBeatDown, finerPattern, formatStrummingPattern, SLOTS_PER_BEAT_CHOICES, swingApplies,
-    feelApplies, feelPairTicks, FEELS
+    feelApplies, feelPairTicks, FEELS, patternsFor, patternMeasures
 } from './strummingPatterns.mjs';
 import { DEFAULT_TEMPO, scoreTempo } from './tempo.mjs';
 import { layeredPatterns, patternFits, readPatternLayers } from './strummingLayers.mjs';
@@ -178,7 +178,8 @@ export function songFromProgression(progression, {
                     root: c.root, suffix: c.suffix, beat: c.beat,
                     frets: libraryFrets(library, c) ?? spelledFrets(c)
                 })),
-            pattern: { slotsPerBeat: measurePatterns[index].pattern.slotsPerBeat, slots: measurePatterns[index].pattern.slots }
+            // The measure of its pattern this measure plays, for a pattern of several measures.
+            pattern: { slotsPerBeat: measurePatterns[index].strokes.slotsPerBeat, slots: measurePatterns[index].strokes.slots }
         }))
     };
 }
@@ -746,7 +747,7 @@ export function readSongFromScore(score, { library, trackIndex = 0 }) {
  * patterns, or { error } saying, in the words the Open dialog uses, what chord practice cannot show
  * yet. A saved song does not record that it was generated, so it reads as made by hand.
  */
-export function progressionFromSong(song, { library, maxMeasures = 256 }) {
+export function progressionFromSong(song, { library, maxMeasures = 256, own = [] }) {
     if (!song.key) return { error: 'its key signature is not one of the keys unstrung offers' };
     if (song.measures.length === 0) return { error: 'it has no measures' };
     if (song.measures.length > maxMeasures) return { error: `it has more than ${maxMeasures} measures` };
@@ -779,11 +780,17 @@ export function progressionFromSong(song, { library, maxMeasures = 256 }) {
             ...(later.length ? { laterChords: later.map(c => ({ root: c.root, suffix: c.suffix, beat: c.beat })) } : {})
         });
     }
-    const layers = readPatternLayers(patterns, chords.map(chord => chord.section ?? null));
-    const pattern = layers.base;
+    // Runs matching a named pattern of several measures, the player's own (`own`, as settings keep
+    // them) or built-in, read as that pattern (docs/strumming-patterns-and-metronome.md, Step 2).
+    const multi = patternsFor(song.beatsPerBar, song.beatUnit, own).filter(p => patternMeasures(p) > 1);
+    const layers = readPatternLayers(patterns, chords.map(chord => chord.section ?? null), { multi });
+    // Only the strokes are kept: a named pattern found in the file comes with its name and text,
+    // which name it again whenever it is shown.
+    const strokesOnly = p => ({ slotsPerBeat: p.slotsPerBeat, slots: p.slots, ...(patternMeasures(p) > 1 ? { measures: patternMeasures(p) } : {}) });
+    const pattern = strokesOnly(layers.base);
     chords.forEach((chord, index) => {
-        if (layers.sectionPatterns[index]) chord.sectionPattern = layers.sectionPatterns[index];
-        if (layers.measurePatterns[index]) chord.pattern = layers.measurePatterns[index];
+        if (layers.sectionPatterns[index]) chord.sectionPattern = strokesOnly(layers.sectionPatterns[index]);
+        if (layers.measurePatterns[index]) chord.pattern = strokesOnly(layers.measurePatterns[index]);
     });
     return {
         progression: {
@@ -802,7 +809,7 @@ export function progressionFromSong(song, { library, maxMeasures = 256 }) {
             // The same as a yes or no for triplet eighths, as Swing was before the Feel list.
             swing: !!song.swing && swingApplies(song.beatUnit, pattern.slotsPerBeat),
             chords,
-            pattern: { slotsPerBeat: pattern.slotsPerBeat, slots: pattern.slots },
+            pattern,
             origin: { made: 'hand' }
         }
     };
