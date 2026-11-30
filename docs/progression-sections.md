@@ -96,8 +96,8 @@ patterns longer than one measure.
 
 Built on 2026-11-29, the first step in Order: sections in progressions and section headings in
 song tracks. Strumming by section and by measure followed the same day (Step 1 as built, in
-`strumming-patterns-and-metronome.md`); strumming over several measures is not built. Joel has not
-yet heard it with NVDA.
+`strumming-patterns-and-metronome.md`), and then patterns over several measures (Step 2 as built,
+in the same document). Joel has not yet heard them with NVDA.
 
 - **Shared logic** is in `src/shared/sections.mjs`: the spans (`sectionSpans`, which the renderer's
   `trackSections` now calls), the groups shown under headings with the one before the first section
@@ -105,7 +105,8 @@ yet heard it with NVDA.
   what removing a measure does to a section start.
 - **Saving and opening.** `songFromProgression` writes each chord's `section`, and
   `progressionFromSong` keeps it on the chord, as `prepareProgression` does. A progression measure
-  is `{ root, suffix, section?, laterChords? }`.
+  is `{ root, suffix, section?, laterChords? }`; the strumming steps added `pattern?` and
+  `sectionPattern?`.
 - **A section names its first chord.** The writer names a chord only where it changes, and a song's
   measure headings carry no chord across a section, so a section starting on the chord before named
   none when the file was opened as a song: "Measure 7 - Outro" for a G after a G. `songToAlphaTex`

@@ -960,5 +960,6 @@ Sections in progressions first (`progression-sections.md`), then step 1, then st
   "short damped click" is not built.
 - A written-out measure is described only by its reason. Describing its beats, as audio tracks
   do, is the next step for a song view.
-- A chord name written inside a written-out measure does not yet carry into the next measure.- Which metronome extras to build, once the core has been used.
+- A chord name written inside a written-out measure does not yet carry into the next measure.
+- Which metronome extras to build, once the core has been used.
 - Triplets, and with them counting compound time by the felt beat. Swing is built; see Swing.
