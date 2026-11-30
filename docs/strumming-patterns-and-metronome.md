@@ -807,6 +807,19 @@ Joel has not yet heard it with NVDA.
   field. Its list is labelled Strumming pattern, as the design says, the same as the list at the
   top of the dialog; inside the disclosure that should be clear, but NVDA's list of form fields
   will show two of that name.
+- **ctrl+u** (asked for by Joel the same day, after the first build) in the list of measures
+  expands Strumming for Some Measures if it is collapsed and goes to its Strumming pattern list,
+  with First measure and Last measure on that measure, as ctrl+e goes to the section field. So
+  ctrl+u, a pattern, tab and enter give one measure its pattern; shift+tab reaches Last measure to
+  take in more. Joel suggested u, and it was free in the app; Chrome and Firefox show the page's
+  source with it, which a page may take from them, unlike ctrl+t or ctrl+w. Keyboard Commands for
+  the Measures List names it.
+- **Apply to Measures goes back to the measure** in the list, the one First measure and Last
+  measure started on, however the disclosure was reached, as enter in the section field goes back
+  to the measure. Its option then says the pattern, so where only that measure was given one,
+  nothing more is said, and any refusal still in the status line is cleared. A range, a pattern
+  taken away, or a pattern the measure strums anyway is still said, since the option cannot say
+  it.
 - **Both lists** start with "The progression's pattern", then the patterns for the time signature,
   then any pattern without a name that the progression already strums, as "From this progression:
   D - - U D - D U", so a pattern from a file can be put on other measures. They are refilled when

@@ -259,6 +259,46 @@ try {
         editor.status === 'Last measure, 4, is before First measure, 5.' && editor.focusedId === 'progression-editor-strum-last-input',
         `${editor.status} / ${editor.focusedId}`);
 
+    console.log('\n=== ctrl+u from the list of measures ===');
+    // Collapsed first, to check that ctrl+u expands it.
+    await page.evaluate(() => { document.getElementById('progression-editor-measure-strumming').open = false; });
+    await goToMeasure(5);
+    await page.keyboard.press('Control+u');
+    await page.waitForTimeout(80);
+    let shortcut = await page.evaluate(() => ({
+        open: document.getElementById('progression-editor-measure-strumming').open,
+        focused: document.activeElement?.id,
+        first: document.getElementById('progression-editor-strum-first-input').value,
+        last: document.getElementById('progression-editor-strum-last-input').value
+    }));
+    check('ctrl+u expands Strumming for Some Measures and goes to its Strumming pattern list, on that measure alone',
+        shortcut.open && shortcut.focused === 'progression-editor-measure-pattern-select' && shortcut.first === '5' && shortcut.last === '5',
+        JSON.stringify(shortcut));
+    await choose('#progression-editor-measure-pattern-select', 'Boom-Chicka');
+    await page.keyboard.press('Tab');
+    shortcut = await page.evaluate(() => document.activeElement?.textContent);
+    check('tab from the list reaches Apply to Measures', shortcut === 'Apply to Measures', shortcut);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(120);
+    editor = await editorState();
+    const focusedText = await page.evaluate(() => document.activeElement?.textContent);
+    check('Apply to Measures goes back to the measure, which says its pattern, with nothing said twice',
+        editor.focusedId === 'progression-editor-measure-4' && focusedText === 'Chorus: C, strumming Boom-Chicka' && editor.status === '',
+        `${editor.focusedId}: ${focusedText} / "${editor.status}"`);
+    await page.keyboard.press('Control+u');
+    await page.waitForTimeout(80);
+    await choose('#progression-editor-measure-pattern-select', "The progression's pattern");
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(120);
+    editor = await editorState();
+    check('taking the pattern away goes back to the measure too, and says so',
+        editor.focusedId === 'progression-editor-measure-4' && editor.options[4] === 'Chorus: C' &&
+            editor.status === 'Measure 5 has no pattern of its own.', `${editor.focusedId}: ${editor.options[4]} / ${editor.status}`);
+    const listedU = await page.evaluate(() => [...document.querySelectorAll('#progression-editor-dialog details li')]
+        .map(li => li.textContent).filter(text => text.startsWith('ctrl+u')));
+    check('Keyboard Commands for the Measures List names ctrl+u', listedU.length === 1, listedU.join(' | '));
+
     console.log('\n=== Patterns move with their measures ===');
     await goToMeasure(4);
     await page.keyboard.press('Control+d');

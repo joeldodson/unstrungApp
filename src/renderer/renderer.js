@@ -8541,6 +8541,8 @@ editorMeasures.addEventListener('keydown', event => {
         editorInsert({ duplicate: true, moveFocus: true });
     } else if (event.ctrlKey && !event.altKey && key.toLowerCase() === 'e') {
         focusEditorSectionField();
+    } else if (event.ctrlKey && !event.altKey && key.toLowerCase() === 'u') {
+        focusEditorMeasurePattern();
     } else {
         return;
     }
@@ -9028,9 +9030,24 @@ function setEditorSectionPattern() {
 }
 
 /**
+ * ctrl+u in the list of measures: the Strumming pattern list of Strumming for Some Measures, for the
+ * current measure, as ctrl+e goes to the section field. The disclosure is expanded if it is not.
+ * First measure and Last measure are already on the measure, so a pattern chosen and Apply to
+ * Measures give that measure alone its pattern; shift+tab reaches Last measure to take in more.
+ * Asked for by Joel on 2026-11-29. ctrl+u was free in the app; Chrome and Firefox show the page's
+ * source with it, which a page may take from them, unlike ctrl+t or ctrl+w.
+ */
+function focusEditorMeasurePattern() {
+    editorMeasureStrumming.open = true;
+    syncEditorMeasureStrumming();
+    editorMeasurePatternSelect.focus();
+}
+
+/**
  * Apply to Measures: gives First measure to Last measure the pattern chosen, or, with "The
  * progression's pattern", takes their own away, so they strum their section's or the
- * progression's.
+ * progression's. Focus then goes back to the current measure in the list, the one First and Last
+ * measure started on, as enter in the section field does (asked for by Joel, 2026-11-29).
  */
 function applyEditorMeasurePattern() {
     const count = editor.measures.length;
@@ -9051,7 +9068,18 @@ function applyEditorMeasurePattern() {
     const pattern = selectedLayerPattern(editorMeasurePatternSelect);
     for (let i = first - 1; i < last; i++) editor.measurePatterns[i] = pattern;
     refreshEditorMeasureOptions();
+    focusEditorMeasure(editor.current);
     const one = first === last;
+    // The measure's option, read as focus returns to it, already says a pattern it was given, so
+    // that is not said twice. Taking a pattern away, or one the measure would strum anyway, leaves
+    // nothing in the option to say it, so those are said.
+    const shown = ownPatternShown(editorLayerChords(), editor.current, editorBasePattern(), editorBeatsPerBar());
+    if (one && first === editor.current + 1 && pattern && shown && samePattern(shown, pattern)) {
+        // Nor is a refusal from a moment ago left standing.
+        clearTimeout(editorStatusTimer);
+        editorStatus.textContent = '';
+        return;
+    }
     const which = one ? `Measure ${first}` : `Measures ${first} to ${last}`;
     editorAnnounce(pattern
         ? `${which} ${one ? 'strums' : 'strum'} ${editorPatternName(pattern)}.`

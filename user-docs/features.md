@@ -603,6 +603,7 @@ In the list of measures:
 - ctrl+i: insert an empty measure after it and go to its chord field, ready to type its chords.
 - ctrl+d: duplicate it.
 - ctrl+e: go to its section field, to start, rename or end a section there, described under Sections in a Progression.
+- ctrl+u: go to the strumming pattern for it, to give it a pattern of its own, described under Strumming for Sections and Measures.
 - alt+upArrow and alt+downArrow: move it.
 
 There are buttons for each of these as well.
@@ -682,7 +683,11 @@ A new section given a name that other sections have strums as they do.
 
 After Sections is another collapsed section, Strumming for Some Measures.
 It has First measure and Last measure, which start on the current measure, then a Strumming pattern list, then an Apply to Measures button.
-Apply to Measures gives the pattern to those measures and every one between, and says so, such as "Measures 9 to 12 strum Boom-Chicka."
+ctrl+u on a measure in the list goes straight to the Strumming pattern list, expanding Strumming for Some Measures if it's collapsed.
+First measure and Last measure are already on that measure, so choosing a pattern and pressing Apply to Measures gives it to that measure alone.
+shift+tab goes back to Last measure to take in more.
+Apply to Measures gives the pattern to those measures and every one between, and goes back to the measure in the list.
+Where it applied to more than that measure, it says so, such as "Measures 9 to 12 strum Boom-Chicka."
 Choosing The progression's pattern takes their own patterns away, so they strum their section's, or the progression's.
 A pattern from a file that unstrung has no name for is in both lists, after the named ones, so it can be used on other measures too.
 
