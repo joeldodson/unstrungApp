@@ -69,9 +69,13 @@ for (const { id, menuLabel } of [...HELP_DOCUMENTS, { id: ABOUT_DOCUMENT, menuLa
 await fs.writeFile(path.join(docsOut, 'index.json'), JSON.stringify(docsIndex, null, 2), 'utf8');
 
 // The release asset. tar is part of Windows 10 and later, macOS and Linux.
+// tar is given paths relative to the repository, with forward slashes. Run from Git Bash, the tar
+// found first is GNU tar, which reads the "C:" of an absolute Windows path as a remote host to
+// connect to, and fails. Windows' own tar and GNU tar both take relative paths.
 const archive = path.join(root, 'release', `Unstrung-web-${version}.tar.gz`);
 await fs.mkdir(path.dirname(archive), { recursive: true });
-execFileSync('tar', ['-czf', archive, '-C', out, '.']);
+const forTar = (p) => path.relative(root, p).split(path.sep).join('/');
+execFileSync('tar', ['-czf', forTar(archive), '-C', forTar(out), '.'], { cwd: root });
 
 const { size } = await fs.stat(archive);
 console.log(`=== web build ===`);
