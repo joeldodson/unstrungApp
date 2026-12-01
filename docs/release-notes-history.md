@@ -10,6 +10,42 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.12.0 - Chord Progressions as Songs
+
+Published 2026-12-01.
+
+0.12.0 lets a chord progression hold a simplified song: sections, a play order, strumming for sections and measures, and notes and instructions.
+
+### Sections
+
+A progression can now have sections, such as Intro, Verse and Chorus. The editor has a collapsed Sections section after the measure buttons. Its field, "Section starting at measure 9", follows the current measure, and downArrow lists common names. ctrl+e on a measure in the list of measures goes straight to it. A measure that starts a section says its name first, such as "Chorus: G".
+
+The progression's item has a level 4 heading for each section in its Progression list, and Measures to Play can play one section. A song file with sections gets the same: a level 4 heading for each section, with its measures at level 5.
+
+### Play Order
+
+Each section is made once, and the play order says how the whole song plays: a list of sections, in order, each played a number of times in a row. A chorus made once can be played after every verse. The editor's Play Order section lists the entries. In the list, ctrl+i inserts a section, ctrl+e goes to Times to play, delete removes an entry, and alt+upArrow and alt+downArrow move it. Times to play is useful for practice too: play each section 20 times before moving on to the next.
+
+Measures to Play has a Play using play order checkbox, and Where Am I says the entry and which time through it. Speak the next measure names a section's chords at its first measure each time through, and says "repeat" only within a section.
+
+Saving writes the sections in play order, with an entry played more than once inside repeat signs, so other programs play it as meant. A section left out of the play order isn't saved, and a dialog asks before that happens.
+
+### Strumming for Sections and Measures
+
+A section, or some measures, can strum a different pattern from the progression's. The most specific wins: a measure's own pattern, then its section's, then the progression's. Sections has a Strumming for this section list, and a new Strumming for Some Measures section gives a pattern to a run of measures. ctrl+u on a measure goes straight to it.
+
+Your own strumming patterns can now be up to four measures long, written with a bar line between measures.
+
+### Notes and Instructions
+
+A progression can carry notes, such as where it comes from, and instructions for what chords and strumming can't hold, such as a picked intro. The editor has a Notes and an Instructions section, each a text area written in Markdown. The progression's item shows them under a level 3 heading, Notes and Instructions. In the desktop app, a link in them asks before it opens in your browser.
+
+A song file that carries notes and instructions, including a progression opened with Open File, shows them at the end of Song Summary.
+
+### Documents
+
+Resources now lists video lessons, each with its site and YouTube channel, and the song lesson channels for GuitarLessons365 and Justin Guitar. What Is unstrung? has a new section on the blurred line between chord progressions and songs.
+
 ## unstrung 0.11.0 - Guitar Tuner
 
 Published 2026-11-24.
