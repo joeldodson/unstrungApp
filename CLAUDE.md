@@ -22,6 +22,25 @@ app. Keep this in mind for every session on this project:
   operability over visual styling. Visual polish is a low priority for
   this project.
 
+# When something fails
+
+When a command, build or check fails, work out why before moving on:
+
+- **An obvious problem, or a likely cause with a likely fix:** fix it, and
+  say so.
+- **An unexplained one-off:** don't try to fix something that isn't
+  understood. Note it, in the reply and in `docs/` if it may happen
+  again, so it can be recognized next time.
+- **Never quietly work around a repeated failure,** such as rerunning a
+  step in another shell and carrying on. That hides the problem.
+
+For example, `npm run build:web` failed under Git Bash for several
+releases, and each time it was rerun in PowerShell. The cause was
+obvious: GNU tar read the `C:` of an absolute Windows path as a remote
+host. It was fixed on 2026-12-01 by passing tar relative paths. Use
+whichever shell suits the job; a tool that fails every time is a problem
+to diagnose, not a reason to switch tools.
+
 # Keeping a web version possible
 
 Unstrung may one day run in a browser as well as, or instead of, Electron.
