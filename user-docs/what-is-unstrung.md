@@ -27,7 +27,7 @@ You choose the structure based on file contents and we'll iterate from there."
 Claude came back with metadata regarding the song, the artist, its key and timing, then headings for each track.
 Each track had metadata regarding instrument, tuning, and a list of headings for each measure.
 Each measure had a list of beats including duration (e.g., quarter note) and notes played.
-The heading structure was logical, enabling me to jump around the document using single letter navigation.
+The heading structure was logical, enabling me to jump around the document using single-letter navigation.
 We've been iterating on that initial structure ever since.
 
 The presentation of the song is intentionally not based on traditional sheet music.
@@ -99,6 +99,7 @@ The ability to create and edit was added to support focusing on specific chord c
 As I thought more about the feature, though, I realized chord progressions are a good way to specify simplified versions of songs.
 
 Now a chord progression can have sections, such as intro, verse and chorus, as well as places to write notes and instructions for playing.
+Sections can be used to specify a play order, e.g., intro, verse, chorus, verse, chorus.
 Strumming patterns for each section and measure are there for simplified songs too.
 I'm trying not to turn chord progressions into a full song-editing tool, and to keep them simple enough for beginners.
 Eventually I'd like to support song editing in the part of unstrung that reads and plays tab files.
@@ -136,7 +137,7 @@ With over 850 chords in the library though, there's a good chance you'll find a 
 ### Articles
 
 The articles are hosted on the eyesunstrung.vip site under [articles](/articles/).
-That's not technically part of the unstrung app, but if you're using the web hosted version, you're on the eyesunstrung.vip site already.
+That's not technically part of the unstrung app, but if you're using the web-hosted version, you're on the eyesunstrung.vip site already.
 
 I said at the beginning there would be no assumptions about a musical background.
 Then I throw around terms like "key" and "timing" and "chord."
@@ -160,7 +161,7 @@ Those might be better choices if you're looking for more serious musical softwar
 
 I'd suggest not initially reading through the entire features documentation.
 The first few sections might be helpful though.
-The general layout is described, including heading structure and different types of content.
+The general layout of unstrung is described, including heading structure and different types of content.
 
 I like to think the unstrung app is fairly intuitive.
 It opens with nothing but a menu button.

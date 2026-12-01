@@ -5,15 +5,16 @@ Hopefully it will also be useful for more advanced players.
 And maybe even sighted people will find some value here.
 It attempts to make music notation files (e.g., .gp and MusicXML) useful using basic web technologies.
 And it has tools to help build skills and encourage practice.
-It makes full use of semantic HTML, optimized for single letter navigation from your favorite screen reader.
+It makes full use of semantic HTML, optimized for single-letter navigation from your favorite screen reader.
 It might expand at some point.
 It might go away at some point.
 It is free and open source software, released under the MIT License.
+For more high-level details, check out the [What Is unstrung? page](/unstrung/docs/what-is-unstrung/) in the documentation.
 
 Though Claude wrote all the code for unstrung, I decided I'd write (at least some of) the documentation.
 Thus there is the perspective of a screen reader (NVDA on Windows) user throughout.
-You'll hear lots of references to browse and focus modes and single letter navigation in HTML documents.
-This is how a blind user can efficiently navigate a well structured document.
+You'll hear lots of references to browse and focus modes and single-letter navigation in HTML documents.
+This is how a blind user can efficiently navigate a well-structured document.
 If you're a web developer, pay attention.
 There is an elegantly simplified and usable world out there if you could only kick your React habit.
 
@@ -41,7 +42,7 @@ The browser should not allow any of these activities unless you give permission.
 
 A problem for screen reader users is that the permission request can be presented differently in different browsers.
 Also, different screen readers might handle the request differently or miss it entirely.
-Even the same screen reader on the same browser can behave differently with different versions of software, and depending on whether the screen reader has third party scripts or add-ons installed.
+Even the same screen reader on the same browser can behave differently with different versions of software, and depending on whether the screen reader has third-party scripts or add-ons installed.
 It's a big messy world out there.
 
 So, if you have pressed, for example, the "Open Saved Progression" button and get no response from your screen reader, there might be a permission dialog or popup sitting somewhere outside the main area of the browser.
