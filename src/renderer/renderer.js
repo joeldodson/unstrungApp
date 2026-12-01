@@ -39,7 +39,7 @@ import {
 } from '../shared/playOrder.mjs';
 import {
     patternFits, samePattern, ownPatternShown, sectionPatternShown, tidyPatternLayers, unfittingPatterns,
-    setSectionPattern, patternName, layeredPatterns, layeredStrummingText,
+    setSectionPattern, patternName, layeredPatterns, layeredStrummingText, patternChanges,
     measurePatternWords, patternPartAt
 } from '../shared/strummingLayers.mjs';
 import {
@@ -3659,6 +3659,24 @@ function audioTrackSpokenChords(state) {
 }
 
 /**
+ * Whether each bar's chords are named even where they are the bar before's, rather than said as
+ * "repeat": a bar starting a section, in a song or a progression, each time through included, and
+ * in a progression a bar whose strumming pattern changes. Worked out once per Score, as the spoken
+ * chords are (Joel, 2026-11-30; docs/progression-sections.md, Spoken chords at a section start).
+ */
+function audioTrackNamedMeasures(state) {
+    if (state.namedMeasures) return state.namedMeasures;
+    const masterBars = state.score?.masterBars ?? [];
+    const { progression } = state;
+    const changes = progression
+        ? patternChanges(progression.chords, progressionPattern(progression), progression.beatsPerBar,
+            state.playOrderBars?.map(bar => bar.index))
+        : [];
+    state.namedMeasures = state.audioTrack.bars.map((_, index) => !!masterBars[index]?.section || !!changes[index]);
+    return state.namedMeasures;
+}
+
+/**
  * Speak the next measure on or off.
  *
  * Turned on, the recordings for every chord the track prints are loaded, in the voice set in
@@ -3740,10 +3758,14 @@ function audioTrackSpeechPlan(state) {
     if (state.speechPlan?.key === key) return state.speechPlan;
     const bars = state.audioTrack.bars;
     const chords = audioTrackSpokenChords(state);
+    const named = audioTrackNamedMeasures(state);
     const measures = [];
     for (let index = range.firstIndex; index <= range.lastIndex; index++) {
         const bar = bars[index];
-        measures.push({ chords: chords[index] ?? [], seconds: bar.endSeconds - bar.startSeconds, beatSeconds: bar.beatSeconds });
+        measures.push({
+            chords: chords[index] ?? [], seconds: bar.endSeconds - bar.startSeconds, beatSeconds: bar.beatSeconds,
+            named: named[index]
+        });
     }
     const times = spokenMeasureTimes(measures, { speechSeconds: word => state.speech.get(word)?.speechSeconds });
     state.speechPlan = {
@@ -3943,7 +3965,7 @@ function addMeasureToSelection(state, measure) {
     const last = inside ? measure : Math.max(state.lastMeasure, measure);
     setAudioTrackSelection(state, first, last);
     const what = playerWords(state).selection;
-    announceAudioTrack(state, (leftPlayOrder ? 'Play in play order is off. ' : '') + (first === last
+    announceAudioTrack(state, (leftPlayOrder ? 'Play using play order is off. ' : '') + (first === last
         ? `${what} is now measure ${first}.`
         : `${what} is now measures ${first} through ${last}.`));
 }
@@ -4479,7 +4501,7 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
     // (docs/progression-sections.md, Play order).
     let playInOrderCheckbox = null;
     if (measures && state.progression && state.sections.length > 0) {
-        const playInOrder = buildCheckboxParagraph('audio-track-play-in-order-checkbox', 'Play in play order', !!state.playInOrder);
+        const playInOrder = buildCheckboxParagraph('audio-track-play-in-order-checkbox', 'Play using play order', !!state.playInOrder);
         playInOrderCheckbox = playInOrder.checkbox;
         measuresDetails.append(playInOrder.paragraph);
     }
@@ -5337,7 +5359,7 @@ function progressionScoreOptions(state) {
 }
 
 /**
- * The Score the player plays, the progression as made or, while Play in play order is checked, in
+ * The Score the player plays, the progression as made or, while Play using play order is checked, in
  * its play order, and what is read from it: the timeline, the chords spoken, and which measure and
  * entry of the play order each bar is.
  */
@@ -5346,13 +5368,17 @@ function buildProgressionPlayed(state) {
     state.trackCache.clear();
     state.audioTrack = deriveAudioTrack(state);
     state.harmonies = progressionHarmonies(state.score);
+    // The names are worked out again from the new Score's measures: kept, they were those of the
+    // progression as made, whatever was playing (found by Joel on 2026-11-30).
+    state.spokenChords = null;
+    state.namedMeasures = null;
     state.playOrderBars = state.playInOrder ? playOrderBars(state.progression.chords, state.progression.playOrder) : null;
     state.rangeCache = null;
     state.speechPlan = null;
 }
 
 /**
- * Play in play order, in Measures to Play: checked, the play key plays the whole song in play order,
+ * Play using play order, in Measures to Play: checked, the play key plays the whole song in play order,
  * and First measure, Last measure and the Section list are disabled; unchecked, it goes back to the
  * selection. Times to play, Loop, the tempo and the count-in work as they do on a selection. As a
  * change of selection, playback stops and starts again from the top (docs/progression-sections.md,

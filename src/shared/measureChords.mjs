@@ -214,13 +214,16 @@ export function spokenMeasurePlan(measures, { secondsPerBeat, beatsPerBar, speec
 /**
  * When to speak each measure's chords, and what to say.
  *
- * `measures` holds each measure as { chords, seconds, beatSeconds }: its chords as
+ * `measures` holds each measure as { chords, seconds, beatSeconds, named }: its chords as
  * [{ name, beat, key }], `name` being the spoken phrase and `key`, optional, what makes two chords
- * the same; how long the measure lasts; and how long one of its beats is. Measures may differ in
- * both, as a song's do across time signatures, pickups and tempo changes. `speechSeconds(phrase)`
- * is how long its recording lasts, or undefined where there is none.
+ * the same; how long the measure lasts; how long one of its beats is; and, optional, whether its
+ * chords are named even where they are the measure before's. Measures may differ in length, as a
+ * song's do across time signatures, pickups and tempo changes. `speechSeconds(phrase)` is how long
+ * its recording lasts, or undefined where there is none.
  *
- * - A measure the same as the one before it is announced as "repeat".
+ * - A measure the same as the one before it is announced as "repeat", unless it is `named`: one
+ *   starting a section, or where the strumming pattern changes, since "repeat" there hid the
+ *   change (Joel, 2026-11-30; docs/progression-sections.md, Spoken chords at a section start).
  * - One chord is said one beat before the measure, as chord names always were: a beat of the
  *   measure before, being heard there.
  * - Several are said together, one after the other, as the editor writes them: a chord written
@@ -247,7 +250,7 @@ export function spokenMeasureTimes(measures, { speechSeconds }) {
         const previous = measures[index - 1];
         // The time before this measure that the words fall in: the measure before, if any.
         const before = previous ?? measure;
-        let words = previous && sameMeasure(previous.chords, chords) && speechSeconds(SPOKEN_REPEAT) !== undefined
+        let words = previous && !measure.named && sameMeasure(previous.chords, chords) && speechSeconds(SPOKEN_REPEAT) !== undefined
             ? [SPOKEN_REPEAT]
             : recordedWords(chords, speechSeconds);
         if (words.length === 0) {

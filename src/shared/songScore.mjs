@@ -212,7 +212,7 @@ export function songFromProgression(progression, {
 /**
  * The song's measures as made, or, with `inPlayOrder`, written out in the progression's play order:
  * each section as often as the order names it, with its \section each time, after any measures
- * before the first section. Saving writes them so, and so does Play in play order. Each measure's
+ * before the first section. Saving writes them so, and so does Play using play order. Each measure's
  * strokes are worked out first, as made, so a section sounds the same wherever it is played: a
  * pattern starts again at the start of every section (docs/progression-sections.md, Play order).
  *

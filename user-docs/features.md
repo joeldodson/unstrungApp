@@ -309,6 +309,7 @@ Speak the next measure says each measure's chords just before it, as a progressi
 It says them one beat ahead for a single chord, all of them together before a measure that changes chord partway, and "repeat" for a measure with the same chords as the one before.
 The chords are the ones the file prints over the track, as the measure headings name them, never worked out from the notes.
 A chord printed once carries on until the next, so measures that print none are "repeat".
+The first measure of a section says its chords, even where they're the same as the measure before.
 Measures before the first printed chord, and a section that prints none, say nothing.
 A chord unstrung doesn't know isn't said, and one it spells another way is said its way, so G#m is said "A flat minor".
 The first measure's chords are said during the count-in.
@@ -571,14 +572,16 @@ Playback Settings has a track's settings, described under Playback Settings for 
 - **Speak the next measure,** checked by default, where a song's isn't.
 - **Metronome,** **Count in,** **Times to play,** **Loop,** **Count in before every repeat** and **Number of beats to count in,** as for a track.
 - **Measures to Play,** collapsed, as for a track, with First measure to play and Last measure to play, and a Section dropdown if the progression has sections.
-  A progression with sections also has a Play in play order checkbox, first in Measures to Play.
+  A progression with sections also has a Play using play order checkbox, first in Measures to Play.
 
 Changing Speak the next measure carries on from where the progression is.
 A measure with one chord has its name said one beat before it.
 A measure with several has them all said one after the other, finishing just before it starts, which may be earlier than one beat ahead.
 They're said as the editor writes them, so a chord with an @ is followed by its beat: G C@3 is said "G, C, at 3".
 Where there isn't time for them all, only the first is said.
-A measure the same as the one before it is announced as "repeat".
+A measure the same as the one before it is announced as "repeat", as long as it's in the same section and strums the same pattern.
+The first measure of a section says its chords, each time it's played, and so does a measure where the strumming pattern changes.
+A pattern of several measures carrying on, or starting over, isn't a change.
 The first measure's chords are said during the count-in.
 With Count in unchecked, playing from the start waits one silent measure so they can be said, as for a track.
 
@@ -587,11 +590,11 @@ The Measures to Play summary says Entire Progression when every measure plays.
 The Section dropdown starts with Entire Progression, then has one entry for each section, as a track's does.
 Entire Progression is every measure once, as the sections are made, whatever the play order.
 
-Play in play order plays the whole song in its play order, with each section as often as the play order has it.
+Play using play order plays the whole song in its play order, with each section as often as the play order has it.
 While it's checked, First measure to play, Last measure to play and the Section dropdown are unavailable, and the Measures to Play summary says In play order.
 They still show the selection, and unchecking the box goes back to it.
 Times to play, Loop, the tempo and the count-in work as they do on a selection.
-Pressing an Add measure to selection button unchecks it, and says so: "Play in play order is off. Selection is now measures 2 through 5."
+Pressing an Add measure to selection button unchecks it, and says so: "Play using play order is off. Selection is now measures 2 through 5."
 Measures keep their own numbers in play order, so a chorus played three times is the same measures each time.
 
 Playback Controls has a track's buttons: Play and Where Am I; Slower, Faster and Default Tempo; Restart Selection, Previous Measure, Next Measure and Start of Measure.

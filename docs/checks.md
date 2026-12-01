@@ -59,6 +59,7 @@ Run each with `node <script>`; the comment at the top of each says what it takes
 - `scripts/progressions/verify-media-session.mjs`
 - `scripts/progressions/verify-no-held-chords.mjs`
 - `scripts/progressions/verify-play-order.mjs`
+- `scripts/progressions/verify-play-order-speech.mjs`
 - `scripts/progressions/verify-progression-instructions.mjs`
 - `scripts/progressions/verify-progression-measures.mjs`
 - `scripts/progressions/verify-progression-player.mjs`

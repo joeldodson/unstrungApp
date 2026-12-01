@@ -70,6 +70,18 @@ export function layeredPatterns(chords, base, beatsPerBar) {
     return result;
 }
 
+/**
+ * Whether the pattern strummed changes at each measure as played, for speaking the chords: true
+ * where a measure strums another pattern than the measure played before it, so its chords are named
+ * rather than said as "repeat" (docs/progression-sections.md, Spoken chords at a section start). A
+ * pattern of several measures going on, or starting over, is no change. `order` is the measures as
+ * played, as indexes into `chords`, counted from 0; the first is never a change.
+ */
+export function patternChanges(chords, base, beatsPerBar, order = chords.map((_, index) => index)) {
+    const keys = layeredPatterns(chords, base, beatsPerBar).map(entry => patternKey(entry.pattern));
+    return order.map((index, i) => i > 0 && keys[index] !== keys[order[i - 1]]);
+}
+
 /** Which measure of its pattern measure `index` plays, counted from 0. */
 export function patternPartAt(chords, index, base, beatsPerBar) {
     return layeredPatterns(chords, base, beatsPerBar)[index]?.part ?? 0;

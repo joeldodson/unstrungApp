@@ -15,7 +15,7 @@ import {
 } from '../../src/shared/strummingPatterns.mjs';
 import {
     layeredPatterns, readPatternLayers, recognizeLongPatterns, measurePatternWords, patternLabel, samePattern,
-    layeredStrummingText
+    layeredStrummingText, patternChanges
 } from '../../src/shared/strummingLayers.mjs';
 import { metronomeClicks, formatMetronomeClicks, describeMetronomeClicks } from '../../src/shared/metronome.mjs';
 
@@ -51,6 +51,16 @@ const THREE = (({ slotsPerBeat, slots, measures }) => ({ slotsPerBeat, slots, me
 const DOWN = strokes('D D D D');
 const BOOM = strokes('D - D U D - D U');
 const text = pattern => (pattern ? formatPatternText(pattern) : null);
+
+console.log('\n=== Pattern changes, for the spoken chords ===');
+{
+    const G = { root: 'G', suffix: 'major' };
+    // Folk Eight, two measures, on four G measures, then Down Only on a fifth.
+    const chords = [G, G, G, G, { ...G, pattern: DOWN }];
+    const changes = patternChanges(chords, FOLK, 4);
+    check('a pattern of several measures going on, or starting over, is no change; another pattern is',
+        same(changes, [false, false, false, false, true]), JSON.stringify(changes));
+}
 
 console.log('\n=== The notation ===');
 {

@@ -14,7 +14,7 @@ import { patternsFor, formatStrummingPattern, parseStrummingPattern, fitPattern 
 import {
     patternKey, samePattern, layeredPatterns, ownPatternShown, sectionPatternShown, readPatternLayers,
     tidyPatternLayers, unfittingPatterns, setSectionPattern, measureNumbersText,
-    patternName, patternLabel, layeredStrummingText
+    patternName, patternLabel, layeredStrummingText, patternChanges
 } from '../../src/shared/strummingLayers.mjs';
 import { buildAudioTrack } from '../../src/shared/audioTrack.mjs';
 
@@ -103,6 +103,16 @@ console.log('\n=== Wording ===');
         line === '; Chorus, Eighth-Note Downs: D D D D D D D D; other patterns in measures 2 and 5', line);
     check('nothing is added where there are no other patterns',
         layeredStrummingText([{ root: 'G', suffix: 'major' }], OLD_FAITHFUL, 4, 4) === '');
+}
+
+console.log('\n=== Pattern changes, for the spoken chords ===');
+{
+    // Strummed Old Faithful, Boom-Chicka, Eighths, Eighths, own, Old Faithful, Old Faithful, Eighths, Eighths.
+    const changes = patternChanges(chords, OLD_FAITHFUL, 4);
+    check('a change wherever the pattern strummed differs from the measure before',
+        changes.map(c => (c ? 'T' : '-')).join('') === '-TT-TT-T-', JSON.stringify(changes));
+    check('in the order played: measures strumming the same pattern are no change, however far apart',
+        same(patternChanges(chords, OLD_FAITHFUL, 4, [0, 5, 6, 2]), [false, false, false, true]));
 }
 
 console.log('\n=== Setting a section\'s pattern ===');

@@ -1,6 +1,6 @@
 // Verifies the play order of a progression's sections against the real app: the editor's Play
 // Order list, its keys and Section to insert, the play order following sections started, renamed
-// and ended, the dialog for sections left out, the tab's Metadata, Play in play order and Where Am I
+// and ended, the dialog for sections left out, the tab's Metadata, Play using play order and Where Am I
 // in Measures to Play, Times to play and its repeat signs in the file, saving in play order and the
 // tab reordered, opening again, and a file whose same-named sections differ. See
 // docs/progression-sections.md, Play order and Times to play.
@@ -331,10 +331,10 @@ try {
         tab.progression.filter(line => line.startsWith('H4')).join(' / ') ===
             'H4 Before the first section, measures 1 to 2 / H4 Verse, measures 3 to 4 / H4 Refrain, measures 5 to 6 / H4 Bridge, measure 7',
         tab.progression.join(' / '));
-    check('Play in play order is first in Measures to Play, unchecked', tab.playInOrder?.label === 'Play in play order' &&
+    check('Play using play order is first in Measures to Play, unchecked', tab.playInOrder?.label === 'Play using play order' &&
         tab.playInOrder.first && !tab.playInOrder.checked, JSON.stringify(tab.playInOrder));
 
-    console.log('\n=== Play in play order ===');
+    console.log('\n=== Play using play order ===');
     await clickPanelButton('Add measure 5 to selection');
     await page.waitForTimeout(150);
     await page.evaluate(selector => {
@@ -363,7 +363,7 @@ try {
     const addSaid = await tabAnnouncement(() => clickPanelButton('Add measure 2 to selection'));
     tab = await tabState();
     check('adding a measure to the selection turns it off, and says so',
-        addSaid.startsWith('Play in play order is off.') && !tab.playInOrder.checked && !tab.disabled.some(Boolean), addSaid);
+        addSaid.startsWith('Play using play order is off.') && !tab.playInOrder.checked && !tab.disabled.some(Boolean), addSaid);
     check('and the selection is back, with the measure added', tab.firstValue === '2' && tab.lastValue === '5', `${tab.firstValue} ${tab.lastValue}`);
 
     console.log('\n=== Saving ===');

@@ -238,7 +238,7 @@ matter.
 
 #### Playing
 
-- **Playing in play order** is a "Play in play order" checkbox at the start of Measures to Play.
+- **Playing in play order** is a "Play using play order" checkbox at the start of Measures to Play.
   While it is checked, the play key plays the whole song in play order, First measure, Last measure
   and the Section dropdown are disabled, and Times to play, Loop, tempo and the count-in work as
   now. Unchecking it returns to the selection. Chosen by Joel over a key and menu item of its own.
@@ -261,7 +261,7 @@ building, which he has not seen, are under Assumed while building.
 - **Writing.** `songFromProgression` takes `inPlayOrder`. Each measure's strokes are worked out on
   the sections as made, then the measures are written out in play order, so a section strums the
   same wherever it is played: a pattern already starts again at every section. Saving always writes
-  in play order; the player only while Play in play order is checked.
+  in play order; the player only while Play using play order is checked.
 - **Opening.** `progressionFromSong` refuses what it refused before, numbering measures as the file
   has them, then folds the file with `foldPlayOrder`, comparing measures by chords, where each
   starts, and strokes. The 256-measure limit applies to the measures kept. It returns `renamed`,
@@ -279,7 +279,7 @@ building, which he has not seen, are under Assumed while building.
   back without inserting. Buttons do the same for a phone: Insert Section After, Remove from Play
   Order, Move Up in Play Order, Move Down in Play Order. The play order is in the editor's snapshot,
   so a change to it is an unsaved change.
-- **The tab and the player.** Play in play order is first in Measures to Play, only where there
+- **The tab and the player.** Play using play order is first in Measures to Play, only where there
   are sections. Checked, the player's Score is written again in play order; First measure, Last
   measure and the Section list are disabled but keep showing the selection, which unchecking
   restores, and the summary reads "Measures to Play - In play order". Where Am I, "Paused at
@@ -287,7 +287,7 @@ building, which he has not seen, are under Assumed while building.
 - **Checks.** `scripts/progressions/check-play-order.mjs`, in `npm test`, covers the shared logic,
   renaming, and a progression saved in play order and opened again, also after alphaTab's
   exporter, which saves again to the same file. `scripts/progressions/verify-play-order.mjs` drives
-  the app through the editor, the dialog, the tab, Play in play order, Where Am I, saving, opening
+  the app through the editor, the dialog, the tab, Play using play order, Where Am I, saving, opening
   and a file with a differing section. `check-strumming-layers.mjs` now expects its second chorus,
   which differs, to open as "chorus 2"; `verify-strumming-layers.mjs` names its sections Chorus and
   Chorus 2 and checks that a repeated name is refused.
@@ -324,9 +324,9 @@ were built the same day.
 - **Metadata** gets "Play order - ..." after the Sections line, only where it is not the default,
   and the Length line adds "; 10 measures in play order, 40 seconds" then. Neither was in the
   design.
-- **Add measure to selection** while Play in play order is checked unchecks it first and says
-  "Play in play order is off." before the selection, since the selection is of measures as made.
-- **Play in play order** stops playback when changed, as a change of selection does, and is kept
+- **Add measure to selection** while Play using play order is checked unchecks it first and says
+  "Play using play order is off." before the selection, since the selection is of measures as made.
+- **Play using play order** stops playback when changed, as a change of selection does, and is kept
   across an edit, as the other playback settings are.
 - **Where Am I before the first section** says "Measure 1, before the first section, C, beat 1".
 - **Renaming a name that ends in a number** adds another: a differing second "Chorus 1" opens as
@@ -342,7 +342,7 @@ were built the same day.
 Decided with Joel on 2026-11-30. The other eight assumptions stand as built: a section started
 inside another follows every entry of the one it split; the dialog for sections left out, with
 focus on the dialog; an empty play order refused only where nothing would play; the Metadata
-lines; Add measure to selection unchecking Play in play order; the checkbox stopping playback and
+lines; Add measure to selection unchecking Play using play order; the checkbox stopping playback and
 kept across edits; Where Am I before the first section; and renaming by adding a number after the
 whole name, "Chorus 1 2".
 
@@ -399,7 +399,7 @@ before moving on to the next.
   section once, played once each, is still the default and not kept.
 - **The song model** carries `repeatStart` and `repeatCount` on a measure. `songToAlphaTex` writes
   them as `\ro` and `\rc 20`, and `readBar` reads them from alphaTab's `isRepeatStart` and
-  `repeatCount`. Saving passes `repeatSigns`; Play in play order does not.
+  `repeatCount`. Saving passes `repeatSigns`; Play using play order does not.
 - **The editor.** Times to play is a number field, disabled while the play order is empty. A count
   that cannot be read puts back the one before; one outside 1 to 99 is taken as the nearest. Leaving
   the field with tab takes the count and says "Refrain, entry 4, plays 2 times."
@@ -426,3 +426,47 @@ first with an announcement added, built the same day.
   by Joel over "played 2 times" and over "x2".
 - **Two entries of the same section in a row** stay two entries, each with its count; they are not
   joined into one, and the file writes each in turn. Kept by Joel over joining them on Apply.
+
+### Spoken chords in play order
+
+Found by Joel on 2026-11-30, playing a saved progression with a play order of its own, and fixed
+the same day. With Play using play order checked, Speak the next measure still named the chords of the
+progression as made, measure by measure, whatever was playing. The names for each measure were
+worked out once and kept (`state.spokenChords`), and checking the box writes the Score again in
+play order without clearing them. `buildProgressionPlayed` now clears them with the rest of what
+is read from the Score. `scripts/progressions/verify-play-order-speech.mjs` plays a saved
+progression as made and in play order, with an entry played twice, and checks the names said.
+
+### Spoken chords at a section start
+
+Asked for by Joel on 2026-11-30, after the fix above, and built the same day. He found it confusing
+to hear "repeat" where a section ends on a chord and the next starts on the same one, while the
+strumming pattern changes.
+
+- **"Repeat" only within a section, on the same pattern.** A measure is said as "repeat" only where
+  its chords are the measure before's, it does not start a section, and, in a progression, it
+  strums the same pattern. Otherwise its chords are named.
+- **Every section start names its chords, each time through included.** An entry played 20 times
+  names its first chord at the start of each time through, rather than "repeat". Chosen by Joel
+  over naming only a change of section.
+- **Songs too.** A song's sections, from its `\section` labels, name their chords in the same way.
+  A song has no pattern layers, so the pattern rule is for progressions only. Chosen by Joel over
+  progressions only.
+- **A pattern change** is a measure strumming another pattern than the measure played before it:
+  where a section's or a measure's own takes over, or the progression's comes back. A pattern of
+  several measures going on, or starting over, is no change. Chosen by Joel as proposed, over also
+  naming each restart of a pattern of several measures.
+
+As built: `spokenMeasureTimes` takes `named` on a measure and never says "repeat" for it.
+`patternChanges` in `strummingLayers.mjs` compares each measure's pattern, by `layeredPatterns`,
+with the measure played before it, following the play order. The renderer's
+`audioTrackNamedMeasures` marks a bar named where its master bar has a section or its pattern
+changes, worked out once per Score and cleared with the spoken chords. Checked in
+`check-spoken-song-chords.mjs`, `check-strumming-layers.mjs`, `check-long-patterns.mjs` and
+`verify-play-order-speech.mjs`.
+
+### The checkbox's name
+
+The checkbox in Measures to Play was "Play in play order" until Joel renamed it "Play using play
+order" on 2026-12-01, and the message for turning it off with it. This document uses the new name
+throughout.

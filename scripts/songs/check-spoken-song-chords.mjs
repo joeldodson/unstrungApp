@@ -112,6 +112,11 @@ let plan = spokenMeasureTimes(measures.map((chords, i) => ({
 })), { speechSeconds });
 check('says G, repeat, repeat, C', words(plan) === `G | ${SPOKEN_REPEAT} | ${SPOKEN_REPEAT} | C`, words(plan));
 check('each one beat ahead', plan.every(p => Math.abs(p.offsetSeconds + 1) < 1e-9), plan.map(p => p.offsetSeconds).join(', '));
+// A measure starting a section, or where the pattern changes, is named, though it is the one before.
+plan = spokenMeasureTimes(measures.map((chords, i) => ({
+    chords, seconds: track.bars[i].endSeconds - track.bars[i].startSeconds, beatSeconds: track.bars[i].beatSeconds, named: i === 2
+})), { speechSeconds });
+check('a named measure says its chord, not repeat: G, repeat, G, C', words(plan) === `G | ${SPOKEN_REPEAT} | G | C`, words(plan));
 
 console.log('\nMeasures of different lengths');
 const four60 = { seconds: 4, beatSeconds: 1 };
