@@ -146,3 +146,103 @@ in the same document). Joel has not yet heard them with NVDA.
   so typing replaces it and delete clears it; enter goes back to the measure. Chosen over ctrl+s,
   which means save in a progression's item, and ctrl+t, which the browser keeps. ctrl+e was free in
   the app, and a page can take it from the browser.
+
+## Play order
+
+Discussed with Joel on 2026-11-30. Designed, not built.
+
+### What Joel asked for
+
+A progression's sections played in an order given by their names, such as intro, verse, chorus1,
+verse, chorus2, bridge, chorus1, outro, with each section written once, and the order kept in the
+.atex file without a comment or any other one-off device.
+
+### What alphaTex offers
+
+- **No field for a named order.** alphaTex has no tag for a list of sections, and alphaTab 1.8.4
+  reports a tag it does not know as "Unrecognized metadata", so a `\playorder` tag would be a hack,
+  as would the list in `\notices` or `\instructions`. Guitar Pro and MusicXML have no such list
+  either.
+- **Repeats and jumps.** alphaTex has `\ro`, `\rc`, `\ae` and `\jump` (Segno, Coda,
+  DalSegnoAlCoda, DaCapoAlFine and the rest); alphaTab reads, draws and plays them. They cannot
+  hold an order like Joel's except by putting a segno inside a first ending, which readers take
+  differently, and they cannot go back more than once or twice, so many orders cannot be written.
+  Not chosen.
+- **Written out in play order.** The file holds each section's measures every time it is played,
+  each time starting with its `\section`. Any program plays it as meant. Chosen.
+
+unstrung's own player (`buildAudioTrack` in `src/shared/audioTrack.mjs`) plays bars in the order
+they are written, and a song file's repeats are described in measure headings but not played. A
+file written out in play order needs no change to it. Following repeats in songs is a separate
+matter.
+
+### Decisions
+
+#### What the play order is
+
+- **The play order is only how the whole song is played.** Everything else works on the sections
+  as made, each once: the editor, the tab's Progression list with its section headings, and
+  Measures to Play, whose Entire Progression is measure 1 to the last measure, whatever the
+  sections. Measure numbers are those of the sections as made, everywhere, as now. Joel's
+  correction of 2026-11-30: an earlier draft had the tab, the Section dropdown and measure numbers
+  follow the play order, and the editor count measures within each section to keep the two
+  numberings apart. With the play order apart, there is one numbering and that is dropped.
+- **The editor holds each section once,** with its measures, and a play order: a list of section
+  names, which may name a section more than once. The repeated measures are never shown.
+- **A section name is used once in the editor.** Today names may repeat in a progression, compared
+  ignoring case, and a pattern set on one section is set on all with its name. That ends: naming a
+  second section with a name already used is refused. Repeating a section is done in the play
+  order.
+- **The default play order** is every section once, in the editor's order, so every name is in it.
+- **Editing the play order** is a list box in a collapsed Play Order disclosure after the Sections
+  disclosure, one option per entry, such as "Chorus1, 3 of 8". It takes the Measures list's keys:
+  ctrl+i inserts a section chosen from the progression's names, alt+upArrow and alt+downArrow move
+  an entry, delete removes it. Chosen by Joel over a text field of names separated by commas, so a
+  name cannot be misspelled.
+- **Leaving a section out of the play order** brings up one dialog, when the edited order is taken,
+  since saving writes only what the order plays. It has a checkbox, "I am intentionally excluding
+  sections Bridge and Outro from the play order and understand they will be lost when the file is
+  saved", naming each section not in the order, and OK and Cancel. OK is disabled until the box is
+  checked. Cancel is the default and goes back to editing the play order. Chosen by Joel over a
+  second "Are you sure?" dialog after OK.
+- **Measures before the first section** are played once at the start, before the play order, and
+  are not entries in it. To repeat or move them, they are given a section name. Chosen by Joel over
+  requiring measure 1 to start a section once there are sections.
+
+#### The file
+
+- **Saving** follows the play order, writing each section's measures, with its `\section` label, as
+  often as the order names it, after any measures before the first section.
+- **Opening** reads the `\section` labels in turn as the play order. The first section with a name
+  is its definition; a later one with the same name that is the same section is that section
+  played again.
+- **A copy is the same section** only if it matches in everything that is played: chords, the
+  chords within a measure and their beats, and each measure's strumming pattern. Chosen by Joel
+  over chords alone, so opening and saving a file never changes how it sounds.
+- **Opening orders the sections by when each is first played.** The file holds only the play
+  order, so the order they were made in is not kept: made as Chorus 1, Verse, Chorus 2, Intro and
+  played as Intro, Verse, Chorus 1, Verse, Chorus 2, Verse, Chorus 1, they open as Intro, Verse,
+  Chorus 1, Chorus 2. Keeping the order they were made in would need something in the file beyond
+  `\section`. Joel confirmed this on 2026-11-30 and thinks it may even be a feature.
+- **Saving reorders the open progression the same way,** so it never looks different after
+  reopening than before closing. Chosen by Joel over reordering only on reopening.
+- **A file whose same-named sections differ**, from a hand edit, another program or a song opened
+  as a progression, has them renamed on opening: each section that differs from those before it
+  with the name gets a number after the name, counting up, so Chorus, Chorus 2, Chorus 3. A number
+  already used as a name is skipped. A later section matching one of them is that one played again.
+- **Renaming on opening is announced once,** naming the sections renamed and warning that saving
+  writes the new names to the file: "Renamed 2 sections whose measures differ from an earlier
+  section of the same name: Chorus 2, Verse 2. Saving writes these names to the file. To keep the
+  file as it is, use Save As and choose a different file name." Chosen by Joel over renaming
+  silently, with the warning his addition.
+
+#### Playing
+
+- **Playing in play order** is a "Play in play order" checkbox at the start of Measures to Play.
+  While it is checked, the play key plays the whole song in play order, First measure, Last measure
+  and the Section dropdown are disabled, and Times to play, Loop, tempo and the count-in work as
+  now. Unchecking it returns to the selection. Chosen by Joel over a key and menu item of its own.
+- **Where Am I in play order** says the measure's own number, as the tab shows it, its section,
+  and which entry of the play order, then the chords and beat as now: "Measure 11, Chorus 1, 5 of
+  8 in play order, G C@3, beat 2". Chosen by Joel over counting measures as played, "Measure 27 of
+  56", which would bring back a second numbering.

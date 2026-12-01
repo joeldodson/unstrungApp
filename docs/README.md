@@ -32,7 +32,8 @@ eyesunstrung.vip.
   sections and measures, and patterns up to four measures long, decided and built 2026-11-29.
 - `progression-sections.md` -- sections such as verse and chorus in chord progressions, read as
   headings in the Progression list, each able to have its own strumming pattern. Decided and
-  built 2026-11-29.
+  built 2026-11-29. A play order of sections by name, each written once in the editor and written
+  out in play order in the file, designed 2026-11-30 and not built.
 - `progression-instructions.md` -- notes and instructions on a progression, in Markdown, saved as alphaTex's
   `\notices` and `\instructions`, and why not comments or beat text. Built 2026-11-29 and 2026-11-30.
 - `speak-the-notes.md` -- speaking each note or chord just before it sounds, so a song can be
