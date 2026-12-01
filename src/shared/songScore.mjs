@@ -4,7 +4,8 @@
 // A song here is plain data:
 //
 //   { title, notices, instructions, key, mode, beatsPerBar, beatUnit, tempo,
-//     measures: [{ section, chords: [{ root, suffix, beat, frets }], pattern: { slotsPerBeat, slots } }] }
+//     measures: [{ section, chords: [{ root, suffix, beat, frets }], pattern: { slotsPerBeat, slots },
+//                  repeatStart?, repeatCount? }] }
 //
 // `beat` is where a chord starts, counted from 1 as players count; the first chord of a measure
 // is at 1. `frets` is optional, [{ string, fret }] in tab numbering, and defaults to the chord
@@ -30,6 +31,7 @@ import {
 } from './strummingPatterns.mjs';
 import { DEFAULT_TEMPO, scoreTempo } from './tempo.mjs';
 import { layeredPatterns, patternFits, readPatternLayers } from './strummingLayers.mjs';
+import { foldPlayOrder, measuresInPlayOrder } from './playOrder.mjs';
 
 export const TICKS_PER_QUARTER = 960;
 
@@ -163,7 +165,8 @@ export function progressionQuarterTempo(tempo, beatUnit) {
  * an effect (feelApplies), so a progression is never saved stating a feel that moves nothing.
  */
 export function songFromProgression(progression, {
-    library, tempo = DEFAULT_TEMPO, pattern = null, title = '', swing = false, feel = null
+    library, tempo = DEFAULT_TEMPO, pattern = null, title = '', swing = false, feel = null, inPlayOrder = false,
+    repeatSigns = false
 }) {
     const songPattern = patternFits(pattern, progression.beatsPerBar) ? pattern : everyBeatDown(progression.beatsPerBar);
     // Each measure's own pattern, else its section's, else the progression's. The feel is judged by
@@ -191,7 +194,7 @@ export function songFromProgression(progression, {
         // Played at mf, chord practice's level, rather than the f alphaTab reads a note with no
         // dynamic as (docs/one-player.md, decision 15, settled by Joel 2026-11-12).
         dynamic: 'mf',
-        measures: progression.chords.map((chord, index) => ({
+        measures: playedMeasures(progression, { inPlayOrder, repeatSigns }, progression.chords.map((chord, index) => ({
             // A section's name on the measure where it starts, written as \section
             // (docs/progression-sections.md). Until 2026-11-29 progressions had none.
             section: chord.section ?? null,
@@ -202,8 +205,22 @@ export function songFromProgression(progression, {
                 })),
             // The measure of its pattern this measure plays, for a pattern of several measures.
             pattern: { slotsPerBeat: measurePatterns[index].strokes.slotsPerBeat, slots: measurePatterns[index].strokes.slots }
-        }))
+        })))
     };
+}
+
+/**
+ * The song's measures as made, or, with `inPlayOrder`, written out in the progression's play order:
+ * each section as often as the order names it, with its \section each time, after any measures
+ * before the first section. Saving writes them so, and so does Play in play order. Each measure's
+ * strokes are worked out first, as made, so a section sounds the same wherever it is played: a
+ * pattern starts again at the start of every section (docs/progression-sections.md, Play order).
+ *
+ * An entry played more than once is written out each time for the player, and, with `repeatSigns`,
+ * as saving writes it, once inside repeat signs with the times to play it (Times to play).
+ */
+function playedMeasures(progression, { inPlayOrder, repeatSigns }, measures) {
+    return inPlayOrder ? measuresInPlayOrder(measures, progression.playOrder ?? null, { repeatSigns }) : measures;
 }
 
 /**
@@ -412,6 +429,10 @@ export function songToAlphaTex(song) {
         // Written once: alphaTab carries a bar's triplet feel forward, as it does the time signature.
         if (index === 0 && songFeel(song)) parts.push(`\\tf ${songFeel(song)}`);
         if (measure.section) parts.push(`\\section (${quoted(measure.section)})`);
+        // A section played more than once in a row, inside repeat signs: \rc gives the times it is
+        // played in all, counting the first (docs/progression-sections.md, Times to play).
+        if (measure.repeatStart) parts.push('\\ro');
+        if (measure.repeatCount > 1) parts.push(`\\rc ${measure.repeatCount}`);
         // A dynamic is written on the song's first beat, and alphaTab carries it to every note
         // after: without one it reads every note as f.
         const beats = index === 0 && song.dynamic && expanded.beats.length
@@ -667,7 +688,7 @@ function readBar(bar, song, stringCount, context) {
     if (chords.length === 0 && events.some(b => b.kind !== 'rest')) return fail('it mutes strings with no chord to mute');
 
     const pattern = coarsestPattern(slots, slotsPerBeat);
-    const measure = { section: bar.masterBar?.section?.text ?? null, chords, pattern };
+    const measure = { section: bar.masterBar?.section?.text ?? null, chords, pattern, ...barRepeat(bar.masterBar) };
 
     // The exact test: written back out, would it sound the same?
     const rewritten = expandMeasure(measure, song, context);
@@ -676,6 +697,17 @@ function readBar(bar, song, stringCount, context) {
         return { reason: 'its chords and pattern do not say everything it plays', context: { ringing: actualRinging, named: actualNamed } };
     }
     return { measure, context: { ringing: actualRinging, named: actualNamed } };
+}
+
+/**
+ * A bar's repeat signs, as songToAlphaTex writes them: `repeatStart` where a repeat starts, and
+ * `repeatCount`, the times it is played in all, where one ends. Only what is there is given.
+ */
+function barRepeat(masterBar) {
+    return {
+        ...(masterBar?.isRepeatStart ? { repeatStart: true } : {}),
+        ...(masterBar?.repeatCount > 0 ? { repeatCount: masterBar.repeatCount } : {})
+    };
 }
 
 // alphaTab's TripletFeel, by the FEELS id alphaTex writes it with.
@@ -769,14 +801,17 @@ export function readSongFromScore(score, { library, trackIndex = 0 }) {
  * the `sectionPattern` of the measure starting it, and a measure's own is its `pattern`
  * (readPatternLayers). Until 2026-11-29 a file with more than one pattern was refused.
  *
- * Returns { progression } in the shape chord practice is built from, with the song's tempo and
- * patterns, or { error } saying, in the words the Open dialog uses, what chord practice cannot show
+ * A file whose sections are written out in play order opens with each section once and its
+ * `playOrder` (foldPlayOrder in playOrder.mjs).
+ *
+ * Returns { progression, renamed } in the shape chord practice is built from, with the song's tempo
+ * and patterns, and the names given to sections that differ from an earlier one of their name; or
+ * { error } saying, in the words the Open dialog uses, what chord practice cannot show
  * yet. A saved song does not record that it was generated, so it reads as made by hand.
  */
 export function progressionFromSong(song, { library, maxMeasures = 256, own = [] }) {
     if (!song.key) return { error: 'its key signature is not one of the keys unstrung offers' };
     if (song.measures.length === 0) return { error: 'it has no measures' };
-    if (song.measures.length > maxMeasures) return { error: `it has more than ${maxMeasures} measures` };
     // A progression has no settings per measure, so a feel that changes partway is refused for good,
     // and the file is better opened as a song: docs/one-player.md, decision 18.
     if (song.feelChanges) {
@@ -785,8 +820,7 @@ export function progressionFromSong(song, { library, maxMeasures = 256, own = []
     // Any one feel opens: progressions play on the audio track player, which plays all six, since
     // stage 3 of docs/one-player.md. Until then a feel other than triplet eighths was refused.
 
-    const chords = [];
-    const patterns = [];
+    // Measures are numbered as the file has them in what is refused.
     for (const [index, measure] of song.measures.entries()) {
         const number = index + 1;
         if (measure.form === 'written') return { error: `measure ${number} is written out, because ${measure.reason}` };
@@ -797,6 +831,15 @@ export function progressionFromSong(song, { library, maxMeasures = 256, own = []
                 return { error: `measure ${number} has ${chordDisplayName(chord)}, which is not in the chord library` };
             }
         }
+    }
+    // The sections, written out in play order, each once again, with the play order and any
+    // renamed (docs/progression-sections.md, Play order). The limit is on the measures kept.
+    const folded = foldPlayOrder(song.measures, sameMeasureHeard);
+    if (folded.measures.length > maxMeasures) return { error: `it has more than ${maxMeasures} measures` };
+
+    const chords = [];
+    const patterns = [];
+    for (const measure of folded.measures) {
         const [chord, ...later] = measure.chords;
         patterns.push({ slotsPerBeat: measure.pattern.slotsPerBeat, slots: measure.pattern.slots });
         chords.push({
@@ -838,9 +881,26 @@ export function progressionFromSong(song, { library, maxMeasures = 256, own = []
             pattern,
             ...(song.notices ? { notices: song.notices } : {}),
             ...(song.instructions ? { instructions: song.instructions } : {}),
+            // Only where it differs from every section once, in order.
+            ...(folded.playOrder ? { playOrder: folded.playOrder } : {}),
             origin: { made: 'hand' }
-        }
+        },
+        // Sections given a new name for differing from one before them with theirs.
+        renamed: folded.renamed
     };
+}
+
+/**
+ * Whether two measures read from a file play the same: their chords, where each starts, and their
+ * strokes. A section played again matches in all of these, so opening and saving never changes
+ * how a file sounds (docs/progression-sections.md, Play order).
+ */
+function sameMeasureHeard(a, b) {
+    const heard = measure => JSON.stringify([
+        measure.chords.map(chord => [chord.root, chord.suffix, chord.beat]),
+        measure.pattern?.slotsPerBeat ?? null, measure.pattern?.slots ?? null
+    ]);
+    return heard(a) === heard(b);
 }
 
 /**

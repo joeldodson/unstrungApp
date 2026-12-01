@@ -120,15 +120,15 @@ const clickPanelButton = text => page.evaluate(([selector, text]) => [...documen
 // What the editor's Measures list, the tab and the file opened again all show. Each section with
 // patterns on some of its measures has them on fewer than half, so opening the saved file reads
 // the same layers back: a section's pattern is the one on most of its measures.
-const EXPECTED_OPTIONS = 'C | G | Verse: Am | F, strumming Boom-Chicka | Chorus: C | G, strumming Old Faithful | Chorus: Am | F';
+const EXPECTED_OPTIONS = 'C | G | Verse: Am | F, strumming Boom-Chicka | Chorus: C | G, strumming Old Faithful | Chorus 2: Am | F';
 const EXPECTED_HEADINGS = [
     'H4 Before the first section, measures 1 to 2', 'UL C / G',
     'H4 Verse, measures 3 to 4', 'UL Am / F, strumming Boom-Chicka',
     'H4 Chorus, measures 5 to 6, strumming Eighth-Note Downs', 'UL C / G, strumming Old Faithful',
-    'H4 Chorus, measures 7 to 8, strumming Eighth-Note Downs', 'UL Am / F'
+    'H4 Chorus 2, measures 7 to 8, strumming Eighth-Note Downs', 'UL Am / F'
 ];
 const EXPECTED_STRUMMING = 'Strumming - Old Faithful: D - D U - U D U; Chorus, Eighth-Note Downs: D D D D D D D D; ' +
-    'other patterns in measures 4 and 6';
+    'Chorus 2, Eighth-Note Downs: D D D D D D D D; other patterns in measures 4 and 6';
 
 try {
     console.log('=== Making a progression by hand ===');
@@ -149,10 +149,12 @@ try {
     await typeSection('Verse');
     await goToMeasure(5);
     await typeSection('Chorus');
+    // A name is used once since the play order (docs/progression-sections.md), so the second
+    // chorus is Chorus 2.
     await goToMeasure(7);
-    await typeSection('Chorus');
+    await typeSection('Chorus 2');
     let editor = await editorState();
-    check('eight measures in three sections', editor.options.join(' | ') === 'C | G | Verse: Am | F | Chorus: C | G | Chorus: Am | F',
+    check('eight measures in four sections', editor.options.join(' | ') === 'C | G | Verse: Am | F | Chorus: C | G | Chorus 2: Am | F',
         editor.options.join(' | '));
 
     console.log('\n=== Strumming for this section ===');
@@ -175,14 +177,16 @@ try {
     await goToMeasure(6);
     await choose('#progression-editor-section-pattern-select', 'Eighth-Note Downs');
     editor = await editorState();
-    check('set on a measure inside Chorus, it is set for both sections named Chorus, and says so',
-        editor.status === 'Set for 2 sections named Chorus. They strum Eighth-Note Downs.', editor.status);
+    check('set on a measure inside Chorus, it is set for Chorus, and says so',
+        editor.status === 'Chorus strums Eighth-Note Downs.', editor.status);
     await goToMeasure(7);
+    await choose('#progression-editor-section-pattern-select', 'Eighth-Note Downs');
     editor = await editorState();
+    check('and Chorus 2 on its own', editor.status === 'Chorus 2 strums Eighth-Note Downs.', editor.status);
     check('the list follows the section the current measure is in', editor.sectionPattern === 'Eighth-Note Downs: D D D D D D D D',
         editor.sectionPattern);
     check('a section strumming its own pattern leaves its measures reading as before',
-        editor.options.join(' | ') === 'C | G | Verse: Am | F | Chorus: C | G | Chorus: Am | F', editor.options.join(' | '));
+        editor.options.join(' | ') === 'C | G | Verse: Am | F | Chorus: C | G | Chorus 2: Am | F', editor.options.join(' | '));
     await goToMeasure(1);
     editor = await editorState();
     check('before the first section the list shows the progression\'s pattern', editor.sectionPattern === "The progression's pattern",
@@ -199,13 +203,13 @@ try {
         return {
             open: details.open,
             summary: details.querySelector('summary').textContent,
-            afterSections: details.previousElementSibling?.id === 'progression-editor-sections',
+            afterSections: details.previousElementSibling?.id === 'progression-editor-play-order',
             labels: ['progression-editor-strum-first-input', 'progression-editor-strum-last-input', 'progression-editor-measure-pattern-select'].map(label),
             button: details.querySelector('button')?.textContent,
             first: document.getElementById('progression-editor-measure-pattern-select').options[0].textContent
         };
     });
-    check('a collapsed disclosure after Sections', !disclosure.open && disclosure.summary === 'Strumming for Some Measures' &&
+    check('a collapsed disclosure after Sections and Play Order', !disclosure.open && disclosure.summary === 'Strumming for Some Measures' &&
         disclosure.afterSections, JSON.stringify(disclosure));
     check('with First measure, Last measure, Strumming pattern and Apply to Measures',
         disclosure.labels.join('|') === 'First measure|Last measure|Strumming pattern' && disclosure.button === 'Apply to Measures' &&
@@ -315,12 +319,13 @@ try {
     editor = await editorState();
     check('and moving it back restores the list', editor.options.join(' | ') === EXPECTED_OPTIONS, editor.options.join(' | '));
 
+    // Until the play order a new section named as others strummed as they did. Names are now used once.
     await goToMeasure(8);
     await typeSection('CHORUS', 'Tab');
     editor = await editorState();
-    check('a new section named as others strums as they do, and says so',
-        editor.status === 'CHORUS starts at measure 8, strumming Eighth-Note Downs.', editor.status);
-    await goToMeasure(8);
+    check('a name another section has, in any case, is refused, and focus stays in the field',
+        editor.status === 'Chorus is already used, at measure 5.' &&
+            editor.focusedId === 'progression-editor-section-input' && editor.options[7] === 'F', `${editor.status} / ${editor.focusedId}`);
     await typeSection('');
 
     await page.keyboard.press('Escape');
@@ -353,7 +358,8 @@ try {
     await page.waitForTimeout(500);
     tab = await tabState();
     check('the Playback Settings list changes the progression\'s pattern only',
-        tab.strumming === 'Strumming - Down Only: D D D D; Chorus, Eighth-Note Downs: D D D D D D D D; other patterns in measures 4 and 6' &&
+        tab.strumming === 'Strumming - Down Only: D D D D; Chorus, Eighth-Note Downs: D D D D D D D D; ' +
+            'Chorus 2, Eighth-Note Downs: D D D D D D D D; other patterns in measures 4 and 6' &&
             tab.progression.join(' // ') === EXPECTED_HEADINGS.join(' // '), `${tab.strumming} // ${tab.progression.join(' // ')}`);
     await choose(`${VISIBLE_PANEL} select[id^="chord-practice-tab-pattern"]`, 'Old Faithful');
     await page.waitForTimeout(500);

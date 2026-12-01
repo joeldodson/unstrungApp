@@ -454,8 +454,8 @@
                     autocomplete="off" />
             </p>
             <ul id="progression-editor-section-suggestions" role="listbox" aria-label="Section names" hidden></ul>
-            <!-- The pattern of the section the current measure is in, set on every section with the
-                 same name. docs/strumming-patterns-and-metronome.md, Step 1. -->
+            <!-- The pattern of the section the current measure is in.
+                 docs/strumming-patterns-and-metronome.md, Step 1. -->
             <p>
                 <label for="progression-editor-section-pattern-select">Strumming for this section</label>
                 <select id="progression-editor-section-pattern-select"></select>
@@ -465,10 +465,51 @@
                 Type a name to start one at the current measure, or press downArrow for common names.
                 ctrl+e in the list of measures comes straight to this field.
                 enter takes the name and goes back to the measure in the list.
+                Each section has a name of its own; to play a section again, add it to the play order.
                 Clearing the name ends the section there, and the measure joins the one before.
-                Strumming for this section sets the pattern of the section the current measure is in,
-                and of every section with the same name.
+                Strumming for this section sets the pattern of the section the current measure is in.
             </p>
+        </details>
+
+        <!-- Collapsed, since most progressions have no sections, and most that do play them once,
+             in order. One option per entry, named by its section. docs/progression-sections.md,
+             Play order. -->
+        <details id="progression-editor-play-order">
+            <summary>Play Order</summary>
+            <p id="progression-editor-play-order-none">
+                There are no sections yet. Name sections under Sections, and they are played in the
+                order they are made until the play order is changed.
+            </p>
+            <div id="progression-editor-play-order-controls">
+                <ul id="progression-editor-play-order-list" role="listbox" aria-label="Play order"></ul>
+                <!-- Follows the current entry, as the section field follows the current measure.
+                     docs/progression-sections.md, Times to play. -->
+                <p>
+                    <label for="progression-editor-play-order-times-input" id="progression-editor-play-order-times-label">Times to play</label>
+                    <input type="number" id="progression-editor-play-order-times-input" min="1" max="99" step="1" value="1" />
+                </p>
+                <p>
+                    <label for="progression-editor-play-order-section-select">Section to insert</label>
+                    <select id="progression-editor-play-order-section-select"></select>
+                </p>
+                <div class="button-row">
+                    <button type="button" id="progression-editor-play-order-insert-button">Insert Section After</button>
+                    <button type="button" id="progression-editor-play-order-remove-button">Remove from Play Order</button>
+                    <button type="button" id="progression-editor-play-order-up-button">Move Up in Play Order</button>
+                    <button type="button" id="progression-editor-play-order-down-button">Move Down in Play Order</button>
+                </div>
+                <p>
+                    The play order is how the whole song is played: each entry is a section, and a
+                    section can be in it more than once.
+                    Measures before the first section are played once, before it.
+                    In the list, ctrl+i goes to Section to insert, where enter inserts that section
+                    after the current entry and goes back to it.
+                    delete removes an entry, and alt+upArrow and alt+downArrow move it.
+                    Times to play is how many times in a row the current entry is played, 1 to 99;
+                    ctrl+e in the list comes straight to it, and enter goes back to the entry.
+                    Saving writes the sections in play order, so a section left out of it is not saved.
+                </p>
+            </div>
         </details>
 
         <!-- Collapsed, since a pattern on some measures is used now and then. Adds one stop.
@@ -598,6 +639,22 @@
             <button type="button" id="pattern-play-button" aria-pressed="false">Play</button>
             <button type="button" id="pattern-save-button">Save Pattern</button>
             <button type="button" id="pattern-cancel-button">Cancel</button>
+        </div>
+    </dialog>
+
+    <!-- Asked when the editor's changes are applied with sections left out of the play order,
+         since saving writes only what the play order plays. OK is disabled until the box is
+         checked; Cancel, the default, goes back to the play order. docs/progression-sections.md,
+         Play order. -->
+    <dialog id="play-order-left-out-dialog" aria-labelledby="play-order-left-out-heading-name" tabindex="-1">
+        <h1 id="play-order-left-out-heading"><span id="play-order-left-out-heading-name">Sections Left Out of the Play Order</span> Dialog Box</h1>
+        <p>
+            <input type="checkbox" id="play-order-left-out-checkbox" />
+            <label for="play-order-left-out-checkbox" id="play-order-left-out-label"></label>
+        </p>
+        <div class="button-row">
+            <button type="button" id="play-order-left-out-ok-button" disabled>OK</button>
+            <button type="button" id="play-order-left-out-cancel-button">Cancel</button>
         </div>
     </dialog>
 

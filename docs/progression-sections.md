@@ -149,7 +149,7 @@ in the same document). Joel has not yet heard them with NVDA.
 
 ## Play order
 
-Discussed with Joel on 2026-11-30. Designed, not built.
+Discussed with Joel on 2026-11-30, and built the same day: see Play order as built, at the end.
 
 ### What Joel asked for
 
@@ -246,3 +246,183 @@ matter.
   and which entry of the play order, then the chords and beat as now: "Measure 11, Chorus 1, 5 of
   8 in play order, G C@3, beat 2". Chosen by Joel over counting measures as played, "Measure 27 of
   56", which would bring back a second numbering.
+
+### Play order as built
+
+Built on 2026-11-30, as decided. Joel has not yet heard it with NVDA. The decisions made while
+building, which he has not seen, are under Assumed while building.
+
+- **Shared logic** is in `src/shared/playOrder.mjs`: the default order, the order as kept on a
+  progression (`keptPlayOrder`, null for the default), the sections left out, each bar as played
+  with its measure and entry (`playOrderBars`), the order saving keeps (`firstPlayedOrder`), folding
+  a file back into sections (`foldPlayOrder`), and the words of the Metadata line, the renaming
+  announcement and the dialog's checkbox. A progression has `playOrder`, a list of names, only where
+  it is not the default.
+- **Writing.** `songFromProgression` takes `inPlayOrder`. Each measure's strokes are worked out on
+  the sections as made, then the measures are written out in play order, so a section strums the
+  same wherever it is played: a pattern already starts again at every section. Saving always writes
+  in play order; the player only while Play in play order is checked.
+- **Opening.** `progressionFromSong` refuses what it refused before, numbering measures as the file
+  has them, then folds the file with `foldPlayOrder`, comparing measures by chords, where each
+  starts, and strokes. The 256-measure limit applies to the measures kept. It returns `renamed`,
+  and opening adds `renamedSectionsText` to "Opened name." in the status line.
+- **Saving reorders the tab** (`reorderAsSaved`). After a save, where the sections are not already
+  in the order first played, or one is left out, the tab is rebuilt as an edit rebuilds it, focus
+  goes to its Save Progression button where it was in the tab, and the Saved message adds "Bridge,
+  left out of the play order, is no longer in the progression." and "The sections are now in the
+  order they are first played." as they apply.
+- **The editor.** The Play Order disclosure sits between Sections and Strumming for Some Measures.
+  Without sections it says there are none and shows nothing else. The list box's options read
+  "Chorus, 3 of 8"; an empty play order is one option saying so, so the list can still be reached.
+  ctrl+i goes to Section to insert, a native select of the section names, on the current entry's
+  section; enter there inserts after the current entry and goes back to the new entry, escape goes
+  back without inserting. Buttons do the same for a phone: Insert Section After, Remove from Play
+  Order, Move Up in Play Order, Move Down in Play Order. The play order is in the editor's snapshot,
+  so a change to it is an unsaved change.
+- **The tab and the player.** Play in play order is first in Measures to Play, only where there
+  are sections. Checked, the player's Score is written again in play order; First measure, Last
+  measure and the Section list are disabled but keep showing the selection, which unchecking
+  restores, and the summary reads "Measures to Play - In play order". Where Am I, "Paused at
+  measure", "Back to the track at measure" and the tempo status say the measure's own number.
+- **Checks.** `scripts/progressions/check-play-order.mjs`, in `npm test`, covers the shared logic,
+  renaming, and a progression saved in play order and opened again, also after alphaTab's
+  exporter, which saves again to the same file. `scripts/progressions/verify-play-order.mjs` drives
+  the app through the editor, the dialog, the tab, Play in play order, Where Am I, saving, opening
+  and a file with a differing section. `check-strumming-layers.mjs` now expects its second chorus,
+  which differs, to open as "chorus 2"; `verify-strumming-layers.mjs` names its sections Chorus and
+  Chorus 2 and checks that a repeated name is refused.
+
+#### Assumed while building
+
+Each of these was not settled in the design. Joel went through them on 2026-11-30, one at a time:
+he kept eight as built and changed three, the repeated-name message, what ending a section says,
+and the same-name strumming code. The changes are under Changed on review, after this list, and
+were built the same day.
+
+- **A section started inside another** goes into a play order of the editor's own after every entry
+  of the one it was split from, so the song plays the same measures; one started in the measures
+  before the first section goes first. Renaming a section renames its entries. Ending a section,
+  or removing the measure that starts it where the start cannot pass on, takes its entries out. A
+  default play order follows the sections without any of this.
+- **Ending a section can change what plays.** Ending one means clearing the Section field on the
+  measure that starts it. Its measures join the section before them, or the measures before the
+  first section if there is none, and they play wherever that section plays. With Intro, Verse and
+  Chorus played Intro, Verse, Chorus, Verse, Chorus, ending Chorus leaves Intro, Verse, Verse: the
+  same measures in the same order. Played Intro, Verse, Chorus, Chorus, it leaves Intro, Verse, and
+  the chorus measures play once instead of twice; a chorus that came before a verse now plays
+  after it. Ending the first section puts its measures before the first section, played once at
+  the start. Starting a section never changes what plays; ending one can, and nothing says so when
+  it does.
+- **A repeated name is refused** with "Verse is already the section starting at measure 3. Each
+  section has a name of its own; to play one again, add it to the play order." Focus stays in the
+  field, with what was typed. The field's downArrow list leaves out names other sections have.
+- **The dialog for sections left out** is asked only when Apply has something to apply; with no
+  change, Apply closes as before. Focus starts on the dialog, so its name is read; enter anywhere
+  but on a button is Cancel. After OK, Apply runs again and creates or changes the progression.
+- **An empty play order with no measures before the first section** is refused by Apply, which says
+  so and goes to the play order, since it would play and save nothing.
+- **Metadata** gets "Play order - ..." after the Sections line, only where it is not the default,
+  and the Length line adds "; 10 measures in play order, 40 seconds" then. Neither was in the
+  design.
+- **Add measure to selection** while Play in play order is checked unchecks it first and says
+  "Play in play order is off." before the selection, since the selection is of measures as made.
+- **Play in play order** stops playback when changed, as a change of selection does, and is kept
+  across an edit, as the other playback settings are.
+- **Where Am I before the first section** says "Measure 1, before the first section, C, beat 1".
+- **Renaming a name that ends in a number** adds another: a differing second "Chorus 1" opens as
+  "Chorus 1 2". Opening compares names ignoring case, so a later "CHORUS" the same as "Chorus"
+  plays as Chorus.
+- **Strumming for this section** now sets one section, so it says "Chorus strums Eighth-Note
+  Downs." The shared code for setting every section of a name is still there and still used, with
+  one section to a name. `readPatternLayers` still reads same-named sections together, which after
+  folding never happens.
+
+#### Changed on review
+
+Decided with Joel on 2026-11-30. The other eight assumptions stand as built: a section started
+inside another follows every entry of the one it split; the dialog for sections left out, with
+focus on the dialog; an empty play order refused only where nothing would play; the Metadata
+lines; Add measure to selection unchecking Play in play order; the checkbox stopping playback and
+kept across edits; Where Am I before the first section; and renaming by adding a number after the
+whole name, "Chorus 1 2".
+
+- **Ending a section says when what plays changes.** Where ending a section changes the measures
+  played or their order, the message adds the new play order: "Measure 9 no longer starts a
+  section. It is part of Verse. The play order is now Intro, Verse." Where nothing played
+  changes, the message stays as it was. Chosen over asking first in a dialog, and over saying
+  nothing.
+- **A repeated name is refused more briefly:** "Verse is already used, at measure 3." Focus stays
+  in the field with what was typed, and the downArrow list still leaves out names in use.
+- **The same-name strumming code goes.** With each name used once, setting a section's pattern and
+  reading the patterns work on one section. The code for setting every section of a name, and
+  `readPatternLayers` reading same-named sections together, are removed with their checks. The
+  message, "Chorus strums Eighth-Note Downs.", stays.
+
+## Times to play
+
+Asked for by Joel on 2026-11-30, after the review of the play order, and built the same day. He
+has not yet heard it with NVDA.
+
+### What Joel asked for
+
+A number of times to play each entry of the play order, 1 by default. Mostly for practice
+progressions: break one into sections, put them in the play order, and play each, say, 20 times
+before moving on to the next.
+
+### Decisions
+
+- **In the file, repeat signs.** An entry played more than once is written once, with `\ro` on its
+  first measure and `\rc` with the count on its last, rather than written out each time. Twenty
+  times through an eight-measure section is eight measures in the file, not 160, and other programs
+  and alphaTab play it as meant. A song's measure headings already say "repeat starts here" and
+  "repeat ends here, played 20 times". unstrung's own player does not follow repeats in a song
+  (Play order, What alphaTex offers), so the file opened as a song plays it once; opened as a
+  progression it plays every time. Chosen by Joel over writing every time out.
+- **Editing, a Times to play field** after the Play Order list, following the current entry and
+  labelled for it, "Times to play Chorus, entry 3", 1 to 99. ctrl+e on an entry goes to it, as
+  ctrl+e on a measure goes to its Section field; enter takes it and goes back to the entry. An entry
+  played more than once reads "Chorus, 20 times, 3 of 8"; once, as before. ctrl+i inserts with a
+  count of 1. Chosen by Joel over also asking for a count on insert, and over saying "1 time" on
+  every entry.
+- **Wording.** Where Am I in play order adds which time through: "Measure 11, Chorus, 5 of 8 in
+  play order, time 3 of 20, G C@3, beat 2"; an entry played once says no time. Metadata: "Play order
+  - Intro, Verse 20 times, Chorus 20 times, Outro". Chosen by Joel over "pass 3 of 20".
+
+### As built
+
+- **Shared logic.** A play order entry is `{ name, times }` (`playOrder.mjs`); a bare name, as
+  earlier play orders held, is read as played once. `playOrderBars` gives each bar its `time` and
+  `times`. `measuresInPlayOrder` writes every time out for the player, or with `repeatSigns` each
+  entry once with `repeatStart` and `repeatCount` on copies of its first and last measures.
+  `foldPlayOrder` reads a section whose first measure starts a repeat and whose last ends it, with
+  no other repeat sign inside, as an entry with that count; any other repeat is passed over. Every
+  section once, played once each, is still the default and not kept.
+- **The song model** carries `repeatStart` and `repeatCount` on a measure. `songToAlphaTex` writes
+  them as `\ro` and `\rc 20`, and `readBar` reads them from alphaTab's `isRepeatStart` and
+  `repeatCount`. Saving passes `repeatSigns`; Play in play order does not.
+- **The editor.** Times to play is a number field, disabled while the play order is empty. A count
+  that cannot be read puts back the one before; one outside 1 to 99 is taken as the nearest. Leaving
+  the field with tab takes the count and says "Refrain, entry 4, plays 2 times."
+- **Checks.** `check-play-order.mjs` covers the counts, the bars as played, the repeat signs written
+  and read by alphaTab, its exporter, opening and saving again to the same file, and a repeat
+  ending inside a section. `verify-play-order.mjs` drives the field, ctrl+e, the ending message,
+  Where Am I on the second time through, the saved file's repeat signs and reopening.
+
+### Assumed while building
+
+Joel went through these on 2026-11-30, before committing: he kept the last two as built, and the
+first with an announcement added, built the same day.
+
+- **A section started inside an entry played more than once** goes after it with the same count.
+  With Verse played 20 times, starting Pre-Chorus partway through it plays the first part of the
+  verse 20 times, then Pre-Chorus 20 times: the same measures, as often, but not in the same order.
+  Keeping the order would need 20 pairs of entries. For an entry played once nothing changes.
+  Since what plays changes, the editor says the new play order, as ending a section does: "The
+  play order is now Verse 20 times, Pre-Chorus 20 times." Without enter, from tab, the name comes
+  first: "Pre-Chorus starts at measure 5." Chosen by Joel over the same count said nothing of, and
+  over a count of 1.
+- **A name ending in a number** reads with its count after it: a renamed "Refrain 2" played twice
+  is "Refrain 2 2 times" in Metadata. The Play Order list reads "Refrain 2, 2 times, 4 of 4". Kept
+  by Joel over "played 2 times" and over "x2".
+- **Two entries of the same section in a row** stay two entries, each with its count; they are not
+  joined into one, and the file writes each in turn. Kept by Joel over joining them on Apply.

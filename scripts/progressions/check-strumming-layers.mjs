@@ -13,7 +13,7 @@ import { songFromProgression, songToAlphaTex, readSongFromScore, progressionFrom
 import { patternsFor, formatStrummingPattern, parseStrummingPattern, fitPattern } from '../../src/shared/strummingPatterns.mjs';
 import {
     patternKey, samePattern, layeredPatterns, ownPatternShown, sectionPatternShown, readPatternLayers,
-    tidyPatternLayers, unfittingPatterns, setSectionPattern, patternForSectionName, measureNumbersText,
+    tidyPatternLayers, unfittingPatterns, setSectionPattern, measureNumbersText,
     patternName, patternLabel, layeredStrummingText
 } from '../../src/shared/strummingLayers.mjs';
 import { buildAudioTrack } from '../../src/shared/audioTrack.mjs';
@@ -105,16 +105,13 @@ console.log('\n=== Wording ===');
         layeredStrummingText([{ root: 'G', suffix: 'major' }], OLD_FAITHFUL, 4, 4) === '');
 }
 
-console.log('\n=== Setting a section\'s pattern by name ===');
+console.log('\n=== Setting a section\'s pattern ===');
 {
     const sections = chords.map(c => c.section ?? null);
     const result = setSectionPattern(sections, sections.map(() => null), 3, BOOM);
-    check('every section with the same name, ignoring case', result.count === 2 && result.name === 'Chorus' &&
-        result.sectionPatterns.map(p => (p ? 'B' : '-')).join('') === '--B----B-', JSON.stringify(result.sectionPatterns.map(Boolean)));
+    check('only the section the measure is in, even where another has its name', result.name === 'Chorus' &&
+        result.sectionPatterns.map(p => (p ? 'B' : '-')).join('') === '--B------', JSON.stringify(result.sectionPatterns.map(Boolean)));
     check('a measure before the first section has no section to set', setSectionPattern(sections, sections.map(() => null), 1, BOOM) === null);
-    check('a new section with a name in use strums as the others do',
-        samePattern(patternForSectionName(sections, chords.map(c => c.sectionPattern ?? null), 'CHORUS', 5), EIGHTHS) &&
-        patternForSectionName(sections, chords.map(c => c.sectionPattern ?? null), 'Bridge', 5) === null);
 }
 
 console.log('\n=== Tidying and changing beats per measure ===');
@@ -160,16 +157,10 @@ console.log('\n=== Reading layers from a file\'s patterns ===');
     r = read('aaacbaab', ['Verse', null, null, null, 'Chorus', null, null, null]);
     check('a tie inside a section goes to its earliest pattern', same(r, { base: 'a', sections: '----b---', measures: '---c-aa-' }), JSON.stringify(r));
 
-    // Sections with the same name, ignoring case, are read together, as the editor sets them.
-    const sixteen = ['Verse', null, null, null, 'Chorus', null, null, null, 'Verse', null, null, null, 'chorus', null, null, null];
-    r = read('aaaaccccaaaabbcc', sixteen);
-    check('a chorus with two measures varied comes back as entered: the choruses\' pattern, and the two measures\' own',
-        same(r, { base: 'a', sections: '----c-------c---', measures: '------------bb--' }), JSON.stringify(r));
-    r = read('aaaaccccaaaabbbb', sixteen);
-    check('two choruses strummed differently share the earlier pattern, the other chorus\'s measures their own',
-        same(r, { base: 'a', sections: '----c-------c---', measures: '------------bbbb' }), JSON.stringify(r));
-    r = read('aaaaccccaaaacccc', [...sixteen.slice(0, 12), 'Chorus 2', null, null, null]);
-    check('a different name is a different group', same(r, { base: 'a', sections: '----c-------c---', measures: '----------------' }), JSON.stringify(r));
+    // Each section is read on its own, names being used once since the play order.
+    r = read('aaaaccccaaaacccc', ['Verse', null, null, null, 'Chorus', null, null, null, 'Verse 2', null, null, null, 'Chorus 2', null, null, null]);
+    check('two sections strumming the same pattern each have it as their own',
+        same(r, { base: 'a', sections: '----c-------c---', measures: '----------------' }), JSON.stringify(r));
 }
 
 console.log('\n=== Saving and opening ===');
@@ -190,10 +181,13 @@ console.log('\n=== Saving and opening ===');
         const opened = back.progression;
         check(`${label}: the progression's pattern is the one on most measures`, samePattern(opened.pattern, OLD_FAITHFUL), text(opened.pattern));
         const layers = opened.chords.map(c => [c.section ?? null, text(c.sectionPattern), text(c.pattern)]);
+        // The second chorus differs from the first, so it opens renamed, since names are used once
+        // (docs/progression-sections.md, Play order).
         check(`${label}: the sections and measures come back with their own patterns`, same(layers, [
             [null, null, null], [null, null, null], [null, null, null], [null, null, null], [null, null, text(BOOM)], ['Chorus', text(EIGHTHS), null], [null, null, null],
-            [null, null, text(OWN)], ['Verse', null, null], [null, null, null], ['chorus', text(EIGHTHS), null], [null, null, null]
+            [null, null, text(OWN)], ['Verse', null, null], [null, null, null], ['chorus 2', text(EIGHTHS), null], [null, null, null]
         ]), JSON.stringify(layers));
+        check(`${label}: and the renaming is reported`, same(back.renamed, ['chorus 2']), JSON.stringify(back.renamed));
         const again = songFromProgression(opened, { library, tempo: 90, pattern: opened.pattern });
         check(`${label}: and play the same strokes as before`,
             same(again.measures.map(m => text(m.pattern)), song.measures.map(m => text(m.pattern))));

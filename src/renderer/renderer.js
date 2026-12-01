@@ -33,8 +33,13 @@ import {
     removeMeasureSection, sectionOfMeasure, COMMON_SECTION_NAMES
 } from '../shared/sections.mjs';
 import {
+    sameSectionName, sectionNames, effectivePlayOrder, keptPlayOrder, isDefaultPlayOrder, sectionsLeftOut,
+    playOrderBars, firstPlayedOrder, renamedSectionsText, leftOutConfirmText, playOrderMetadataLine, namesText,
+    playOrderEntry, playOrderText, playTimes
+} from '../shared/playOrder.mjs';
+import {
     patternFits, samePattern, ownPatternShown, sectionPatternShown, tidyPatternLayers, unfittingPatterns,
-    setSectionPattern, patternForSectionName, patternName, layeredPatterns, layeredStrummingText,
+    setSectionPattern, patternName, layeredPatterns, layeredStrummingText,
     measurePatternWords, patternPartAt
 } from '../shared/strummingLayers.mjs';
 import {
@@ -3358,7 +3363,7 @@ function toggleAudioTrackPlayback(state) {
         // headphones or an interruption such as a call: Joel's choice at the end of stage 3 of
         // docs/one-player.md, bringing back what chord practice's player said.
         announceAudioTrack(state, alone ? `Stopped measure ${alone}.`
-            : `Paused at measure ${measureIndexAt(state, state.anchorSeconds) + 1}.`);
+            : `Paused at measure ${ownMeasureNumber(state, measureIndexAt(state, state.anchorSeconds))}.`);
         return;
     }
     // Play is the track's, so after a measure played on its own it goes back to where the track was.
@@ -3470,9 +3475,19 @@ function announceCurrentMeasure(state) {
     const position = audioTrackPosition(state);
     const index = measureIndexAt(state, position);
     const measure = index + 1;
+    // In play order, the measure's own number, its section and which entry of the play order:
+    // "Measure 11, Chorus 1, 5 of 8 in play order" (docs/progression-sections.md, Play order), and
+    // for an entry played more than once, which time: ", time 3 of 20" (Times to play).
+    const placed = state.playOrderBars?.[index];
     let text;
     if (state.measureAlone) {
         text = `Measure ${measure} on its own`;
+    } else if (placed) {
+        const entries = effectivePlayOrder(state.progression.chords, state.progression.playOrder).length;
+        text = placed.entry === null
+            ? `Measure ${placed.index + 1}, before the first section`
+            : `Measure ${placed.index + 1}, ${placed.name}, ${placed.entry + 1} of ${entries} in play order` +
+                (placed.times > 1 ? `, time ${placed.time + 1} of ${placed.times}` : '');
     } else {
         const range = audioTrackRange(state);
         const first = range.firstIndex + 1;
@@ -3492,8 +3507,9 @@ function announceCurrentMeasure(state) {
     if (harmony.length > 0) text += `, ${formatHarmony(harmony)}`;
     // A progression's measure with a strumming pattern of its own says it, as its list item does.
     const { progression } = state;
-    if (progression?.chords?.[index]) {
-        text += measureStrummingWords(progression.chords, index, progressionPattern(progression),
+    const own = placed ? placed.index : index;
+    if (progression?.chords?.[own]) {
+        text += measureStrummingWords(progression.chords, own, progressionPattern(progression),
             progression.beatsPerBar, progression.beatUnit);
     }
     const bar = state.audioTrack.bars[index];
@@ -3905,7 +3921,7 @@ function returnToTrack(state) {
  * the track, or a measure from its own button, is heard well enough.
  */
 function sayBackToTrack(state) {
-    announceAudioTrack(state, `Back to the track at measure ${measureIndexAt(state, state.anchorSeconds) + 1}.`);
+    announceAudioTrack(state, `Back to the track at measure ${ownMeasureNumber(state, measureIndexAt(state, state.anchorSeconds))}.`);
 }
 
 /**
@@ -3919,14 +3935,17 @@ function sayBackToTrack(state) {
  * the track played when the player is ready. Anything playing stops, the selection having changed.
  */
 function addMeasureToSelection(state, measure) {
+    // The selection is of measures as made, so adding to it stops playing in play order.
+    const leftPlayOrder = state.playInOrder;
+    if (leftPlayOrder) setProgressionPlayInOrder(state, false);
     const inside = measure >= state.firstMeasure && measure <= state.lastMeasure;
     const first = inside ? measure : Math.min(state.firstMeasure, measure);
     const last = inside ? measure : Math.max(state.lastMeasure, measure);
     setAudioTrackSelection(state, first, last);
     const what = playerWords(state).selection;
-    announceAudioTrack(state, first === last
+    announceAudioTrack(state, (leftPlayOrder ? 'Play in play order is off. ' : '') + (first === last
         ? `${what} is now measure ${first}.`
-        : `${what} is now measures ${first} through ${last}.`);
+        : `${what} is now measures ${first} through ${last}.`));
 }
 
 // How much one press of the tempo keys moves the tempo.
@@ -4225,7 +4244,7 @@ function applyAudioTrackTempo(state, requestedTempo, { silent = false } = {}) {
     if (wasPlaying && state.ready) startAudioTrackPlayback(state, state.anchorSeconds, { fresh });
 
     if (silent) return;
-    state.ui.status.textContent = `Tempo is now ${clamped} BPM, at measure ${measure + 1}.`;
+    state.ui.status.textContent = `Tempo is now ${clamped} BPM, at measure ${ownMeasureNumber(state, measure)}.`;
 }
 
 // --- Measure selection ------------------------------------------------------------------
@@ -4239,14 +4258,25 @@ function trackSections(track) {
     return sectionSpans(track.measures);
 }
 
-/** The section the selection is exactly, or null. */
-function selectedSection(state) {
-    return state.sections.find(section =>
-        section.first === state.firstMeasure && section.last === state.lastMeasure) ?? null;
+/**
+ * The selection of measures as made, { first, last, count }: First and Last measure, and how many
+ * measures there are. While a progression plays in play order, the selection it goes back to, since
+ * the measures playing are then the whole song as played (setProgressionPlayInOrder).
+ */
+function madeSelection(state) {
+    if (state.playInOrder) return { ...state.selectionAsMade, count: state.progression.chords.length };
+    return { first: state.firstMeasure, last: state.lastMeasure, count: state.audioTrack.barCount };
 }
 
-/** "Entire Song", "Entire Progression", "5 to 12, Verse" or "7". */
+/** The section the selection is exactly, or null. */
+function selectedSection(state) {
+    const { first, last } = madeSelection(state);
+    return state.sections.find(section => section.first === first && section.last === last) ?? null;
+}
+
+/** "Entire Song", "Entire Progression", "In play order", "5 to 12, Verse" or "7". */
 function audioTrackSelectionText(state) {
+    if (state.playInOrder) return 'In play order';
     if (state.firstMeasure === 1 && state.lastMeasure === state.audioTrack.barCount) {
         return playerWords(state).entire;
     }
@@ -4264,18 +4294,23 @@ function audioTrackSelectionText(state) {
  * once it is not needed.
  */
 function showAudioTrackSelection(state) {
-    const { firstInput, lastInput, measuresSummary, sectionSelect } = state.ui;
+    const { firstInput, lastInput, measuresSummary, sectionSelect, playInOrderCheckbox } = state.ui;
     if (!firstInput) {
         showAudioTrackCountInBeats(state);
         return;
     }
-    firstInput.value = String(state.firstMeasure);
-    lastInput.value = String(state.lastMeasure);
+    // While a progression plays in play order, the fields show the selection it goes back to, and
+    // cannot be changed (docs/progression-sections.md, Play order).
+    const { first, last, count } = madeSelection(state);
+    firstInput.value = String(first);
+    lastInput.value = String(last);
+    for (const control of [firstInput, lastInput, sectionSelect]) if (control) control.disabled = !!state.playInOrder;
+    if (playInOrderCheckbox) playInOrderCheckbox.checked = !!state.playInOrder;
     measuresSummary.textContent = `Measures to Play - ${audioTrackSelectionText(state)}`;
     showAudioTrackCountInBeats(state);
 
     if (!sectionSelect) return;
-    const whole = state.firstMeasure === 1 && state.lastMeasure === state.audioTrack.barCount;
+    const whole = first === 1 && last === count;
     const section = selectedSection(state);
     let own = sectionSelect.querySelector('option[value="own"]');
     if (whole || section) {
@@ -4288,7 +4323,7 @@ function showAudioTrackSelection(state) {
         own.value = 'own';
         sectionSelect.append(own);
     }
-    own.textContent = `Measures ${measureSpanText(state.firstMeasure, state.lastMeasure)}`;
+    own.textContent = `Measures ${measureSpanText(first, last)}`;
     sectionSelect.value = 'own';
 }
 
@@ -4439,6 +4474,16 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
     const measuresSummary = document.createElement('summary');
     measuresDetails.append(measuresSummary);
 
+    // A progression with sections can play the whole song in its play order: first in Measures to
+    // Play, since while it is checked the rest of the region does not apply
+    // (docs/progression-sections.md, Play order).
+    let playInOrderCheckbox = null;
+    if (measures && state.progression && state.sections.length > 0) {
+        const playInOrder = buildCheckboxParagraph('audio-track-play-in-order-checkbox', 'Play in play order', !!state.playInOrder);
+        playInOrderCheckbox = playInOrder.checkbox;
+        measuresDetails.append(playInOrder.paragraph);
+    }
+
     // Only where the file or progression marks sections; with none it would offer nothing but
     // Entire Song.
     let sectionSelect = null;
@@ -4464,11 +4509,11 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
         measuresDetails.append(sectionParagraph);
     }
 
-    const barCount = state.audioTrack.barCount;
+    const shown = madeSelection(state);
     const first = buildNumberParagraph('audio-track-first-measure-input', 'First measure to play',
-        { min: 1, max: barCount, value: state.firstMeasure });
+        { min: 1, max: shown.count, value: shown.first });
     const last = buildNumberParagraph('audio-track-last-measure-input', 'Last measure to play',
-        { min: 1, max: barCount, value: state.lastMeasure });
+        { min: 1, max: shown.count, value: shown.last });
     measuresDetails.append(first.paragraph, last.paragraph);
     if (measures) container.append(measuresDetails);
 
@@ -4539,6 +4584,7 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
         speakCheckbox: speak.checkbox, speakNote,
         timesInput: times.input, loopCheckbox: loop.checkbox, countInEachPassCheckbox: countInEachPass.checkbox,
         countInBeatsParagraph: countInBeats.paragraph, countInBeatsInput: countInBeats.input, sectionSelect,
+        playInOrderCheckbox,
         firstInput: measures ? first.input : null, lastInput: measures ? last.input : null,
         measuresSummary: measures ? measuresSummary : null,
         playButton, error, status, announce, summary: about ? summary : null
@@ -4581,6 +4627,7 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
         input.addEventListener('change', () => applyAudioTrackMeasureFields(state));
     }
     sectionSelect?.addEventListener('change', () => applyAudioTrackSection(state));
+    playInOrderCheckbox?.addEventListener('change', () => setProgressionPlayInOrder(state, playInOrderCheckbox.checked));
 
     return { container, settingsHeading, controlsHeading };
 }
@@ -5177,8 +5224,17 @@ function durationInWords(totalSeconds) {
  */
 function refreshProgressionLength(state) {
     if (!state.ui.lengthItem || !state.audioTrack) return;
-    state.ui.lengthItem.textContent = `Length - ${state.progression.chords.length} measures, ` +
-        `${durationInWords(state.audioTrack.totalSeconds)} at ${state.targetTempo} beats per minute`;
+    const { progression, audioTrack } = state;
+    // Every measure of a progression is as long as every other, whichever score is playing.
+    const measureSeconds = audioTrack.totalSeconds / audioTrack.barCount;
+    const made = progression.chords.length;
+    let text = `Length - ${made} measures, ${durationInWords(measureSeconds * made)} at ${state.targetTempo} beats per minute`;
+    // With a play order of its own, how long the whole song plays too.
+    if (!isDefaultPlayOrder(progression.chords, progression.playOrder)) {
+        const played = playOrderBars(progression.chords, progression.playOrder).length;
+        text += `; ${played} measures in play order, ${durationInWords(measureSeconds * played)}`;
+    }
+    state.ui.lengthItem.textContent = text;
 }
 
 /** The Strumming line of the Metadata list, and the note saying whether the feel has any effect. */
@@ -5274,7 +5330,65 @@ function activeChordPracticeState() {
 /** How the progression's Score is written: its pattern and feel as Playback Settings has them. */
 function progressionScoreOptions(state) {
     const { progression } = state;
-    return { tempo: state.targetTempo, pattern: progressionPattern(progression), feel: progression.feel ?? null };
+    return {
+        tempo: state.targetTempo, pattern: progressionPattern(progression), feel: progression.feel ?? null,
+        inPlayOrder: !!state.playInOrder
+    };
+}
+
+/**
+ * The Score the player plays, the progression as made or, while Play in play order is checked, in
+ * its play order, and what is read from it: the timeline, the chords spoken, and which measure and
+ * entry of the play order each bar is.
+ */
+function buildProgressionPlayed(state) {
+    state.score = progressionScore(state.progression, progressionScoreOptions(state));
+    state.trackCache.clear();
+    state.audioTrack = deriveAudioTrack(state);
+    state.harmonies = progressionHarmonies(state.score);
+    state.playOrderBars = state.playInOrder ? playOrderBars(state.progression.chords, state.progression.playOrder) : null;
+    state.rangeCache = null;
+    state.speechPlan = null;
+}
+
+/**
+ * Play in play order, in Measures to Play: checked, the play key plays the whole song in play order,
+ * and First measure, Last measure and the Section list are disabled; unchecked, it goes back to the
+ * selection. Times to play, Loop, the tempo and the count-in work as they do on a selection. As a
+ * change of selection, playback stops and starts again from the top (docs/progression-sections.md,
+ * Play order).
+ */
+function setProgressionPlayInOrder(state, on) {
+    const wanted = !!on && state.sections.length > 0;
+    if (!!state.playInOrder === wanted) {
+        showAudioTrackSelection(state);
+        return;
+    }
+    haltAudioTrack(state);
+    state.measureAlone = null;
+    state.trackPlace = null;
+    if (wanted) state.selectionAsMade = { first: state.firstMeasure, last: state.lastMeasure };
+    state.playInOrder = wanted;
+    buildProgressionPlayed(state);
+    if (wanted) {
+        state.firstMeasure = 1;
+        state.lastMeasure = state.audioTrack.barCount;
+    } else {
+        state.firstMeasure = state.selectionAsMade.first;
+        state.lastMeasure = state.selectionAsMade.last;
+        state.selectionAsMade = null;
+    }
+    armAudioTrackFromStart(state);
+    showAudioTrackSelection(state);
+    refreshAudioTrackSummary(state);
+}
+
+/**
+ * The number of the measure bar `index` of the playing Score is, counted from 1, as the tab shows
+ * it: in play order a section played again is still its own measures.
+ */
+function ownMeasureNumber(state, index) {
+    return (state.playOrderBars?.[index]?.index ?? index) + 1;
 }
 
 /**
@@ -5292,12 +5406,8 @@ function rebuildProgressionScore(state) {
     const fraction = (state.anchorSeconds - bar.startSeconds) / (bar.endSeconds - bar.startSeconds);
 
     const started = performance.now();
-    state.score = progressionScore(state.progression, progressionScoreOptions(state));
-    state.trackCache.clear();
-    state.audioTrack = deriveAudioTrack(state);
+    buildProgressionPlayed(state);
     state.lastRebuildMs = performance.now() - started;
-    state.rangeCache = null;
-    state.speechPlan = null;
 
     const after = state.audioTrack.bars[index];
     state.anchorSeconds = after.startSeconds + fraction * (after.endSeconds - after.startSeconds);
@@ -5476,13 +5586,17 @@ function buildChordPracticeTab(progression, options, file = {}) {
         loop: options.loop,
         // For the Section dropdown in Measures to Play, as a song's track has it.
         sections: sectionSpans(progression.chords),
+        // Whether the whole song plays in play order, and then the selection it goes back to and
+        // each bar's own measure and entry of the play order (setProgressionPlayInOrder).
+        playInOrder: options.playInOrder === true && sectionSpans(progression.chords).length > 0,
+        selectionAsMade: null,
+        playOrderBars: null,
         media: true
     // One group with a song's tracks: starting a progression pauses a song, and the other way.
     }, 'music');
-    state.score = progressionScore(progression, progressionScoreOptions(state));
-    state.audioTrack = deriveAudioTrack(state);
+    if (state.playInOrder) state.selectionAsMade = { first: 1, last: progression.chords.length };
+    buildProgressionPlayed(state);
     state.lastMeasure = state.audioTrack.barCount;
-    state.harmonies = progressionHarmonies(state.score);
     state.announce = text => announceAudioTrack(state, text);
 
     // The same list as the Chord Practice dialog's, to try patterns on the progression as it
@@ -5501,7 +5615,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
     const feel = buildFeelParagraph('chord-practice-tab-feel', progression.feel);
 
     state.ui = {
-        heading, savedAsItem, strummingItem, editButton, progressionHeading,
+        heading, savedAsItem, strummingItem, editButton, saveButton, progressionHeading,
         patternSelect, feelSelect: feel.select, feelNote: feel.note,
         lengthItem: [...summaryList.children].find(item => item.textContent.startsWith('Length - '))
     };
@@ -5594,7 +5708,7 @@ async function ensureChordPracticeReady() {
 function prepareProgression({
     key, mode, beatsPerBar, beatUnit, chords, origin, fresh = false,
     level = null, cadence = null, borrowing = null, borrowedCount = 0, pattern = null, feel = null, swing = false,
-    notices = '', instructions = ''
+    notices = '', instructions = '', playOrder = null
 }) {
     const prepared = {
         key, mode, beatsPerBar, beatUnit, origin, fresh, level, cadence, borrowing, borrowedCount,
@@ -5612,6 +5726,10 @@ function prepareProgression({
         prepared.chords = chords;
         return prepared;
     }
+    // How the whole song is played, as section names, where it is not every section once in order
+    // (docs/progression-sections.md, Play order).
+    const order = keptPlayOrder(chords, playOrder);
+    if (order) prepared.playOrder = order;
     const keyClasses = keyPitchClasses(progressionModel, mode, key);
     const outsideKey = chord => (isChordInKey(chordLibraryEntry(chord), keyClasses) ? null : `${key} ${mode}`);
     prepared.chords = chords.map(chord => ({
@@ -5670,8 +5788,10 @@ function chordPracticeMetadataRows(progression) {
         `Time signature - ${progression.beatsPerBar}/${progression.beatUnit}`,
         `Strumming - ${progressionStrummingText(progression)}`,
         `Length - ${progression.chords.length} measures`,
-        // Only where there are sections: "Sections - Intro, Verse 1, Chorus".
-        ...[sectionsMetadataLine(progression.chords)].filter(Boolean),
+        // Only where there are sections: "Sections - Intro, Verse 1, Chorus". Then the play order,
+        // only where it is not every section once, in order.
+        ...[sectionsMetadataLine(progression.chords),
+            playOrderMetadataLine(progression.chords, progression.playOrder)].filter(Boolean),
         `Chords from outside the key - ${outside === 0 ? 'none' : outside}`);
     return rows;
 }
@@ -5748,7 +5868,8 @@ function replaceChordPracticeProgression(entry, progression, { dirty }) {
     const options = {
         tempo: old.targetTempo, defaultTempo: old.defaultTempo, speak: old.speak,
         metronome: old.metronome, countIn: old.countIn, countInEachPass: old.countInEachPass,
-        countInBeats: old.countInBeats, timesToPlay: old.timesToPlay, loop: old.loop
+        countInBeats: old.countInBeats, timesToPlay: old.timesToPlay, loop: old.loop,
+        playInOrder: old.playInOrder
     };
     const { container, state } = buildChordPracticeTab(progression, options,
         { filePath: old.filePath, fileName: old.fileName, dirty });
@@ -5875,16 +5996,24 @@ function selectedPattern(select) {
         ...(patternMeasures(pattern) > 1 ? { measures: patternMeasures(pattern) } : {}) };
 }
 
-/** The alphaTex a saved file holds. Throws only on a program error. */
+/**
+ * The alphaTex a saved file holds: the sections written out in play order, each time with its
+ * \section, and an entry played more than once inside repeat signs with its count, so the file is
+ * plain alphaTex any program plays as meant. Throws only on a program error.
+ */
 function progressionFileText(progression, tempo) {
     return progressionTex(progression, {
-        tempo, pattern: progressionPattern(progression), feel: progression.feel ?? null
+        tempo, pattern: progressionPattern(progression), feel: progression.feel ?? null, inPlayOrder: true, repeatSigns: true
     });
 }
 
-/** A progression written as alphaTex with the pattern and feel given. Throws only on a program error. */
-function progressionTex(progression, { tempo, pattern, swing = false, feel = null }) {
-    const song = songFromProgression(progression, { library: chordLibrary, tempo, pattern, swing, feel });
+/**
+ * A progression written as alphaTex with the pattern and feel given, its measures as made or, with
+ * `inPlayOrder`, in play order: every time written out, for the player, which does not follow
+ * repeats, or with `repeatSigns`, as saved. Throws only on a program error.
+ */
+function progressionTex(progression, { tempo, pattern, swing = false, feel = null, inPlayOrder = false, repeatSigns = false }) {
+    const song = songFromProgression(progression, { library: chordLibrary, tempo, pattern, swing, feel, inPlayOrder, repeatSigns });
     const written = songToAlphaTex(song);
     if (written.error) throw new Error(`measure ${written.measure}: ${written.error}`);
     return written.text;
@@ -5974,15 +6103,49 @@ async function saveChordPractice(state, { saveAs = false } = {}) {
     state.fileName = result.name;
     state.dirty = false;
     refreshChordPracticeNames(state);
+    // The file holds the sections in the order they are first played, without any the play order
+    // leaves out, and opens so; the tab is put the same way, so it never looks different after
+    // reopening than before closing (docs/progression-sections.md, Play order).
+    const reordered = reorderAsSaved(state);
+    const after = reordered?.state ?? state;
+    const note = reordered?.note ?? '';
     if (result.downloaded) {
         // A browser without the File System Access API: a copy, wherever the browser keeps downloads.
-        state.announce(`Downloaded ${result.name}.${PROGRESSION_FILE_EXTENSION}. ` +
-            'Open Saved Progression can open it from your downloads.');
+        after.announce(`Downloaded ${result.name}.${PROGRESSION_FILE_EXTENSION}. ` +
+            `Open Saved Progression can open it from your downloads.${note}`);
     } else {
-        state.announce(`Saved as ${result.name}.` + (result.insideFolder ? '' :
-            ' That is outside the progressions folder, so Open Saved Progression will not list it.'));
+        after.announce(`Saved as ${result.name}.` + (result.insideFolder ? '' :
+            ' That is outside the progressions folder, so Open Saved Progression will not list it.') + note);
     }
     return true;
+}
+
+/**
+ * After saving, puts the tab's sections in the order the saved file opens with: those before the
+ * first section, then each section in the order the play order first plays it, without the ones it
+ * leaves out. Returns null where that is the order already, otherwise { state, note }: the tab's new
+ * state, rebuilt as an edit rebuilds it, and what to add to the Saved message. Focus, where it was in
+ * the tab, goes to the new Save Progression button.
+ */
+function reorderAsSaved(state) {
+    const { progression } = state;
+    const order = firstPlayedOrder(progression.chords, progression.playOrder);
+    if (order.length === progression.chords.length && order.every((index, i) => index === i)) return null;
+    const entry = chordPracticeStates.find(item => item.state === state);
+    if (!entry) return null;
+    const left = sectionsLeftOut(progression.chords, progression.playOrder);
+    const moved = order.some((index, i) => i > 0 && index < order[i - 1]);
+    const hadFocus = state.item?.panelEl.contains(document.activeElement);
+    const next = replaceChordPracticeProgression(entry, prepareProgression({
+        ...progression, chords: order.map(index => progression.chords[index])
+    }), { dirty: false });
+    if (hadFocus) next.ui.saveButton.focus();
+    const parts = [];
+    if (left.length > 0) {
+        parts.push(`${namesText(left)}, left out of the play order, ${left.length === 1 ? 'is' : 'are'} no longer in the progression.`);
+    }
+    if (moved) parts.push('The sections are now in the order they are first played.');
+    return { state: next, note: parts.map(part => ` ${part}`).join('') };
 }
 
 // Control+S and Control+Shift+S save the chord practice tab in front. With a modifier they reach
@@ -8125,7 +8288,16 @@ async function openSavedProgressionFile(relativePath) {
     }
     openChordPracticeTab(prepareProgression(parsed.progression), openedProgressionOptions(parsed, progressionOpenOptions),
         { filePath: file.filePath, fileName: file.name, dirty: false });
-    setStatus(`Opened ${file.name}.`);
+    setStatus(openedProgressionText(file.name, parsed));
+}
+
+/**
+ * "Opened name.", and, once, where sections were renamed for differing from an earlier section of
+ * their name, which ones and what saving does about it (docs/progression-sections.md, Play order).
+ */
+function openedProgressionText(name, parsed) {
+    const renamed = renamedSectionsText(parsed.renamed ?? []);
+    return `Opened ${name}.${renamed ? ` ${renamed}` : ''}`;
 }
 
 /** Playback options for an opened progression: the tempo saved with it, where it has one. */
@@ -8162,7 +8334,7 @@ async function openProgressionFromUpload() {
     openChordPracticeTab(prepareProgression(parsed.progression),
         openedProgressionOptions(parsed, chordPracticePlaybackOptions({ fromDialog: false })),
         { filePath: null, fileName: file.name, dirty: false });
-    setStatus(`Opened ${file.name}.`);
+    setStatus(openedProgressionText(file.name, parsed));
 }
 
 function activateProgressionTreeItem(item) {
@@ -8315,7 +8487,8 @@ async function openProgressionOpenDialog({ opener = document.activeElement, opti
 // any. editor.sections holds, measure by measure, the name of the section starting there, or null
 // (docs/progression-sections.md). editor.measurePatterns holds each measure's own strumming
 // pattern, and editor.sectionPatterns the pattern of the section starting there, or null
-// (docs/strumming-patterns-and-metronome.md, Step 1).
+// (docs/strumming-patterns-and-metronome.md, Step 1). editor.playOrder is the order the whole song
+// plays its sections in, null for the default (docs/progression-sections.md, Play order).
 
 const editorDialog = document.getElementById('progression-editor-dialog');
 // The dialog's name, without the words Dialog Box that follow it in its heading.
@@ -8368,6 +8541,10 @@ const editor = {
     sectionPatterns: [],
     sectionSuggestions: [],
     sectionSuggestionIndex: -1,
+    // The play order's section names, or null for every section once, in order; and its current
+    // entry (docs/progression-sections.md, Play order).
+    playOrder: null,
+    playOrderCurrent: 0,
     current: 0,
     entry: null,
     origin: { made: 'hand' },
@@ -8388,7 +8565,8 @@ function editorSnapshot() {
     return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
         editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
         editorPatternSelect.value, editorFeelSelect.value, editor.sections,
-        keys(editor.measurePatterns), keys(editor.sectionPatterns), editorNotes(), editorInstructions()]);
+        keys(editor.measurePatterns), keys(editor.sectionPatterns), editorNotes(), editorInstructions(),
+        keptPlayOrder(editorSectionMeasures(), editor.playOrder)]);
 }
 
 /** The progression's pattern as the editor's Strumming pattern list has it, made to fit. */
@@ -8473,6 +8651,7 @@ function renderEditorMeasures() {
         editorMeasures.append(option);
     }
     for (const input of [editorStrumFirstInput, editorStrumLastInput]) input.max = String(editor.measures.length);
+    renderEditorPlayOrder();
 }
 
 /** Makes a measure current without moving focus: what the buttons do. */
@@ -8560,8 +8739,11 @@ function editorRemove({ moveFocus = false } = {}) {
     editor.measures.splice(editor.current, 1);
     // A section starting at the measure removed starts at the one after it instead, where that
     // measure starts none of its own: removing the first measure of a chorus keeps the chorus.
+    const gone = editor.sections[editor.current] ?? null;
     const { sections, moved } = removeMeasureSection(editor.sections, editor.current);
     editor.sections = sections;
+    // A section that ends with it leaves the play order too.
+    if (gone && !moved) dropEditorSectionFromPlayOrder(gone);
     // The section's strumming pattern goes where its start goes.
     const sectionPattern = editor.sectionPatterns[editor.current] ?? null;
     editor.sectionPatterns.splice(editor.current, 1);
@@ -8895,7 +9077,9 @@ function editorSectionSuggestionsFor(text) {
     for (const name of editor.sections) {
         if (name && !names.some(n => n.toLowerCase() === name.toLowerCase())) names.push(name);
     }
-    return names.filter(name => name.toLowerCase().startsWith(needle));
+    // A name another section has is not offered, since a name is used once; the measure's own is.
+    const taken = name => editor.sections.some((section, i) => i !== editor.current && sameSectionName(section, name));
+    return names.filter(name => name.toLowerCase().startsWith(needle) && !taken(name));
 }
 
 function closeEditorSectionSuggestions() {
@@ -8946,32 +9130,66 @@ function commitEditorSection({ returnToList = false } = {}) {
     const index = editor.current;
     const name = cleanSectionName(editorSectionInput.value);
     const before = editor.sections[index] ?? null;
+    // A name is used once, ignoring case: a section is played again through the play order, not
+    // made twice (docs/progression-sections.md, Play order). Refused, the field keeps what was typed.
+    const other = name ? editor.sections.findIndex((section, i) => i !== index && sameSectionName(section, name)) : -1;
+    if (other >= 0) {
+        editorAnnounce(`${editor.sections[other]} is already used, at measure ${other + 1}.`);
+        editorSectionInput.focus();
+        return;
+    }
     editorSectionInput.value = name ?? '';
-    let strumming = '';
+    // What plays, measure by measure, to tell whether ending a section changed it.
+    const playedBefore = editorPlayedMeasures();
     if (name !== before) {
         editor.sections[index] = name;
-        // Ending a section takes its pattern with it. A new section named as others are strums as
-        // they do, so a third chorus is strummed like the other two.
-        if (!name) editor.sectionPatterns[index] = null;
-        else if (!before) {
-            const pattern = patternForSectionName(editor.sections, editor.sectionPatterns, name, index);
-            editor.sectionPatterns[index] = pattern;
-            if (pattern) strumming = `, strumming ${editorPatternName(pattern)}`;
+        // Ending a section takes its pattern and its entries in the play order with it; a new one
+        // goes into the play order where it keeps the song playing as before.
+        if (!name) {
+            editor.sectionPatterns[index] = null;
+            dropEditorSectionFromPlayOrder(before);
+        } else if (before) {
+            renameEditorSectionInPlayOrder(before, name);
+        } else {
+            addEditorSectionToPlayOrder(index, name);
         }
         // Other measures can change what they say: one whose own pattern is now its section's.
         refreshEditorMeasureOptions();
         syncEditorSectionPatternSelect();
+        renderEditorPlayOrder();
     }
     if (returnToList) focusEditorMeasure(index);
     if (name === before) return;
     if (name) {
-        // Heard from the option itself when focus goes back to it.
-        if (!returnToList) editorAnnounce(`${name} starts at measure ${index + 1}${strumming}.`);
+        // Starting a section inside an entry played more than once plays each part that many times
+        // in turn, so the measures play in another order; then the new play order is said too
+        // (docs/progression-sections.md, Times to play). The name is heard from the option itself
+        // when focus goes back to it.
+        const order = editorPlayedMeasures() !== playedBefore ? editorPlayOrderSentence() : '';
+        const text = [returnToList ? '' : `${name} starts at measure ${index + 1}.`, order].filter(Boolean).join(' ');
+        if (text) editorAnnounce(text);
         return;
     }
     const joined = sectionOfMeasure(editor.sections, index);
+    // Ending a section can change what plays, where the play order played it apart from the
+    // section before it; then the new play order is said (docs/progression-sections.md, Changed
+    // on review).
     editorAnnounce(`Measure ${index + 1} no longer starts a section. ` +
-        (joined ? `It is part of ${joined}.` : 'It is before the first section.'));
+        (joined ? `It is part of ${joined}.` : 'It is before the first section.') +
+        (editorPlayedMeasures() !== playedBefore ? ` ${editorPlayOrderSentence()}` : ''));
+}
+
+/** The measures the play order plays, in turn, as text to compare. */
+function editorPlayedMeasures() {
+    return playOrderBars(editorSectionMeasures(), editor.playOrder).map(bar => bar.index).join(' ');
+}
+
+/** "The play order is now Intro, Verse 20 times.", or "The play order is now empty." */
+function editorPlayOrderSentence() {
+    const measures = editorSectionMeasures();
+    return effectivePlayOrder(measures, editor.playOrder).length === 0
+        ? 'The play order is now empty.'
+        : `The play order is now ${playOrderText(measures, editor.playOrder)}.`;
 }
 
 /**
@@ -9025,6 +9243,345 @@ editorSectionInput.addEventListener('keydown', event => {
 });
 
 editorSectionInput.addEventListener('change', () => commitEditorSection());
+
+// --- The play order, a list box ---
+//
+// How the whole song is played: a list of entries { name, times }, each a section and how many
+// times in a row to play it; a section may be in more than one entry. editor.playOrder is null while
+// it is the default, every section once in the order they are made, and follows the sections as
+// they change; once an entry is inserted, removed, moved or given a count it is a list of its own.
+// Measures before the first section are played once, before it, and are not entries. The list takes
+// the Measures list's keys. docs/progression-sections.md, Play order and Times to play.
+
+const editorPlayOrderDetails = document.getElementById('progression-editor-play-order');
+const editorPlayOrderNone = document.getElementById('progression-editor-play-order-none');
+const editorPlayOrderControls = document.getElementById('progression-editor-play-order-controls');
+const editorPlayOrderList = document.getElementById('progression-editor-play-order-list');
+const editorPlayOrderSectionSelect = document.getElementById('progression-editor-play-order-section-select');
+const editorPlayOrderTimesInput = document.getElementById('progression-editor-play-order-times-input');
+const editorPlayOrderTimesLabel = document.getElementById('progression-editor-play-order-times-label');
+
+/** The editor's sections as playOrder.mjs reads measures. */
+function editorSectionMeasures() {
+    return editor.sections.map(section => ({ section }));
+}
+
+/** The play order as it stands: the editor's own, or every section once, in order. */
+function editorPlayOrder() {
+    return effectivePlayOrder(editorSectionMeasures(), editor.playOrder);
+}
+
+/** The play order made the editor's own, for an entry inserted, removed or moved. */
+function ownEditorPlayOrder() {
+    editor.playOrder = editorPlayOrder();
+    return editor.playOrder;
+}
+
+/** "Chorus, 3 of 8", or "Chorus, 20 times, 3 of 8": an entry as its option says it. */
+function editorPlayOrderEntryText(order, index) {
+    const { name, times } = order[index];
+    return `${name}, ${times > 1 ? `${times} times, ` : ''}${index + 1} of ${order.length}`;
+}
+
+/**
+ * Builds the list of entries again, and the Section to insert list. Without sections there is
+ * nothing to order, and the disclosure says so in place of the controls. An empty play order is
+ * one option saying so, so the list can still be reached and ctrl+i still inserts.
+ */
+function renderEditorPlayOrder() {
+    const names = sectionNames(editorSectionMeasures());
+    editorPlayOrderNone.hidden = names.length > 0;
+    editorPlayOrderControls.hidden = names.length === 0;
+    const order = editorPlayOrder();
+    editor.playOrderCurrent = Math.max(0, Math.min(order.length - 1, editor.playOrderCurrent));
+    editorPlayOrderList.replaceChildren();
+    if (order.length === 0) {
+        const option = document.createElement('li');
+        option.setAttribute('role', 'option');
+        option.id = 'progression-editor-play-order-empty';
+        option.tabIndex = 0;
+        option.setAttribute('aria-selected', 'true');
+        option.textContent = 'No sections in the play order. ctrl+i inserts one.';
+        editorPlayOrderList.append(option);
+    }
+    for (const index of order.keys()) {
+        const option = document.createElement('li');
+        option.setAttribute('role', 'option');
+        option.id = `progression-editor-play-order-${index}`;
+        option.tabIndex = index === editor.playOrderCurrent ? 0 : -1;
+        option.setAttribute('aria-selected', String(index === editor.playOrderCurrent));
+        option.textContent = editorPlayOrderEntryText(order, index);
+        editorPlayOrderList.append(option);
+    }
+    const chosen = editorPlayOrderSectionSelect.value;
+    editorPlayOrderSectionSelect.replaceChildren(...names.map(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        return option;
+    }));
+    // The name chosen before stays chosen; otherwise the current entry's section.
+    editorPlayOrderSectionSelect.value = names.includes(chosen) ? chosen : (order[editor.playOrderCurrent]?.name ?? names[0] ?? '');
+    syncEditorPlayOrderTimes();
+}
+
+/**
+ * Times to play follows the current entry, as the section field follows the current measure:
+ * "Times to play Chorus, entry 3". With the play order empty it has no entry and is disabled.
+ */
+function syncEditorPlayOrderTimes() {
+    const entry = editorPlayOrder()[editor.playOrderCurrent];
+    editorPlayOrderTimesInput.disabled = !entry;
+    editorPlayOrderTimesLabel.textContent = entry
+        ? `Times to play ${entry.name}, entry ${editor.playOrderCurrent + 1}` : 'Times to play';
+    editorPlayOrderTimesInput.value = String(entry?.times ?? 1);
+}
+
+/** Makes an entry current, moving focus to it with `focus`. */
+function setEditorPlayOrderCurrent(index, { focus = false } = {}) {
+    const order = editorPlayOrder();
+    editor.playOrderCurrent = Math.max(0, Math.min(order.length - 1, index));
+    if (order.length > 0) {
+        for (const [position, option] of [...editorPlayOrderList.children].entries()) {
+            option.tabIndex = position === editor.playOrderCurrent ? 0 : -1;
+            option.setAttribute('aria-selected', String(position === editor.playOrderCurrent));
+        }
+    }
+    syncEditorPlayOrderTimes();
+    if (focus) editorPlayOrderList.children[order.length === 0 ? 0 : editor.playOrderCurrent]?.focus();
+}
+
+/**
+ * Inserts the section chosen in Section to insert after the current entry, or as the first where
+ * the play order is empty. `toList` is enter in Section to insert, which goes back to the new entry,
+ * whose option says what it is; from the button focus stays, and the insertion is said.
+ */
+function editorPlayOrderInsert({ toList = false } = {}) {
+    const name = editorPlayOrderSectionSelect.value;
+    if (!name) return;
+    const order = ownEditorPlayOrder();
+    const at = order.length === 0 ? 0 : editor.playOrderCurrent + 1;
+    order.splice(at, 0, { name, times: 1 });
+    editor.playOrderCurrent = at;
+    renderEditorPlayOrder();
+    if (toList) setEditorPlayOrderCurrent(at, { focus: true });
+    else editorAnnounce(`Inserted ${name} as ${at + 1} of ${order.length} in the play order.`);
+}
+
+function editorPlayOrderRemove({ moveFocus = false } = {}) {
+    const order = ownEditorPlayOrder();
+    if (order.length === 0) {
+        editorAnnounce('The play order is empty.');
+        return;
+    }
+    const at = editor.playOrderCurrent;
+    const [{ name }] = order.splice(at, 1);
+    editor.playOrderCurrent = Math.min(at, order.length - 1);
+    renderEditorPlayOrder();
+    if (moveFocus) setEditorPlayOrderCurrent(editor.playOrderCurrent, { focus: true });
+    editorAnnounce(`Removed ${name}, ${at + 1} in the play order. ` +
+        (order.length === 0 ? 'The play order is empty.' : `${order.length} left.`));
+}
+
+function editorPlayOrderMove(delta, { moveFocus = false } = {}) {
+    const order = ownEditorPlayOrder();
+    const at = editor.playOrderCurrent;
+    const target = at + delta;
+    if (order.length === 0 || target < 0 || target >= order.length) {
+        editorAnnounce(order.length === 0 ? 'The play order is empty.'
+            : delta < 0 ? 'Already the first in the play order.' : 'Already the last in the play order.');
+        return;
+    }
+    [order[at], order[target]] = [order[target], order[at]];
+    editor.playOrderCurrent = target;
+    renderEditorPlayOrder();
+    if (moveFocus) setEditorPlayOrderCurrent(target, { focus: true });
+    editorAnnounce(`Moved ${order[target].name} to ${target + 1} of ${order.length}.`);
+}
+
+/** ctrl+i in the play order: Section to insert, on the current entry's section. */
+function focusEditorPlayOrderSectionSelect() {
+    const current = editorPlayOrder()[editor.playOrderCurrent];
+    if (current) editorPlayOrderSectionSelect.value = current.name;
+    editorPlayOrderSectionSelect.focus();
+}
+
+/**
+ * ctrl+e in the play order: Times to play for the current entry, its number selected, so typing
+ * replaces it, as ctrl+e in the list of measures goes to the section field.
+ */
+function focusEditorPlayOrderTimes() {
+    if (editorPlayOrder().length === 0) {
+        editorAnnounce('The play order is empty.');
+        return;
+    }
+    syncEditorPlayOrderTimes();
+    editorPlayOrderTimesInput.focus();
+    editorPlayOrderTimesInput.select();
+}
+
+/**
+ * Gives the current entry the count in Times to play, a whole number from 1 to 99; what cannot be
+ * read as one is put back as it was. Said where something changed and focus stays; with
+ * `returnToList`, focus goes back to the entry, whose option says its count.
+ */
+function commitEditorPlayOrderTimes({ returnToList = false } = {}) {
+    const entry = editorPlayOrder()[editor.playOrderCurrent];
+    if (!entry) return;
+    const typed = editorPlayOrderTimesInput.value.trim();
+    const times = typed === '' || !Number.isFinite(Number(typed)) ? entry.times : playTimes(typed);
+    editorPlayOrderTimesInput.value = String(times);
+    const changed = times !== entry.times;
+    if (changed) {
+        ownEditorPlayOrder()[editor.playOrderCurrent] = { name: entry.name, times };
+        renderEditorPlayOrder();
+    }
+    if (returnToList) {
+        setEditorPlayOrderCurrent(editor.playOrderCurrent, { focus: true });
+    } else if (changed) {
+        editorAnnounce(`${entry.name}, entry ${editor.playOrderCurrent + 1}, plays ${times === 1 ? 'once' : `${times} times`}.`);
+    }
+}
+
+// enter takes the count and goes back to the entry; escape goes back without it; leaving takes it.
+editorPlayOrderTimesInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        commitEditorPlayOrderTimes({ returnToList: true });
+    } else if (event.key === 'Escape') {
+        syncEditorPlayOrderTimes();
+        setEditorPlayOrderCurrent(editor.playOrderCurrent, { focus: true });
+    } else {
+        return;
+    }
+    event.preventDefault();
+});
+editorPlayOrderTimesInput.addEventListener('blur', () => commitEditorPlayOrderTimes());
+
+editorPlayOrderList.addEventListener('keydown', event => {
+    const option = event.target.closest('[role="option"]');
+    if (!option) return;
+    const index = [...editorPlayOrderList.children].indexOf(option);
+    const key = event.key;
+    const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey;
+    const last = editorPlayOrder().length - 1;
+
+    if (event.altKey && !event.ctrlKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
+        editorPlayOrderMove(key === 'ArrowUp' ? -1 : 1, { moveFocus: true });
+    } else if (plain && key === 'ArrowDown') {
+        setEditorPlayOrderCurrent(index + 1, { focus: true });
+    } else if (plain && key === 'ArrowUp') {
+        setEditorPlayOrderCurrent(index - 1, { focus: true });
+    } else if (plain && key === 'Home') {
+        setEditorPlayOrderCurrent(0, { focus: true });
+    } else if (plain && key === 'End') {
+        setEditorPlayOrderCurrent(last, { focus: true });
+    } else if (plain && key === 'Delete') {
+        editorPlayOrderRemove({ moveFocus: true });
+    } else if (event.ctrlKey && !event.altKey && key.toLowerCase() === 'i') {
+        focusEditorPlayOrderSectionSelect();
+    } else if (event.ctrlKey && !event.altKey && key.toLowerCase() === 'e') {
+        focusEditorPlayOrderTimes();
+    } else {
+        return;
+    }
+    event.preventDefault();
+});
+
+editorPlayOrderList.addEventListener('click', event => {
+    const option = event.target.closest('[role="option"]');
+    if (!option || editorPlayOrder().length === 0) return;
+    setEditorPlayOrderCurrent([...editorPlayOrderList.children].indexOf(option), { focus: true });
+});
+
+// enter inserts and goes back to the list; escape goes back without inserting.
+editorPlayOrderSectionSelect.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        editorPlayOrderInsert({ toList: true });
+    } else if (event.key === 'Escape') {
+        setEditorPlayOrderCurrent(editor.playOrderCurrent, { focus: true });
+    } else {
+        return;
+    }
+    event.preventDefault();
+});
+
+document.getElementById('progression-editor-play-order-insert-button').addEventListener('click', () => editorPlayOrderInsert());
+document.getElementById('progression-editor-play-order-remove-button').addEventListener('click', () => editorPlayOrderRemove());
+document.getElementById('progression-editor-play-order-up-button').addEventListener('click', () => editorPlayOrderMove(-1));
+document.getElementById('progression-editor-play-order-down-button').addEventListener('click', () => editorPlayOrderMove(1));
+
+/**
+ * A section newly started at measure `index` goes into a play order of the editor's own where it
+ * keeps the song playing the same measures: after every entry of the section it was split from, or
+ * first, for measures that were before the first section. A default play order follows the
+ * sections already.
+ */
+function addEditorSectionToPlayOrder(index, name) {
+    if (!editor.playOrder) return;
+    const from = sectionOfMeasure(editor.sections.map((section, i) => (i === index ? null : section)), index);
+    if (!from) {
+        editor.playOrder.unshift({ name, times: 1 });
+        return;
+    }
+    // The new section is played as often as the one it was split from, right after it. An entry
+    // played once still plays the same measures; one played more than once now plays each part that
+    // many times in turn (docs/progression-sections.md, Times to play).
+    editor.playOrder = editor.playOrder.flatMap(entry => (entry.name === from ? [entry, { name, times: entry.times }] : [entry]));
+}
+
+/** A section renamed: its entries in the play order take the new name. */
+function renameEditorSectionInPlayOrder(before, name) {
+    if (editor.playOrder) editor.playOrder = editor.playOrder.map(entry => (entry.name === before ? { ...entry, name } : entry));
+}
+
+/** A section gone, its name taken away or its measure removed: its entries go too. */
+function dropEditorSectionFromPlayOrder(name) {
+    if (editor.playOrder) editor.playOrder = editor.playOrder.filter(entry => entry.name !== name);
+}
+
+// --- Sections left out of the play order ---
+//
+// One dialog when the editor's changes are applied, since saving writes only what the play order
+// plays: a checkbox naming each section left out, OK, disabled until it is checked, and Cancel, the
+// default, which goes back to the play order.
+
+const leftOutDialog = document.getElementById('play-order-left-out-dialog');
+const leftOutCheckbox = document.getElementById('play-order-left-out-checkbox');
+const leftOutLabel = document.getElementById('play-order-left-out-label');
+const leftOutOkButton = document.getElementById('play-order-left-out-ok-button');
+let leftOutConfirmed = false;
+
+function askAboutLeftOutSections(names) {
+    leftOutLabel.textContent = leftOutConfirmText(names);
+    leftOutCheckbox.checked = false;
+    leftOutOkButton.disabled = true;
+    leftOutConfirmed = false;
+    leftOutDialog.showModal();
+    leftOutDialog.focus();
+}
+
+leftOutCheckbox.addEventListener('change', () => { leftOutOkButton.disabled = !leftOutCheckbox.checked; });
+leftOutOkButton.addEventListener('click', () => {
+    if (!leftOutCheckbox.checked) return;
+    leftOutConfirmed = true;
+    leftOutDialog.close();
+});
+document.getElementById('play-order-left-out-cancel-button').addEventListener('click', () => leftOutDialog.close());
+// Cancel is the default: enter anywhere but on a button cancels.
+leftOutDialog.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.target.closest('button')) return;
+    event.preventDefault();
+    leftOutDialog.close();
+});
+leftOutDialog.addEventListener('close', () => {
+    if (leftOutConfirmed) {
+        applyProgressionEditor({ leftOutConfirmed: true });
+        return;
+    }
+    editorPlayOrderDetails.open = true;
+    renderEditorPlayOrder();
+    setEditorPlayOrderCurrent(editor.playOrderCurrent, { focus: true });
+});
 
 // --- Strumming for a section and for some measures ---
 //
@@ -9091,9 +9648,10 @@ function editorPatternName(pattern) {
 }
 
 /**
- * Sets the pattern of the section the current measure is in, and of every section with the same
- * name, ignoring case, and says so: "Set for 3 sections named Chorus." A measure before the first
- * section has no section to set.
+ * Sets the pattern of the section the current measure is in, and says so. A measure before the first
+ * section has no section to set. Until the play order, names could repeat, and every section with
+ * the name was set: "Set for 3 sections named Chorus." A file opened with them has them folded or
+ * renamed.
  */
 function setEditorSectionPattern() {
     const pattern = selectedLayerPattern(editorSectionPatternSelect);
@@ -9106,9 +9664,7 @@ function setEditorSectionPattern() {
     editor.sectionPatterns = result.sectionPatterns;
     refreshEditorMeasureOptions();
     const what = pattern ? editorPatternName(pattern) : "the progression's pattern";
-    editorAnnounce(result.count > 1
-        ? `Set for ${result.count} sections named ${result.name}. They strum ${what}.`
-        : `${result.name} strums ${what}.`);
+    editorAnnounce(`${result.name} strums ${what}.`);
 }
 
 /**
@@ -9220,6 +9776,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         editor.sections = progression.chords.map(measure => measure.section ?? null);
         editor.sectionPatterns = progression.chords.map(measure => (measure.section ? measure.sectionPattern ?? null : null));
         editor.measurePatterns = progression.chords.map(measure => measure.pattern ?? null);
+        editor.playOrder = progression.playOrder ? progression.playOrder.map(playOrderEntry) : null;
         editor.origin = progression.origin ?? { made: 'hand' };
         // The progression's own pattern is chosen, and offered even if it is not a built-in one.
         editorPatternSelect.patterns = null;
@@ -9235,6 +9792,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         editor.sections = [null];
         editor.sectionPatterns = [null];
         editor.measurePatterns = [null];
+        editor.playOrder = null;
         editor.origin = { made: 'hand' };
         editorPatternSelect.patterns = null;
         fillPatternSelect(editorPatternSelect, 4, 4);
@@ -9245,6 +9803,8 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
     editorFeelSelect.value = editor.entry?.state.progression.feel ?? '';
     editorStrumming.showFeel();
     editorMeasureStrumming.open = false;
+    editorPlayOrderDetails.open = false;
+    editor.playOrderCurrent = 0;
     // Each expanded where it has text, so it is met without looking for it.
     editorNotesInput.value = editor.entry?.state.progression.notices ?? '';
     editorNotesDetails.open = editorNotesInput.value !== '';
@@ -9270,7 +9830,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
  * Returns the tab's state, or null where something has to be put right first, which it says and
  * leaves focus on.
  */
-function applyProgressionEditor() {
+function applyProgressionEditor({ leftOutConfirmed = false } = {}) {
     // What was typed and not yet taken counts, as if the field had been left.
     if (!commitEditorTypedChord({ revert: false })) {
         editorChordInput.focus();
@@ -9305,11 +9865,26 @@ function applyProgressionEditor() {
         return null;
     }
 
+    // A play order with nothing in it, and no measures before the first section, plays nothing and
+    // would save nothing.
+    if (editor.sections[0] && editorPlayOrder().length === 0) {
+        editorPlayOrderDetails.open = true;
+        setEditorPlayOrderCurrent(0, { focus: true });
+        editorAnnounce(`The play order is empty, so the progression would play nothing. Insert a section into it.`);
+        return null;
+    }
     // Nothing changed: close as Cancel would, rather than marking the tab as having changes.
     if (editor.entry && editorSnapshot() === editor.original) {
         const { state } = editor.entry;
         editorDialog.close();
         return state;
+    }
+    // Sections the play order leaves out are lost on saving, so that is asked about once: the
+    // dialog applies again with leftOutConfirmed, or goes back to the play order.
+    const leftOut = sectionsLeftOut(editorSectionMeasures(), editor.playOrder);
+    if (leftOut.length > 0 && !leftOutConfirmed) {
+        askAboutLeftOutSections(leftOut);
+        return null;
     }
 
     const { key, mode } = editorKey();
@@ -9335,7 +9910,8 @@ function applyProgressionEditor() {
         pattern: selectedPattern(editorPatternSelect),
         feel: editorFeelSelect.value || null,
         notices: editorNotes(),
-        instructions: editorInstructions()
+        instructions: editorInstructions(),
+        playOrder: editor.playOrder
     });
     const droppedNote = droppedPatternsNote(dropped, beatsPerBar, beatUnit);
 
@@ -9410,7 +9986,7 @@ function editorSectionDiffers() {
     return cleanSectionName(editorSectionInput.value) !== (editor.sections[editor.current] ?? null);
 }
 
-editorApplyButton.addEventListener('click', applyProgressionEditor);
+editorApplyButton.addEventListener('click', () => applyProgressionEditor());
 document.getElementById('progression-editor-cancel-button')
     .addEventListener('click', () => editorDialog.close());
 

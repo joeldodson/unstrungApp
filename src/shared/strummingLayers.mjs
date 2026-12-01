@@ -142,15 +142,13 @@ export function recognizeLongPatterns(patterns, sections, multi) {
 
 /**
  * The layers of a file's patterns, measure by measure, as decided on 2026-11-29: the pattern on
- * the most measures is the progression's, the earliest on a tie; for each section name, the
- * pattern on most of the measures of all the sections with that name, ignoring case, the earliest
- * on a tie, is theirs where it differs from the progression's; what is left differing is the
- * measures' own.
+ * the most measures is the progression's, the earliest on a tie; for each section, the pattern on
+ * most of its measures, the earliest on a tie, is its own where it differs from the progression's;
+ * what is left differing is the measures' own.
  *
- * Sections with the same name are read together because the editor sets them together, so a
- * chorus with a measure or two strummed differently comes back as it was entered. Each section was
- * at first read on its own, which in a chorus of four with two measures varied gave that chorus the
- * variation as its pattern. Changed by Joel the same day.
+ * Until the play order, sections with the same name were read together, because the editor set
+ * them together. A section's name is now used once, and opening folds a file's repeated sections
+ * into one, so each is read on its own (docs/progression-sections.md, Changed on review).
  *
  * `patterns` is each measure's pattern; `sections` each measure's section name or null; `multi`
  * the named patterns of several measures to look for first (recognizeLongPatterns). Returns
@@ -163,20 +161,12 @@ export function readPatternLayers(measureStrokes, sections, { multi = [] } = {})
     const base = mostCommon(patterns);
     const sectionPatterns = patterns.map(() => null);
     const measurePatterns = patterns.map(() => null);
-    const groups = new Map();
-    for (const span of sectionSpans(sections.map(section => ({ section })))) {
-        const name = span.name.toLowerCase();
-        if (!groups.has(name)) groups.set(name, []);
-        groups.get(name).push(span);
-    }
     const below = patterns.map(() => base);
-    for (const spans of groups.values()) {
-        const own = mostCommon(spans.flatMap(span => patterns.slice(span.first - 1, span.last)));
+    for (const span of sectionSpans(sections.map(section => ({ section })))) {
+        const own = mostCommon(patterns.slice(span.first - 1, span.last));
         if (samePattern(own, base)) continue;
-        for (const span of spans) {
-            sectionPatterns[span.first - 1] = own;
-            for (let i = span.first - 1; i < span.last; i++) below[i] = own;
-        }
+        sectionPatterns[span.first - 1] = own;
+        for (let i = span.first - 1; i < span.last; i++) below[i] = own;
     }
     patterns.forEach((pattern, index) => {
         if (!samePattern(pattern, below[index])) measurePatterns[index] = pattern;
@@ -215,38 +205,18 @@ export function unfittingPatterns(measurePatterns, sectionPatterns, beatsPerBar)
 }
 
 /**
- * Sets a section's pattern on every section with the same name, ignoring case, as Joel chose.
- * `sections` is each measure's section name or null, `sectionPatterns` each measure's section
- * pattern; `index` is any measure in the section. `pattern` null takes the sections' patterns
- * away. Returns { sectionPatterns, name, count }, or null where the measure is in no section.
+ * Sets the pattern of the section a measure is in. `sections` is each measure's section name or
+ * null, `sectionPatterns` each measure's section pattern; `index` is any measure in the section.
+ * `pattern` null takes the section's pattern away. Returns { sectionPatterns, name }, or null where
+ * the measure is in no section. Until the play order, every section with the name was set.
  */
 export function setSectionPattern(sections, sectionPatterns, index, pattern) {
     let start = -1;
     for (let i = index; i >= 0; i--) if (sections[i]) { start = i; break; }
     if (start < 0) return null;
-    const name = sections[start];
-    const folded = name.toLowerCase();
     const next = [...sectionPatterns];
-    let count = 0;
-    sections.forEach((section, i) => {
-        if (section && section.toLowerCase() === folded) {
-            next[i] = pattern;
-            count++;
-        }
-    });
-    return { sectionPatterns: next, name, count };
-}
-
-/**
- * The pattern a section newly named `name` takes on: that of the first other section with the same
- * name, ignoring case, so a third chorus strums as the other two. Null where there is none.
- */
-export function patternForSectionName(sections, sectionPatterns, name, exceptIndex) {
-    const folded = String(name ?? '').toLowerCase();
-    for (const [i, section] of sections.entries()) {
-        if (i !== exceptIndex && section && section.toLowerCase() === folded && sectionPatterns[i]) return sectionPatterns[i];
-    }
-    return null;
+    next[start] = pattern;
+    return { sectionPatterns: next, name: sections[start] };
 }
 
 /** "measure 5", "measures 9 to 12", "measures 3, 9 to 12 and 15": measure numbers in words. */

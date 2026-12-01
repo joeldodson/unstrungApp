@@ -514,7 +514,7 @@ The progression opens as a new item in the list of open items.
 
 A progression's item has these parts.
 
-- **Metadata:** the key, level, time signature, strumming pattern, length, its sections if it has any, the cadence it ends with, how many chords come from outside the key, and whether it's been saved.
+- **Metadata:** the key, level, time signature, strumming pattern, length, its sections and play order if it has any, the cadence it ends with, how many chords come from outside the key, and whether it's been saved.
 - **Notes and Instructions:** only if the progression has either, described under Notes and Instructions for a Progression.
 - **Chords Used:** each different chord once, collapsed, with its fingering and notes.
 - **Progression:** the measures in order, each written as the editor writes its chords, such as G D C@4.
@@ -523,12 +523,16 @@ A progression's item has these parts.
 
 In the Metadata, the length is the number of measures and how long one time through takes at the tempo, such as "Length - 8 measures, 32 seconds at 60 beats per minute".
 It changes with the tempo.
+A progression with a play order of its own adds how long the whole song is, played in that order, such as "Length - 8 measures, 32 seconds at 60 beats per minute; 14 measures in play order, 56 seconds".
 The strumming pattern is given by its name and its strokes, such as Old Faithful: D - D U - U D U.
 A pattern unstrung doesn't have a name for is given by its strokes alone.
 A progression with a feel names it after the strokes: Old Faithful: D - D U - U D U, triplet eighths (swing).
 Where sections or measures have patterns of their own, described under Strumming for Sections and Measures, the line adds each section's and then the measures with their own, such as "Old Faithful: D - D U - U D U; Chorus, Eighth-Note Downs: D D D D D D D D; other patterns in measures 9 to 12".
 The cadence is the chord change that ends a progression, and its name, such as authentic, says what kind of ending it is.
-A progression with sections lists them in order, such as "Sections - Intro, Verse 1, Chorus, Verse 2, Chorus".
+A progression with sections lists them in order, such as "Sections - Intro, Verse, Chorus, Bridge".
+Where the play order isn't every section once, in that order, it's listed next, such as "Play order - Intro, Verse, Chorus, Verse, Chorus, Bridge, Chorus".
+A section played more than once in a row says how many times, such as "Play order - Verse 20 times, Chorus 20 times".
+Play order is described under Play Order, in Creating and Editing a Progression.
 
 In Chords Used, a chord from outside the key says which key it comes from and why.
 
@@ -536,6 +540,7 @@ A progression with sections has its measures split by section under Progression.
 Each section has a level 4 heading with its name and measures, such as "Chorus, measures 9 to 16", followed by its measures, so h moves from section to section as it does through a song's.
 Measures before the first section are under "Before the first section, measures 1 to 2", as in a song.
 A progression without sections is one list.
+The list shows each section once, as it's made, whatever the play order.
 
 A measure with a strumming pattern of its own says it after its chords, such as "C, strumming Boom-Chicka", and with a pattern longer than one measure which part it plays, such as "Am, strumming Folk Eight part 2".
 A section with one says it in its heading, such as "Chorus, measures 9 to 16, strumming Eighth-Note Downs".
@@ -566,6 +571,7 @@ Playback Settings has a track's settings, described under Playback Settings for 
 - **Speak the next measure,** checked by default, where a song's isn't.
 - **Metronome,** **Count in,** **Times to play,** **Loop,** **Count in before every repeat** and **Number of beats to count in,** as for a track.
 - **Measures to Play,** collapsed, as for a track, with First measure to play and Last measure to play, and a Section dropdown if the progression has sections.
+  A progression with sections also has a Play in play order checkbox, first in Measures to Play.
 
 Changing Speak the next measure carries on from where the progression is.
 A measure with one chord has its name said one beat before it.
@@ -579,10 +585,21 @@ With Count in unchecked, playing from the start waits one silent measure so they
 Playing a progression a set number of times is a way to practice for a set time.
 The Measures to Play summary says Entire Progression when every measure plays.
 The Section dropdown starts with Entire Progression, then has one entry for each section, as a track's does.
+Entire Progression is every measure once, as the sections are made, whatever the play order.
+
+Play in play order plays the whole song in its play order, with each section as often as the play order has it.
+While it's checked, First measure to play, Last measure to play and the Section dropdown are unavailable, and the Measures to Play summary says In play order.
+They still show the selection, and unchecking the box goes back to it.
+Times to play, Loop, the tempo and the count-in work as they do on a selection.
+Pressing an Add measure to selection button unchecks it, and says so: "Play in play order is off. Selection is now measures 2 through 5."
+Measures keep their own numbers in play order, so a chorus played three times is the same measures each time.
 
 Playback Controls has a track's buttons: Play and Where Am I; Slower, Faster and Default Tempo; Restart Selection, Previous Measure, Next Measure and Start of Measure.
 Default Tempo goes back to the tempo the progression opened with, until you type another into the Tempo field.
 Where Am I names a measure's own strumming pattern after its chords, as the Progression list does: "Measure 9 of 16, C, strumming Boom-Chicka, beat 2".
+In play order it says the measure's own number, its section, and which entry of the play order is playing, such as "Measure 11, Chorus, 5 of 8 in play order, G C@3, beat 2".
+An entry played more than once also says which time through it is, such as "Measure 11, Chorus, 5 of 8 in play order, time 3 of 20, G C@3, beat 2".
+A measure before the first section says so instead of a section: "Measure 1, before the first section, C, beat 1".
 
 The keys are a track's, listed under Playback Keys, l for Loop included.
 Like a track's, they work while focus is in the progression, and not on the unstrung menu button or in the list of open items.
@@ -661,16 +678,70 @@ Its field is labeled "Section starting at measure 9", and follows the current me
 ctrl+e on a measure in the list goes straight to the field, expanding Sections if it's collapsed.
 The measure's section name, if it has one, is selected, so typing replaces it and delete clears it.
 Type a name to start a section at that measure.
-While the field is empty, downArrow lists common names, Intro, Verse, Pre-Chorus, Chorus, Bridge and others, then the names the progression already uses.
+While the field is empty, downArrow lists common names, Intro, Verse, Pre-Chorus, Chorus, Bridge and others, leaving out names other sections have.
 Typing narrows the list to names starting with what's typed, and any name can be typed, such as Verse 2 or A.
 enter takes the name and goes back to the measure in the list.
 Clearing the name ends the section there, and the measure joins the section before it.
+
+Each section has a name of its own, whatever its capitals.
+A name another section has is refused, and the field says which measure that section starts at.
+To play a section more than once, such as a chorus after every verse, put it in the play order more than once.
 
 In the list of measures, a measure that starts a section says its name first, such as "Chorus: G".
 
 A section moves with the measure that starts it.
 An inserted or duplicated measure starts no section, so it joins the one it's put in.
 Removing the measure that starts a section starts it at the next measure instead, unless that measure starts a section of its own.
+
+#### Play Order
+
+The play order is how the whole song is played: a list of sections, in the order they're played.
+A section can be in it more than once, so a chorus made once can be played after every verse.
+Measures before the first section are played once, before the play order, and aren't in it.
+Until you change it, the play order is every section once, in the order they're made, and it follows the sections as you add, move and remove them.
+
+The play order is only how the whole song plays.
+Everything else works on the sections as you made them, each once: the list of measures, the Progression list in the item, Measures to Play, and the measure numbers.
+
+The editor has a collapsed section called Play Order, after Sections.
+Without sections it says there are none yet.
+With them, it has a list of the entries, each named by its section and its place, such as "Chorus, 3 of 8".
+An entry played more than once says how many times, such as "Chorus, 20 times, 3 of 8".
+The list is used in focus mode, as the list of measures is.
+In the list:
+
+- ctrl+i: go to Section to insert, a list of the section names, on the current entry's section.
+- ctrl+e: go to Times to play, for the current entry.
+- delete: remove the entry.
+- alt+upArrow and alt+downArrow: move it.
+
+In Section to insert, enter inserts the section chosen after the current entry and goes back to the list, on the new entry.
+escape goes back without inserting.
+There are buttons as well: Insert Section After, which inserts the section chosen in Section to insert, Remove from Play Order, Move Up in Play Order and Move Down in Play Order.
+
+Times to play, right after the list, is how many times in a row an entry is played, from 1 to 99.
+It follows the current entry, and is labeled for it, such as "Times to play Chorus, entry 3".
+An entry starts at 1.
+ctrl+e selects the number, so typing replaces it; enter takes it and goes back to the entry.
+It's for practice as much as for songs: break a progression into sections, then play each one 20 times before moving on to the next.
+
+Changing the sections changes the play order with them.
+Renaming a section renames its entries.
+Starting a section partway through another puts it after every entry of that one, played as many times; starting one in the measures before the first section puts it first.
+Where the entry was played once, the song still plays the same measures.
+Where it was played more than once, each part is now played that many times in turn, and the editor says the new play order.
+Ending a section takes its entries out, and its measures join the section before it.
+If that changes what plays, the editor says the new play order, such as "The play order is now Intro, Verse."
+
+Saving writes the sections in play order, so a section the play order leaves out isn't saved.
+An entry played more than once is saved once, inside repeat signs that say how many times it's played, so other programs play it as meant.
+Opened as a song, a progression's repeats are described in its measure headings but played once, as a song's repeats are.
+Apply Changes, or Create Progression, asks about that first, in the Sections Left Out of the Play Order dialog.
+It has a checkbox naming each section left out, such as "I am intentionally excluding sections Bridge and Outro from the play order and understand they will be lost when the file is saved", then OK and Cancel.
+OK is unavailable until the box is checked.
+Cancel, enter and escape go back to the play order.
+Until it's saved, the progression keeps a section left out, and it can still be played from Measures to Play.
+A play order with nothing in it, and no measures before the first section, would play nothing, so Apply Changes says so and goes to the play order.
 
 #### Strumming for Sections and Measures
 
@@ -682,12 +753,11 @@ These are for progressions that are songs, where a verse might strum one way and
 In Sections, after the name field, is a list called Strumming for this section.
 It's for the section the current measure is in.
 Its first option is The progression's pattern, then the patterns for the time signature.
-Choosing one sets it on every section with the same name, whatever its capitals, and says so, such as "Set for 3 sections named Chorus. They strum Eighth-Note Downs."
-Verse 1 and Verse 2 are different names.
+Choosing one sets it on that section and says so, such as "Chorus strums Eighth-Note Downs."
+A section strums its pattern every time the play order plays it.
 On a measure before the first section there's no section to set, and choosing a pattern says so.
-A new section given a name that other sections have strums as they do.
 
-After Sections is another collapsed section, Strumming for Some Measures.
+After Play Order is another collapsed section, Strumming for Some Measures.
 It has First measure and Last measure, which start on the current measure, then a Strumming pattern list, then an Apply to Measures button.
 ctrl+u on a measure in the list goes straight to the Strumming pattern list, expanding Strumming for Some Measures if it's collapsed.
 First measure and Last measure are already on that measure, so choosing a pattern and pressing Apply to Measures gives it to that measure alone.
@@ -749,7 +819,7 @@ Save Progression, or ctrl+s, saves the progression.
 The first time, unstrung suggests a name such as Am-60-intermediate-occasional: the key, the number of measures, the level and the setting for chords from outside the key.
 Save Progression As, or ctrl+shift+s, saves a copy under a new name.
 
-The key, time signature, chords, sections, strumming patterns, feel and tempo are saved, the progression's pattern, the feel and the tempo as they're set under Playback Settings.
+The key, time signature, chords, sections, play order, strumming patterns, feel and tempo are saved, the progression's pattern, the feel and the tempo as they're set under Playback Settings.
 The metronome and the number of repeats aren't.
 Opening a progression sets the tempo to the one it was saved with.
 
@@ -764,6 +834,14 @@ A few details of how the file is written matter when it's opened as a song with 
 - A 6/8 or 12/8 progression saved by an earlier version wrote its own number, so it opens at twice its tempo; set the tempo and save it again.
 - Every note is written mf, medium loud, so a progression plays the medium recordings, opened as a song too.
 - Sections are marked on the measures where they start, as music programs mark them, so a song file with sections keeps them when it's opened as a progression, and a progression's sections are headings when it's opened as a song.
+- Sections are written out in play order: each section's measures as often as the play order plays it, marked with its name each time, after any measures before the first section.
+- So any program plays the file as the song goes, and opened as a song it's the whole song, measure by measure.
+- No list of the play order is saved, because alphaTex has no place for one; the marks in turn are the play order.
+- Opening keeps each section once: a section marked with a name already used, and the same in its chords, where they start, and its strokes, is that section played again.
+- Saving keeps the sections in the order they're first played, and puts the open progression in that order too, so it looks the same when it's opened again.
+- A section that differs from an earlier one with its name, as in a song file or a file changed by hand, opens renamed with a number after the name, such as Chorus 2, skipping any number already used as a name.
+- A later section the same as a renamed one is that one played again.
+- Opening says which sections were renamed, and that saving writes the new names; to keep the file as it is, use Save Progression As and choose a different name.
 - The first chord of a section is named even when the measure before has the same chord, as sheet music reprints it, so the section's first measure heading names its chord.
 - A feel is saved only where it has an effect, so a progression in 6/8 with Triplet eighths chosen opens as Straight.
 - Each measure is written with the strokes it plays, and no pattern names are saved.
@@ -771,9 +849,9 @@ A few details of how the file is written matter when it's opened as a song with 
 - A run has to take in every measure of the pattern at least, and stops at a section, so a run cut short by the end of a section reads as patterns of one measure, which play the same.
 - On a computer that doesn't have the pattern among its own, the measures read as patterns of one measure too.
 - Opening works the patterns out again: the pattern on the most measures is the progression's, the earliest if two are tied.
-- Sections with the same name are taken together, as the editor sets them: the pattern on most of their measures is theirs, where it isn't the progression's, and any other measure has its own.
+- A section's pattern is the one on most of its measures, where it isn't the progression's, and any other measure has its own.
 - So a chorus with a measure or two strummed differently comes back as you made it.
-- The progression always plays the same, but which pattern counts as the progression's, or a section's, can differ from what you chose, such as where measures with their own pattern cover most of the sections of a name.
+- The progression always plays the same, but which pattern counts as the progression's, or a section's, can differ from what you chose, such as where measures with their own pattern cover most of a section.
 - That decides what the Strumming pattern list under Playback Settings changes.
 - An upstroke is written on the four highest strings of the chord, or all of them for a chord of four strings or fewer, as a hand coming back up catches the top of the chord.
 - Opened as a song, an upstroke plays that way, the lower strings ringing on from the stroke before.
