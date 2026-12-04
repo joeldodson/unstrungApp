@@ -14,7 +14,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
     detectPitch, nearestNote, nearestString, describeReading, describeCents, tunerNoteName,
-    midiToFrequency, frequencyToMidi, createPitchSmoother, foldOctave, TUNER_MIN_HZ, TUNER_MIN_CLARITY
+    midiToFrequency, frequencyToMidi, createPitchSmoother, foldOctave, TUNER_MIN_HZ, TUNER_MIN_CLARITY,
+    OCTAVE_DOWN_READINGS
 } from '../../src/shared/pitchDetection.mjs';
 import { TUNINGS } from '../../src/shared/musicTheory.mjs';
 import { parseSfzRegions, buildSampleMap } from '../../src/shared/sampleMap.mjs';
@@ -205,6 +206,22 @@ check('in tune within 3 cents in words, or as asked',
     [40, 40, 52.1, 52.1].forEach(v => smoother.add(v));
     check('the smoother folds readings an octave up', Math.abs(smoother.add(52.1) - 40.1) < 0.001);
     check('folding leaves a different note alone', foldOctave(47, 40) === 47 && Math.abs(foldOctave(64.1, 40) - 40.1) < 1e-9);
+
+    // Joel's A string through the laptop microphone, 2026-11-24: about 220 Hz for the first
+    // readings of the pluck, then 110 Hz, A2, for the rest of it.
+    const a = createPitchSmoother(9);
+    const attack = [57.25, 57.15, 57.04, 57.01];
+    attack.forEach(v => a.add(v));
+    const settled = Array.from({ length: 12 }, (_, i) => 45 + (i % 3) * 0.01);
+    const after = settled.map(v => a.add(v));
+    check('readings that stay an octave below move the note down',
+        after.slice(OCTAVE_DOWN_READINGS - 1).every(m => Math.round(m) === 45),
+        after.map(m => tunerNoteName(Math.round(m))).join(' '));
+    check('until then they are folded up to the note',
+        after.slice(0, OCTAVE_DOWN_READINGS - 1).every(m => Math.round(m) === 57));
+    a.clear();
+    [59, 59.02, 58.98, 59.01, 47.01, 59, 58.99].forEach(v => a.add(v));
+    check('one reading an octave below is folded up', Math.round(a.add(59.01)) === 59);
 }
 
 console.log(failures ? `${failures} FAILED` : 'All passed');

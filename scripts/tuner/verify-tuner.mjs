@@ -162,7 +162,7 @@ const oscillatorHz = (page, index) => page.evaluate(i => window.__oscillators[i]
 const wait = (page, ms) => page.waitForTimeout(ms);
 const said = page => page.evaluate(() => window.__said);
 const steady = frequency => stringWav(frequency);
-const HEADPHONES = 'Headphones or a plugged-in guitar, so the tuner\'s sounds can\'t reach its input';
+const HEADPHONES = 'I\'m using headphones or a plugged-in guitar, so the tuner\'s sounds can\'t reach its input';
 
 console.log(webUrl ? `Web build in Edge: ${webUrl}` : 'Electron app');
 console.log('=== A2, 12 cents flat ===');
@@ -217,6 +217,7 @@ await withRecording('a2-flat', steady(midiHz(45 - 0.12)), async page => {
     check('focus starts on Start', structure.focused === 'Start');
     check('the Input list has inputs', structure.inputs >= 1, `${structure.inputs}`);
     check('stopped to begin with', await readout(page) === 'Stopped.');
+    check('the feedback sound is Both to begin with', await radio(page, 'Both: a moving tone that pulses').isChecked());
 
     await page.keyboard.press('Space');
     await page.waitForFunction(selector => document.querySelector(`${selector} h2 + p`).textContent !== 'Stopped.', PANEL);

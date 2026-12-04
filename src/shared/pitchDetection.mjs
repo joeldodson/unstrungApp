@@ -262,16 +262,41 @@ export function foldOctave(midi, reference) {
 }
 
 /**
+ * How many readings in a row an octave below the current note move the note down to them. One
+ * alone is folded up, since the detector very occasionally reads an octave low for an instant.
+ */
+export const OCTAVE_DOWN_READINGS = 3;
+
+/**
  * The median of the last few readings, in MIDI numbers so that a fraction is the same size at
  * every pitch. A median rather than an average, so one wild reading at the pluck or as the string
- * dies changes nothing. A reading an octave from the current median is folded down to it first.
+ * dies changes nothing.
+ *
+ * A reading an octave above the current median is folded down to it: the octave above outlasting
+ * the fundamental as a string dies. Readings an octave below fold up only until there are
+ * OCTAVE_DOWN_READINGS of them in a row; then the earlier readings were the octave above and move
+ * down. Through a laptop microphone the A string's first fifth of a second reads A3, and before
+ * 2026-12-03, when folding went both ways, every A2 reading after it was folded up to A3. See
+ * docs/guitar-tuner.md, The A string read an octave high.
  */
 export function createPitchSmoother(count) {
     const recent = [];
     let current = null;
+    let below = 0;
     return {
         add(reading) {
-            const midi = current === null ? reading : foldOctave(reading, current);
+            let midi = reading;
+            if (current !== null) {
+                const folded = foldOctave(reading, current);
+                below = folded > reading ? below + 1 : 0;
+                if (below >= OCTAVE_DOWN_READINGS) {
+                    const shift = reading - folded;
+                    for (let i = 0; i < recent.length; i++) recent[i] += shift;
+                    below = 0;
+                } else {
+                    midi = folded;
+                }
+            }
             recent.push(midi);
             if (recent.length > count) recent.shift();
             const sorted = [...recent].sort((x, y) => x - y);
@@ -282,6 +307,7 @@ export function createPitchSmoother(count) {
         clear() {
             recent.length = 0;
             current = null;
+            below = 0;
         },
         get size() {
             return recent.length;

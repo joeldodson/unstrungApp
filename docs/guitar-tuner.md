@@ -114,12 +114,13 @@ Radio groups:
 
 - **Mode**: Chromatic (default), or String in a tuning, with a list of tunings.
 - **Feedback sound**:
-  - Rising and falling tone (default): one tone whose pitch follows the string, exaggerated six
-    times, so 50 cents flat is a minor third below the centre. In tune it rests on the centre.
+  - Rising and falling tone: one tone whose pitch follows the string, exaggerated six times, so
+    50 cents flat is a minor third below the centre. In tune it rests on the centre. The default
+    until 2026-12-03.
   - Pulses that slow down: a tone a whole tone below the centre when flat and above when sharp,
     pulsing faster the further off it is, steady when in tune. Like the beating between two
     strings nearly in tune.
-  - Both: the moving tone, pulsing.
+  - Both (default since 2026-12-03, Joel's choice): the moving tone, pulsing.
   - None, added 2026-11-24: no tone, so the spoken readings can be tried on their own. The chime
     still plays if it is on.
 - **Input channel**: Louder of the two (default), First, Second. Shown only for an input with two
@@ -127,7 +128,8 @@ Radio groups:
 
 Checkboxes, the first three under the Feedback heading:
 
-- **Headphones or a plugged-in guitar, so the tuner's sounds can't reach its input**: off, the tone
+- **I'm using headphones or a plugged-in guitar, so the tuner's sounds can't reach its input**
+  ("I'm using" added 2026-12-03 at Joel's request, to make clear what checking it says): off, the tone
   and chime sit around 2,000 Hz, out of a microphone's way; checked, around 660 Hz. Off.
 - **Chime when in tune**: a short rising pair of notes once the string has been within 2 cents for
   a third of a second. On.
@@ -408,6 +410,37 @@ it out, or hide it from packaged builds, before the tuner is settled.
 - `src/shared/tunerLog.mjs` makes the files, checked by `scripts/tuner/check-tuner-log.mjs`, and
   `tuner:save-log` in `src/main/main.js` saves them.
 
+## The A string read an octave high
+
+Joel reported on 2026-12-03 that the tuner, in the desktop app and in Chrome, named the open A
+string A3, and the low E string held at the fifth fret A3 too. Both are A2, 110 Hz.
+
+His logs from 2026-11-24, all through the laptop microphone, had recorded it: every pluck of the
+A string was said as "A3", in all five logs. The readings show why. For the first fifth of a
+second after the pluck the detector reads about 220 Hz, the octave above, with a clarity of 0.91
+to 0.95. From then on it reads 110 Hz, with a clarity near 0.99. The detector was right; the
+smoother was not.
+
+The smoother folded any reading an octave from its current note onto that note, up or down. That
+was meant for a string dying away, where the octave above outlasts the fundamental and the
+detector reads high: the high readings are folded down. But on the A string the high readings come
+first, so the current note was A3, and every correct A2 reading after it was folded up to A3 for
+the rest of the sound. No other string did this in the logs.
+
+Since 2026-12-03 folding goes down only. A reading an octave or more below the current note is
+folded up while it is alone, but three in a row, about 45 ms, move the note down to them, with the
+readings before them. One alone is still folded, because the detector does very occasionally read
+an octave low for an instant: once in the logs, on the B string, at a clarity of 0.91.
+
+Replayed through the new smoother, every A string sound in the five logs reads A2 from about a
+third of a second after the pluck, and nothing else in them changes. Speech waits at least a second
+for the string to settle, so it says A2. The readout says A3 for that first third of a second.
+`OCTAVE_DOWN_READINGS` in `src/shared/pitchDetection.mjs` holds the three; two and four did the
+same on the logs.
+
+Why the laptop microphone hears the A string's attack an octave high is not known. The sample
+packs, recorded from the instrument directly, never do it.
+
 ## Keys
 
 While focus is in the Tuner item and NVDA is in focus mode: spaceBar starts and stops, r says the
@@ -417,7 +450,9 @@ radio groups keep their arrows.
 ## Testing without listening
 
 - `scripts/tuner/check-pitch-detection.mjs`: synthetic tones at known detuning, with harmonics
-  and noise, and every Green Gretsch sample, read against the pitch in its file name.
+  and noise, and every Green Gretsch sample, read against the pitch in its file name. Since
+  2026-12-03 also the smoother on Joel's A string: readings starting an octave high and then
+  holding at A2 end on A2, and a single reading an octave low is folded up.
 - `scripts/tuner/check-tuner-speech.mjs`: the spoken readings, fed by hand with their times,
   including Joel's case of a string that passes through in tune and settles 5 cents flat; the
   pluck detector on made-up levels and on every recording in the sample packs; and every

@@ -7411,7 +7411,8 @@ const tuner = {
     deviceId: 'default',
     mode: 'chromatic',
     tuningId: 'standard',
-    sound: 'pitch',
+    // Both, the moving tone pulsing, since 2026-12-03 at Joel's choice; the rising and falling tone before.
+    sound: 'both',
     // Checked when the tuner's sounds cannot reach its input. See TUNER_TONE_HZ.
     headphones: false,
     channel: 'louder',
@@ -7589,7 +7590,7 @@ function openTunerItem() {
     container.append(buildRadioGroup('tuner-sound', 'Feedback sound', TUNER_OPTIONS.sound, tuner.sound,
         value => { tuner.sound = value; }));
     const headphones = buildCheckboxParagraph('tuner-headphones',
-        'Headphones or a plugged-in guitar, so the tuner\'s sounds can\'t reach its input', tuner.headphones);
+        'I\'m using headphones or a plugged-in guitar, so the tuner\'s sounds can\'t reach its input', tuner.headphones);
     const chime = buildCheckboxParagraph('tuner-chime', 'Chime when in tune', tuner.chime);
     const speak = buildCheckboxParagraph('tuner-speak', 'Speak the note and how far off once it settles', tuner.speak);
     container.append(headphones.paragraph, chime.paragraph, speak.paragraph);

@@ -1222,7 +1222,7 @@ Echo cancellation is built for speech and may change how a held string sounds to
 
 With a guitar plugged into an interface, the tuner's sound never reaches the input, so none of this matters.
 With a microphone, headphones keep the tuner's sound away from it altogether.
-Either way, check **Headphones or a plugged-in guitar** under the Feedback heading, and the tuner uses a gentler tone.
+Either way, check **I'm using headphones or a plugged-in guitar** under the Feedback heading, and the tuner uses a gentler tone.
 
 On Windows, the desktop app needs permission to use the microphone.
 In Windows Settings, under Privacy and security, Microphone, turn on letting desktop apps use the microphone.
@@ -1238,17 +1238,17 @@ The tuner says so if it can't open the input.
 ### Feedback
 
 - **Feedback sound,** a group of four choices.
-  - **Rising and falling tone,** the default, is one tone whose pitch follows the string, six times as far, so 10 cents flat is 60 cents below the tone's center.
+  - **Rising and falling tone** is one tone whose pitch follows the string, six times as far, so 10 cents flat is 60 cents below the tone's center.
     In tune, it rests on the center.
   - **Pulses that slow down** is a tone a whole step below the center when the string is flat and a whole step above when it's sharp, pulsing faster the further off it is, like the beating between two strings that are nearly in tune.
     In tune, it stops pulsing and sits on the center.
-  - **Both** is the moving tone, pulsing.
+  - **Both,** the default, is the moving tone, pulsing.
   - **None** is no tone, so you hear only the spoken readings, and the chime if it's on.
-- **Headphones or a plugged-in guitar, so the tuner's sounds can't reach its input,** off by default.
+- **I'm using headphones or a plugged-in guitar, so the tuner's sounds can't reach its input,** off by default.
 - **Chime when in tune,** on by default: two short rising notes once the string has stayed within 2 cents for a third of a second.
 - **Speak the note and how far off once it settles,** on by default, which speaks through your screen reader.
 
-With Headphones or a plugged-in guitar off, the tuner expects a microphone and speakers in the same device, such as a laptop or a phone.
+With I'm using headphones or a plugged-in guitar unchecked, the tuner expects a microphone and speakers in the same device, such as a laptop or a phone.
 It keeps its tone around 2,000 Hz, well above the guitar, so the microphone doesn't mistake the tone for the string.
 Checked, the tone sits around 660 Hz, which is easier to listen to.
 
