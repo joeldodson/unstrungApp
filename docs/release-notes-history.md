@@ -10,6 +10,20 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.12.1 - Tuner Fixes
+
+Published 2026-12-03.
+
+0.12.1 fixes the tuner naming the A string an octave high, and changes two of its defaults.
+
+### Tuner
+
+Through a laptop microphone, the tuner named the open A string A3, and the low E string held at the fifth fret too. Both are A2. The first fifth of a second of the pluck reads an octave high, and the tuner kept that octave for the rest of the sound. It now moves down to A2 about a third of a second after the pluck, before anything is spoken.
+
+The feedback sound now starts on Both, the moving tone that pulses.
+
+The headphones checkbox now reads "I'm using headphones or a plugged-in guitar, so the tuner's sounds can't reach its input".
+
 ## unstrung 0.12.0 - Chord Progressions as Songs
 
 Published 2026-12-01.
