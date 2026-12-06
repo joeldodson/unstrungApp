@@ -108,3 +108,24 @@ regions taking turns worked but were odd to read. The tuner now empties its one 
 or a silence, a second or more before the next reading. Joel confirmed with NVDA that this speaks
 every repeat; see `docs/guitar-tuner.md`, Joel's second log. Anything else that repeats a message
 without a key press may need the same.
+
+## A list without bullets needs role="list"
+
+Found 2026-12-06, in the Built-in Practice Progressions dialog. Two separate things:
+
+- **The bullet is in the way in Chromium.** With bullets, Chromium puts a list marker first in each
+  list item in the accessibility tree, and NVDA's i moved to the bullet rather than to the button
+  or summary that followed it. Without bullets, the item holds only its content. Chromium keeps the
+  list semantics either way, so NVDA still says the list and how many items it has.
+- **WebKit drops the list without bullets.** In Safari, and so for VoiceOver on an iPhone, a `<ul>`
+  with `list-style: none` is no longer exposed as a list unless it has `role="list"`. The web
+  version runs there.
+
+So every bulleted list shown without bullets has `role="list"`, which the app's bulleted lists
+mostly are: `#item-panels ul` in `src/renderer/styles.css` takes the bullets off every list in
+the main area. Lists built in `src/renderer/renderer.js` set it as they are made, the ones in
+`src/renderer/index.html` carry it, and `markdownToHtml` in `src/shared/markdown.mjs` writes it on
+every bulleted list, help documents and notes included, which is harmless where bullets show.
+Lists with a role of their own, menus, list boxes and the tree in Open Saved Progression, keep it.
+`scripts/accessibility/verify-list-roles.mjs` opens the places that build lists and fails on any
+list without bullets and without a role. A new list made without bullets needs the role too.

@@ -49,6 +49,15 @@ const HEADING = /^(#{1,6})\s+(.*)$/;
 const ORDERED_ITEM = /^\s*\d+\.\s+(.*)$/;
 const UNORDERED_ITEM = /^\s*[*-]\s+(.*)$/;
 
+/**
+ * A list's opening tag. A bulleted list carries role="list": the app shows these lists without
+ * bullets, and WebKit drops a list's semantics when its bullets are taken away. Harmless where the
+ * bullets show.
+ */
+function listOpeningTag(tag) {
+    return tag === 'ul' ? '<ul role="list">' : `<${tag}>`;
+}
+
 /** How deeply a list item is indented, used to nest a bulleted list inside a numbered one. */
 function indentOf(line) {
     return (/^(\s*)/.exec(line)[1] ?? '').replace(/\t/g, '    ').length;
@@ -118,11 +127,11 @@ export function markdownToHtml(markdown, { headingOffset = 1, minLevel = 1 } = {
             if (!current || indent > current.indent) {
                 if (current && current.itemOpen) out.push('');
                 listStack.push({ tag, indent, itemOpen: false });
-                out.push(`<${tag}>`);
+                out.push(listOpeningTag(tag));
             } else if (current.tag !== tag) {
                 closeListsTo(listStack.length - 1);
                 listStack.push({ tag, indent, itemOpen: false });
-                out.push(`<${tag}>`);
+                out.push(listOpeningTag(tag));
             }
 
             const open = listStack[listStack.length - 1];

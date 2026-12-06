@@ -742,12 +742,12 @@
             </details>
 
             <h3 id="chords-results-heading" tabindex="-1">Search Results</h3>
-            <ul id="chords-results-list"></ul>
+            <ul id="chords-results-list" role="list"></ul>
 
             <!-- A heading here is the way past a long results list: searching "C" gives dozens of
                  rows, and jumping to the next heading reaches the play button in one move. -->
             <h3 id="chords-playback-heading">Playback</h3>
-            <ul id="chords-playback-list" class="chord-progression"></ul>
+            <ul id="chords-playback-list" class="chord-progression" role="list"></ul>
 
             <p>
                 <input type="checkbox" id="chords-speak-names-checkbox" />
@@ -806,7 +806,7 @@
 
         <!-- A tab stop, so tabbing from the strings to View in Chord Library passes the result. -->
         <h2 id="frets-result-heading" tabindex="0">Identified Chord</h2>
-        <ul id="frets-result-list"></ul>
+        <ul id="frets-result-list" role="list"></ul>
 
         <div class="button-row">
             <button type="button" id="frets-view-button">View in Chord Library</button>

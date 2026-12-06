@@ -208,6 +208,7 @@ function buildSummaryPanel(meta, { trackRegionFor } = {}) {
     container.append(summaryHeading);
 
     const ul = document.createElement('ul');
+    ul.setAttribute('role', 'list');
     addSummaryRow(ul, 'Title', meta.title);
     if (meta.artist) addSummaryRow(ul, 'Artist', meta.artist);
     if (meta.album) addSummaryRow(ul, 'Album', meta.album);
@@ -256,6 +257,7 @@ function buildSummaryPanel(meta, { trackRegionFor } = {}) {
         container.append(trackHeading);
 
         const trackList = document.createElement('ul');
+        trackList.setAttribute('role', 'list');
         addSummaryRow(trackList, 'Instrument', track.instrument);
         // The file's own tuning label is often empty even when the tuning is unusual, so the
         // pitches decide what is reported and the label is only extra detail when it exists.
@@ -1430,6 +1432,7 @@ function buildVoicingDetails(chord, voicing) {
     const summary = document.createElement('summary');
     summary.textContent = 'Fingering and Notes';
     const list = document.createElement('ul');
+    list.setAttribute('role', 'list');
     appendTextItems(list, describeVoicingRows(chord, voicing));
     details.append(summary, list);
     return details;
@@ -1452,6 +1455,7 @@ function buildUnfingeredChordRow(chord) {
     const summary = document.createElement('summary');
     summary.textContent = `Metadata for ${chord.name}`;
     const list = document.createElement('ul');
+    list.setAttribute('role', 'list');
     appendTextItems(list, [
         `Notes: ${(chord.notes ?? []).join(', ')}`,
         `Genres: ${chord.genres.join(', ')}`,
@@ -1500,6 +1504,7 @@ function buildChordRow(chord, chordIndex) {
     const summary = document.createElement('summary');
     summary.textContent = `${voicings.length} Voicing Option${voicings.length === 1 ? '' : 's'}`;
     const list = document.createElement('ul');
+    list.setAttribute('role', 'list');
     const voicingBoxes = [];
 
     for (const [voicingIndex, voicing] of voicings.entries()) {
@@ -4600,6 +4605,7 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
     const aboutSummary = document.createElement('summary');
     aboutSummary.textContent = 'About the Audio Track';
     const summary = document.createElement('ul');
+    summary.setAttribute('role', 'list');
     aboutDetails.append(aboutSummary, summary);
     if (about) container.append(aboutDetails);
 
@@ -4725,6 +4731,7 @@ function fillTrackMeasures(container, track, state) {
         }
 
         const measureList = document.createElement('ul');
+        measureList.setAttribute('role', 'list');
         // The words sung over this measure lead the list, one line per singing part. They are the
         // clearest landmark a measure has, and they are shown on every track, since the part being
         // read is rarely the one carrying them. Kept as separate items rather than run together: a
@@ -5032,6 +5039,7 @@ function buildChordPracticeRow(chord) {
     summary.textContent = chordDisplayName(chord);
 
     const list = document.createElement('ul');
+    list.setAttribute('role', 'list');
     const entry = chordLibraryEntry(chord);
     const voicing = chordPracticeVoicing(entry);
     const rows = [];
@@ -5121,6 +5129,7 @@ function buildTrackChordRow(chord) {
     const summary = document.createElement('summary');
     summary.textContent = chord.name;
     const list = document.createElement('ul');
+    list.setAttribute('role', 'list');
     const entry = resolved ? chordLibraryEntry(resolved) : null;
     appendTextItems(list, [
         entry ? `${entry.name} - ${baseQualityLabel(entry)}` : `Printed in the file as ${chord.name}`,
@@ -5161,6 +5170,7 @@ function appendTrackChordSymbols(trackList, track) {
     const summary = document.createElement('summary');
     summary.textContent = `Chord Symbols - ${chords.length}`;
     const list = document.createElement('ul');
+    list.setAttribute('role', 'list');
     details.append(summary, list);
     item.append(details);
     const fill = () => {
@@ -5486,6 +5496,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
     // but it is now a checkbox under Playback that can be changed while the tab is open, and a
     // static line saying otherwise is worse than no line at all.
     const summaryList = document.createElement('ul');
+    summaryList.setAttribute('role', 'list');
     appendTextItems(summaryList, chordPracticeMetadataRows(progression));
     // Kept as its own item so saving can update it in place, without rebuilding the tab under
     // the reader.
@@ -5532,6 +5543,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
     container.append(usedHeading);
 
     const usedList = document.createElement('ul');
+    usedList.setAttribute('role', 'list');
     usedList.className = 'chord-progression chords-used';
     for (const chord of distinct) usedList.append(buildChordPracticeRow(chord));
     container.append(usedList);
@@ -5553,6 +5565,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
     const lists = [];
     const measureList = (first, last) => {
         const ul = document.createElement('ul');
+        ul.setAttribute('role', 'list');
         ul.className = 'chord-progression progression-list';
         for (let number = first; number <= last; number++) {
             const item = document.createElement('li');
@@ -6621,6 +6634,7 @@ async function openStrummingPatternsItem() {
     const status = document.createElement('p');
     status.setAttribute('aria-live', 'polite');
     const problems = document.createElement('ul');
+    problems.setAttribute('role', 'list');
     problems.hidden = true;
     container.append(status, problems);
 
@@ -7295,6 +7309,7 @@ function openMetronomeItem() {
         ' and d still work, and the other keys move through the list.';
     container.append(keysNote);
     const keysList = document.createElement('ul');
+    keysList.setAttribute('role', 'list');
     appendTextItems(keysList, [
         'spaceBar: start and stop.',
         `f: faster by ${METRONOME_TEMPO_STEP} BPM.`,
@@ -7614,6 +7629,7 @@ function openTunerItem() {
         ' move through the group.';
     container.append(keysNote);
     const keysList = document.createElement('ul');
+    keysList.setAttribute('role', 'list');
     appendTextItems(keysList, [
         'spaceBar: start and stop.',
         'r: say the reading.',

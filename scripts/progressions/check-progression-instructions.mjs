@@ -98,7 +98,7 @@ console.log('\n=== Shown as Markdown ===');
 {
     const show = text => markdownToHtml(text, { headingOffset: 0, minLevel: 5 });
     check('a list and a link', show('- one\n- [two](https://example.com/?a=1&b=2)').replace(/\n/g, '') ===
-        '<ul><li>one</li><li><a href="https://example.com/?a=1&amp;b=2">two</a></li></ul>',
+        '<ul role="list"><li>one</li><li><a href="https://example.com/?a=1&amp;b=2">two</a></li></ul>',
         JSON.stringify(show('- one\n- [two](https://example.com/?a=1&b=2)')));
     check('level 5 and 6 headings stay as written', show('##### Five\n###### Six') === '<h5>Five</h5>\n<h6>Six</h6>',
         show('##### Five\n###### Six'));

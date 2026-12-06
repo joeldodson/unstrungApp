@@ -41,6 +41,7 @@ These drive the Electron app with Playwright, so they need a display, take longe
 Run each with `node <script>`; the comment at the top of each says what it takes.
 
 - `scripts/accessibility/verify-dialog-descriptions.mjs`
+- `scripts/accessibility/verify-list-roles.mjs`
 - `scripts/audio/verify-note-timing.mjs`
 - `scripts/progressions/verify-audio-track.mjs`
 - `scripts/progressions/verify-big-progressions-folder.mjs`
