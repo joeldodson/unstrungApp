@@ -1,7 +1,7 @@
 # Chord library source
 
 The chord shapes unstrung ships. Nothing in this folder is packaged; `scripts/build-chord-library.mjs`
-(`npm run build:chords`, also run by the pre-commit hook) reads `voicings.json` and writes
+(`npm run build:chords`, also run by the pre-commit hook, `scripts/hooks/pre-commit.mjs`) reads `voicings.json` and writes
 `src/assets/chords/chord-library.json`, which is what the app loads. Edit the shapes here, never in
 `chord-library.json`.
 

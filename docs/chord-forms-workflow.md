@@ -151,7 +151,7 @@ third of a span's time, a melody fitting a printed chord at half its time in cho
 - A rule made for one song can quietly change others. Ripple's capo part lost its one "holds Dm
   at beat 4" to the moving-finger rule; better there, but it broke a check that expected one.
   The record comparison is what shows these.
-- The pre-commit hook rebuilds the in-app help from `user-docs/features.md` as it is in the
+- The pre-commit hook, `scripts/hooks/pre-commit.mjs`, rebuilds the in-app help from `user-docs/features.md` as it is in the
   working folder, not as staged. Splitting a change into commits that each touch
   `features.md` needs the right version of it in the folder while committing.
 - A track's number in the file is not its number in the app, which lists only guitar and bass.

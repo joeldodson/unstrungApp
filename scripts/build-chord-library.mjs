@@ -48,7 +48,8 @@ const CANONICAL_OPEN_SHAPES = {
     'D sus4': [-1, -1, 0, 2, 3, 3], 'D sus2': [-1, -1, 0, 2, 3, 0],
     'A sus4': [-1, 0, 2, 2, 3, 0], 'A sus2': [-1, 0, 2, 2, 0, 0], 'E sus4': [0, 2, 2, 2, 0, 0],
     // Common taught variants that let a low string ring rather than muting it.
-    'C maj7, G in the bass': [3, 3, 2, 0, 0, 0], 'G major, four-finger': [3, 2, 0, 0, 3, 3]
+    'C maj7, G in the bass': [3, 3, 2, 0, 0, 0], 'G major, four-finger': [3, 2, 0, 0, 3, 3],
+    'C major, G in the bass': [3, 3, 2, 0, 1, 0]
 };
 
 // The CAGED movable barre forms, as fret offsets above the barre. `rootString` is the

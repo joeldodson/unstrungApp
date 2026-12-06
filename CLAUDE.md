@@ -41,6 +41,24 @@ host. It was fixed on 2026-12-01 by passing tar relative paths. Use
 whichever shell suits the job; a tool that fails every time is a problem
 to diagnose, not a reason to switch tools.
 
+Two habits that caused failures and must not recur:
+
+- **Look up a path; never guess it from a convention.** On 2026-12-05 a
+  command searched `.husky/pre-commit` for the chord build step because
+  many Node projects keep hooks there. This repository's hooks are in
+  `scripts/hooks`, set by `git config core.hooksPath`. Find a file with
+  Glob, `ls` or the git setting before using it. When a document names a
+  file, write its path from the repository root, such as
+  `scripts/hooks/pre-commit.mjs`, not "the pre-commit hook".
+- **Never hide a command's errors.** The same command had `2>/dev/null`,
+  so the wrong path showed only as exit code 2, and the reply did not
+  mention it. Let errors print, and report every failure in the reply,
+  including your own mistakes. The same session ran a regex through
+  `node -e`, the shell ate the escaping, and the search reported tens of
+  thousands of false matches; it was swapped for grep without a word. Put
+  regex work in a `.mjs` file, and say so when a check gives a result
+  that cannot be right.
+
 # Keeping a web version possible
 
 Unstrung may one day run in a browser as well as, or instead of, Electron.

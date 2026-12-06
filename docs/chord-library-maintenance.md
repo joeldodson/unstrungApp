@@ -415,3 +415,33 @@ while keeping at least one F:
 The fourth F/C shape, xx 10 10 10 8, has its only F on string 3; lowering it gives C E A C, A minor
 over C. No new name was spoken, so the recordings did not change. The library is 855 chords and
 3,319 voicings.
+
+## Joel's open A and G fingerings (2026-12-05)
+
+Joel added three fingerings of open chords, all with `"from":"unstrung"`:
+
+- A x02220, fingered middle on string 4, index on string 3, ring on string 2. The library already
+  had the same frets fingered 1 2 3.
+- G 320003, fingered ring on string 6, middle on string 5, little on string 1. The library already
+  had the same frets fingered 2 1 3.
+- G 320033, fingered middle on string 6, index on string 5, ring on string 2, little on string 1.
+  The build already listed it in `CANONICAL_OPEN_SHAPES` as "G major, four-finger", but no source
+  shipped it, so the library had not had it.
+
+The build does not merge voicings with the same frets, so the source's fingerings stay and Joel's
+ship beside them. All three match a canonical open shape, so the build ranks them canonical, open
+position. Where canonical voicings tie on lowest fret, the file's order is kept, so the source's
+fingering stays option 1: A's is option 2, and G's are options 2 and 3. Two options with the same
+frets have the same label, "open position (A major)"; only the description of each string tells
+them apart.
+
+No new chord names, so the recordings did not change. The library is 855 chords and 3,322
+voicings.
+
+The same day Joel checked C/G 332010, fingered ring on string 6, little on string 5, middle on
+string 4, index on string 2. The library already had it, with the same fingers, from
+tabsy-gr/chords-db, but ranked common and labelled "from fret 1", as option 3 after the A-shape
+barre at fret 3 and the three-string x x x 0 1 0. At Joel's request it was added to
+`CANONICAL_OPEN_SHAPES` in `scripts/build-chord-library.mjs` as "C major, G in the bass", beside
+"C maj7, G in the bass". It is now canonical, open position, and C/G option 1, ahead of the barre,
+which starts higher. No other chord has a voicing with those frets, so nothing else changed.
