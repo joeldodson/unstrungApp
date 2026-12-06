@@ -228,7 +228,19 @@ export function allPracticeProgressions() {
 }
 
 /**
- * What a BiPP practises, in a sentence or two: what its details say first, and its Notes say once
+ * A BiPP's button in the dialog: every chord its sections use, once each, in the order they first
+ * come, and how many chords a section has. "Chords: G, C, D, Em and Am, 3 per section". The key is
+ * left out: it is in the progression once open, and does not matter when choosing changes to
+ * practise. Joel asked for this on 2026-12-06.
+ */
+export function practiceProgressionLabel(bipp) {
+    const names = [...new Set(bipp.sections.flatMap(section => section.symbols))]
+        .map(symbol => chordDisplayName(parseBippChord(symbol)));
+    return `Chords: ${chordListText(names)}, ${bipp.chordCount} per section`;
+}
+
+/**
+ * What a BiPP practises, in a sentence or two: what its Notes say once
  * it is open. "Five sections of three chords in the key of G. Each changes chord on every measure,
  * with every change between its chords both ways, and is played 7 times, 3 minutes 22 seconds."
  */

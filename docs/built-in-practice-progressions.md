@@ -123,11 +123,13 @@ Decided 2026-12-05, after Joel asked for expandable widgets and whether it was g
 - **A disclosure for each level,** collapsed, its summary the level's name and how many BiPPs it
   holds: "Level 1: Open major and minor chords, 9 progressions".
 - **Inside each, a disclosure for each BiPP,** collapsed, its summary naming the key, the chords per
-  section and the length: "Key of G, 3 chords, 17 minutes".
-- **Expanding a BiPP** shows its details, then an Open button: what it practises, each section's
-  chords in order, how many times each is played and the total length.
+  section and the length: "Key of G, 3 chords, 17 minutes". Expanding it showed what it practised,
+  its sections, and an Open button.
 - **Tab stops:** one per level while they are collapsed. With one level open, one per BiPP in it,
   at most nine today, and an Open button only in a BiPP that is expanded.
+
+On 2026-12-06 each BiPP became a single button in a list, named by its chords, and a disclosure
+explaining BiPPs came first. See Changed after building.
 
 It is not too busy. The two layers keep the number of tab stops small however many BiPPs there are,
 and nothing is read until it is expanded. The alternative was a tree, as in Open Saved Progression,
@@ -188,17 +190,18 @@ Built 2026-12-05.
   Practice Progression and before Manually Create Chord Progression.
 - **The dialog,** `bipp-dialog` in `src/renderer/index.html`, filled by `buildBippDialog` in
   `src/renderer/renderer.js` the first time it opens and kept, so what was expanded stays expanded.
-  Each level's summary: "Level 1: Open major and minor chords, 9 progressions". Each BiPP's: "Key of
-  G, 3 chords, 17 minutes". Expanded, a BiPP has a paragraph saying what it practises, a list named
-  Sections, such as "G, C and D: G C D C G D, 7 times, 3 minutes 22 seconds", and a button, "Open Key
-  of G, 3 chords". Focus starts on the first level's summary, or on the BiPP last opened, its level
-  expanded. Close, or escape, goes back to where the dialog was opened from.
-- **Opening one** builds the progression as the editor would and opens it with no file and unsaved
-  changes, named "Level 1, Key of G, 3 chords": the tab is "Practice - Level 1, Key of G, 3 chords
-  (unsaved changes)", and the Save dialog offers that name. The name is the tab's `draftName`, new
-  for this, used until the progression is saved; an edit keeps it. It opens at 50 beats a minute
-  with Play using play order checked. The status bar says "Opened Level 1, Key of G, 3 chords, 16
-  minutes 48 seconds. It is not saved yet."
+  First, How Built-in Practice Progressions Work, a collapsed disclosure of four short paragraphs,
+  written in `index.html`. Then each level, its summary "Level 1: Open major and minor chords, 9
+  progressions", holding a list, `role="list"` and no bullets, of one button per BiPP, named by
+  `practiceProgressionLabel`: "Chords: G, C, D, Em and Am, 3 per section". Pressing it opens the
+  BiPP. Focus starts on How Built-in Practice Progressions Work, or on the button of the BiPP last
+  opened, its level expanded. Close, or escape, goes back to where the dialog was opened from.
+- **Opening one** builds the progression as the editor would and opens it with no file, named
+  "Level 1, Key of G, 3 chords": the tab is "Practice - Level 1, Key of G, 3 chords", and the Save
+  dialog offers that name. The name is the tab's `draftName`, new for this, used until the
+  progression is saved; an edit keeps it. It opens at 50 beats a minute with Play using play order
+  checked. The status bar says "Opened Level 1, Key of G, 3 chords, 16 minutes 48 seconds." It is
+  not marked unsaved until it is edited (see Changed after building).
 - **Checks.** `scripts/progressions/check-practice-progressions.mjs`, in `npm test`, checks every
   section (every change both ways once, no chord held, three or four chords, 3 to 4 minutes, five
   sections near 3 minutes and four near 4), every chord on the list, used, and in the chord library,
@@ -218,3 +221,33 @@ Built 2026-12-05.
   and is the dialog's description, so it is read as focus enters the first summary.
 - **Notes.** A BiPP's Notes name it, say what it practises, list each section's chords in order and
   times, and say that tempo, pattern and times can be changed. They are saved with it.
+
+## Changed after building
+
+Asked for by Joel on 2026-12-06, after using the dialog with NVDA.
+
+- **No bullets on the lists of BiPPs.** Each list item holds only its button. With the bullet,
+  Chromium puts a list marker first in each list item in the accessibility tree, so NVDA's i moved
+  to the bullet rather than to what followed it. `.bipp-list` in `src/renderer/styles.css`.
+  Chromium keeps the list semantics without the bullet, but WebKit drops them, so the lists have
+  `role="list"`, as the list of open items does.
+- **A button for each BiPP, named by its chords.** Each BiPP was a disclosure, "Key of G, 3 chords,
+  17 minutes", holding what it practised, a list of its sections and an Open button. First the
+  paragraph and the list were cut to one line, then the disclosure went too: each BiPP is now its
+  Open button, "Chords: G, C, D, Em and Am, 3 per section", every chord its sections use, once
+  each, in the order they first come. The key and the length were dropped from it. The key is in
+  the progression once it is open, and does not matter when choosing which changes to practise.
+  The Notes still give each section, and `practiceProgressionSummary` still starts them. No two
+  BiPPs in a level share a label: where the chords are the same, as in Level 3's Key of D, the
+  number per section differs. The tab and the Save dialog still use the level and key name.
+- **How Built-in Practice Progressions Work,** a collapsed disclosure before the levels, says what
+  a BiPP is made of, how long one lasts, that it opens as a generated progression would, and that
+  it can be edited and saved. Joel described it as 16 to 17 minutes; it says 15 to 17, since the
+  four-chord BiPPs last 15 minutes 22 seconds.
+- **Not unsaved until edited.** A BiPP opened with unsaved changes, so closing one that had only
+  been played asked whether to save it. It now opens as a generated progression does: no file, and
+  not marked unsaved. The flag only decides the "(unsaved changes)" marker, the question on closing
+  or quitting, and what the main process is told about unsaved progressions, and the generator
+  already opened its progressions this way, so nothing shared needed changing. An edit applied in
+  the editor marks it unsaved as for any progression, still under the BiPP's name, and Save
+  Progression works with or without changes, asking for a name and a place.

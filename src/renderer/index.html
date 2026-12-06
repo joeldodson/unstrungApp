@@ -351,14 +351,24 @@
     </dialog>
 
     <!-- Built-in Practice Progressions, BiPPs (docs/built-in-practice-progressions.md). A collapsed
-         disclosure for each level, and inside it one for each progression, whose details end in
-         its Open button. Built by renderer.js from src/shared/practiceProgressions.mjs the first
-         time the dialog opens, and kept, so what was expanded stays expanded. Plain details
-         elements, read in browse mode, where a tree would need focus mode and arrow keys. -->
+         disclosure saying how they work, then one for each level holding a list of buttons, one
+         per progression, named by its chords, which open it. The levels are built by renderer.js
+         from src/shared/practiceProgressions.mjs the first time the dialog opens, and kept, so
+         what was expanded stays expanded. Plain details elements, read in browse mode, where a
+         tree would need focus mode and arrow keys. -->
     <dialog id="bipp-dialog" aria-labelledby="bipp-dialog-heading-name"
         aria-describedby="bipp-dialog-description" tabindex="-1">
         <h1 id="bipp-dialog-heading"><span id="bipp-dialog-heading-name">Built-in Practice Progressions</span> Dialog Box</h1>
-        <p id="bipp-dialog-description">Expand a level, then a progression, to read about it and open it.</p>
+        <p id="bipp-dialog-description">Expand a level, then press a progression's button to open it.</p>
+
+        <details id="bipp-about">
+            <summary>How Built-in Practice Progressions Work</summary>
+            <p>Each progression works on a set of chords.
+                It's made of sections, and each section is a short progression of 3 or 4 of those chords, played over and over.</p>
+            <p>A progression lasts 15 to 17 minutes, in 4/4 time at 50 beats a minute.</p>
+            <p>It opens in a chord progression tab, as though unstrung had generated it for you.</p>
+            <p>You can edit and save any of them to make your own version.</p>
+        </details>
 
         <div id="bipp-levels"></div>
 

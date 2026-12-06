@@ -63,7 +63,7 @@ import {
 import { createTunerSpeech, createPluckDetector } from '../shared/tunerSpeech.mjs';
 import { markdownToHtml } from '../shared/markdown.mjs';
 import {
-    builtInPracticeProgressions, practiceProgression, practiceProgressionSummary, durationText, BIPP_TEMPO
+    builtInPracticeProgressions, practiceProgression, practiceProgressionLabel, durationText, BIPP_TEMPO
 } from '../shared/practiceProgressions.mjs';
 import { createMenuButton } from './menu.js';
 
@@ -8520,11 +8520,6 @@ let bippOpener = null;
 // The BiPP last opened, by id, so the dialog reopens on it.
 let bippLastOpened = null;
 
-/** "Key of G, 3 chords, 17 minutes": a BiPP's summary in the dialog. */
-function bippSummaryText(bipp) {
-    return `${bipp.name}, ${Math.round(bipp.seconds / 60)} minutes`;
-}
-
 /** The dialog's levels and progressions, built once: they never change while the app runs. */
 function buildBippDialog() {
     if (bippLevels.childElementCount > 0) return;
@@ -8534,34 +8529,20 @@ function buildBippDialog() {
         levelDetails.dataset.level = String(level.number);
         const levelSummary = document.createElement('summary');
         levelSummary.textContent = `${level.name}, ${level.bipps.length} progressions`;
+        // A button for each BiPP, named by its chords, which opens it. The list has no bullets, and
+        // role="list" because WebKit drops list semantics from a list without them.
         const list = document.createElement('ul');
         list.className = 'bipp-list';
+        list.setAttribute('role', 'list');
         for (const bipp of level.bipps) {
             const item = document.createElement('li');
-            const details = document.createElement('details');
-            details.className = 'bipp';
-            details.dataset.bippId = bipp.id;
-            const summary = document.createElement('summary');
-            summary.textContent = bippSummaryText(bipp);
-            const about = document.createElement('p');
-            about.textContent = practiceProgressionSummary(bipp);
-            const sections = document.createElement('ul');
-            sections.setAttribute('aria-label', 'Sections');
-            for (const section of bipp.sections) {
-                const line = document.createElement('li');
-                line.textContent = `${section.name}: ${section.sequence.join(' ')}, ${section.times} times, ` +
-                    durationText(section.seconds);
-                sections.append(line);
-            }
-            const row = document.createElement('div');
-            row.className = 'button-row';
             const open = document.createElement('button');
             open.type = 'button';
-            open.textContent = `Open ${bipp.name}`;
+            open.className = 'bipp';
+            open.dataset.bippId = bipp.id;
+            open.textContent = practiceProgressionLabel(bipp);
             open.addEventListener('click', () => openBipp(bipp));
-            row.append(open);
-            details.append(summary, about, sections, row);
-            item.append(details);
+            item.append(open);
             list.append(item);
         }
         levelDetails.append(levelSummary, list);
@@ -8570,20 +8551,20 @@ function buildBippDialog() {
 }
 
 /**
- * Opens the dialog on the BiPP last opened, where there was one, with its level and itself
- * expanded; on the first level otherwise. What was expanded stays so between openings.
+ * Opens the dialog on the BiPP last opened, where there was one, with its level expanded; on How
+ * Built-in Practice Progressions Work otherwise. What was expanded stays so between openings.
  */
 async function openPracticeProgressionsDialog({ opener = document.activeElement } = {}) {
     await ensureChordPracticeReady();
     buildBippDialog();
     bippOpener = opener;
     bippDialog.showModal();
-    const last = bippLastOpened && bippLevels.querySelector(`details.bipp[data-bipp-id="${bippLastOpened}"]`);
+    const last = bippLastOpened && bippLevels.querySelector(`button.bipp[data-bipp-id="${bippLastOpened}"]`);
     if (last) {
         last.closest('details.bipp-level').open = true;
-        last.querySelector('summary').focus();
+        last.focus();
     } else {
-        bippLevels.querySelector('summary').focus();
+        document.querySelector('#bipp-about > summary').focus();
     }
 }
 
@@ -8601,8 +8582,10 @@ function openBipp(bipp) {
         ...chordPracticePlaybackOptions({ fromDialog: false }),
         tempo: BIPP_TEMPO, playInOrder: true, timesToPlay: 1, loop: false
     };
-    openChordPracticeTab(progression, options, { dirty: true, draftName: bipp.fullName });
-    setStatus(`Opened ${bipp.fullName}, ${durationText(bipp.seconds)}. It is not saved yet.`);
+    // Not marked unsaved until it is edited, as a generated progression is not: closing one that
+    // was only played asks nothing. An edit marks it, and Save asks for a name and a place.
+    openChordPracticeTab(progression, options, { draftName: bipp.fullName });
+    setStatus(`Opened ${bipp.fullName}, ${durationText(bipp.seconds)}.`);
 }
 
 document.getElementById('bipp-close-button').addEventListener('click', () => bippDialog.close());

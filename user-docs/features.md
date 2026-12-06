@@ -535,17 +535,19 @@ The BiPPs are in three levels, and within a level they're grouped by key.
   F is played as the small F on four strings, which is the chord library's first fingering for it.
 
 Choose Built-in Practice Progressions… from the Chord Progressions submenu.
-The dialog has a collapsed group for each level, which says how many progressions it holds.
-Expand a level, and each progression in it is collapsed too, named by its key, the number of chords in each section and how long it lasts, such as "Key of G, 3 chords, 17 minutes".
-Expand a progression to read what it practices and its sections, each with its chords in the order they're played.
-Its Open button comes after them.
+The dialog starts with a collapsed group, How Built-in Practice Progressions Work, which explains them in a few lines.
+After it comes a collapsed group for each level, which says how many progressions it holds.
+Expand a level, and it has a list of buttons, one for each progression.
+Each button names every chord the progression uses and how many chords are in each section, such as "Chords: G, C, D, Em and Am, 3 per section".
+Press a button to open that progression.
 The next time the dialog opens, it's on the progression you opened last.
 
-A BiPP opens as a new item in the list of open items, as if you'd made it with Manually Create Chord Progression.
-It's named after the BiPP, such as "Practice - Level 1, Key of G, 3 chords", and it isn't saved yet.
+A BiPP opens as a new item in the list of open items, as if unstrung had generated it for you.
+It's named after the BiPP's level and key, such as "Practice - Level 1, Key of G, 3 chords".
+It isn't saved as a file, but it isn't marked as having unsaved changes until you edit it, so you can close one you've only played without being asked to save it.
 Play using play order is checked, so it plays each section its number of times, one after another.
 Loop is unchecked and Times to play is 1, so it stops at the end.
-Its notes list the sections.
+Its notes list the sections, each with its chords in the order they're played.
 
 You can change the tempo, the strumming pattern and the rest, or edit it as you would any progression.
 At a slower tempo it takes longer, since each section is still played the same number of times.

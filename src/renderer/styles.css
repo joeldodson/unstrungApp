@@ -486,6 +486,12 @@ main {
     list-style-type: none;
 }
 
+/* The progressions in a level of the Built-in Practice Progressions dialog. No bullet, so a list
+   item holds only its disclosure and NVDA's i lands on the summary, not on a bullet before it. */
+.bipp-list {
+    list-style-type: none;
+}
+
 /* A dialog's title, an h1 ending in Dialog Box, at a size that suits a dialog. */
 dialog h1 {
     font-size: 1.5rem;
