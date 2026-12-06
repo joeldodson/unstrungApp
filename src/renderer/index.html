@@ -50,6 +50,8 @@
                         <ul id="menu-progressions" role="menu" aria-label="Chord Progressions" hidden>
                             <li role="none"><div role="menuitem" tabindex="-1" id="menu-chord-practice"
                                 data-command="chord-practice">Generate Practice Progression…</div></li>
+                            <li role="none"><div role="menuitem" tabindex="-1" id="menu-practice-progressions"
+                                data-command="practice-progressions">Built-in Practice Progressions…</div></li>
                             <li role="none"><div role="menuitem" tabindex="-1" id="menu-new-progression"
                                 data-command="new-progression">Manually Create Chord Progression…</div></li>
                             <li role="none"><div role="menuitem" tabindex="-1" id="menu-open-progression"
@@ -345,6 +347,23 @@
             <button type="button" id="progression-open-button">Open</button>
             <button type="button" id="progression-open-folder-button">Open Folder</button>
             <button type="button" id="progression-open-cancel-button">Cancel</button>
+        </div>
+    </dialog>
+
+    <!-- Built-in Practice Progressions, BiPPs (docs/built-in-practice-progressions.md). A collapsed
+         disclosure for each level, and inside it one for each progression, whose details end in
+         its Open button. Built by renderer.js from src/shared/practiceProgressions.mjs the first
+         time the dialog opens, and kept, so what was expanded stays expanded. Plain details
+         elements, read in browse mode, where a tree would need focus mode and arrow keys. -->
+    <dialog id="bipp-dialog" aria-labelledby="bipp-dialog-heading-name"
+        aria-describedby="bipp-dialog-description" tabindex="-1">
+        <h1 id="bipp-dialog-heading"><span id="bipp-dialog-heading-name">Built-in Practice Progressions</span> Dialog Box</h1>
+        <p id="bipp-dialog-description">Expand a level, then a progression, to read about it and open it.</p>
+
+        <div id="bipp-levels"></div>
+
+        <div class="button-row">
+            <button type="button" id="bipp-close-button">Close</button>
         </div>
     </dialog>
 

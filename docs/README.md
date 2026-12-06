@@ -37,6 +37,10 @@ eyesunstrung.vip.
   each entry, saved as repeat signs, added the same day.
 - `progression-instructions.md` -- notes and instructions on a progression, in Markdown, saved as alphaTex's
   `\notices` and `\instructions`, and why not comments or beat text. Built 2026-11-29 and 2026-11-30.
+- `built-in-practice-progressions.md` -- BiPPs: practice progressions shipped with unstrung, in
+  numbered levels, each 15 to 17 minutes of sections of three or four chords, every change both
+  ways, played with times to play at 50 beats a minute. The chord list, the dialog of disclosures,
+  and a catalog of 26 in `src/shared/practiceProgressions.mjs`. Decided and built 2026-12-05.
 - `speak-the-notes.md` -- speaking each note or chord just before it sounds, so a song can be
   learned by ear, and why pitching the speech needs platform code. Built on a branch, measured and
   set aside; the branch was deleted 2026-10-19.

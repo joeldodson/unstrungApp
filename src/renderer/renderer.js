@@ -62,6 +62,9 @@ import {
 } from '../shared/pitchDetection.mjs';
 import { createTunerSpeech, createPluckDetector } from '../shared/tunerSpeech.mjs';
 import { markdownToHtml } from '../shared/markdown.mjs';
+import {
+    builtInPracticeProgressions, practiceProgression, practiceProgressionSummary, durationText, BIPP_TEMPO
+} from '../shared/practiceProgressions.mjs';
 import { createMenuButton } from './menu.js';
 
 const statusElement = document.getElementById('status');
@@ -5602,6 +5605,9 @@ function buildChordPracticeTab(progression, options, file = {}) {
         // with the tab, so there is nothing for "unsaved changes" to measure against.
         filePath: file.filePath ?? null,
         fileName: file.fileName ?? null,
+        // A name for a progression with no file yet, such as a built-in practice progression's:
+        // the tab is called by it and the Save dialog offers it, until it is saved.
+        draftName: file.draftName ?? null,
         dirty: file.dirty === true && hasFileAccess,
         metronome: options.metronome,
         countIn: options.countIn,
@@ -5842,7 +5848,7 @@ function syncUnsavedProgressions() {
  * the tab rather than only on trying to leave it.
  */
 function refreshChordPracticeNames(state) {
-    const title = state.fileName ?? `${state.progression.key} ${state.progression.mode}`;
+    const title = state.fileName ?? state.draftName ?? `${state.progression.key} ${state.progression.mode}`;
     const marker = state.dirty ? ' (unsaved changes)' : '';
     state.ui.heading.textContent = `Chord Practice - ${title}${marker}`;
     state.ui.progressionHeading.textContent =
@@ -5898,7 +5904,7 @@ function replaceChordPracticeProgression(entry, progression, { dirty }) {
         playInOrder: old.playInOrder
     };
     const { container, state } = buildChordPracticeTab(progression, options,
-        { filePath: old.filePath, fileName: old.fileName, dirty });
+        { filePath: old.filePath, fileName: old.fileName, draftName: old.draftName, dirty });
     state.item = old.item;
     entry.state = state;
     old.item.panelEl.replaceChildren(container);
@@ -6111,7 +6117,7 @@ async function saveChordPractice(state, { saveAs = false } = {}) {
         result = await window.unstrung.saveProgression({
             text,
             filePath: saveAs ? null : state.filePath,
-            suggestedName: state.fileName ?? suggestedProgressionName(state.progression)
+            suggestedName: state.fileName ?? state.draftName ?? suggestedProgressionName(state.progression)
         });
     } catch (error) {
         // A browser opens its Save dialog only straight from a key press or click. If it refused,
@@ -8501,6 +8507,111 @@ async function openProgressionOpenDialog({ opener = document.activeElement, opti
     else progressionOpenDialog.focus();
 }
 
+// --- Built-in Practice Progressions ----------------------------------------------------------
+//
+// BiPPs: practice progressions shipped with unstrung, listed by level in a dialog of disclosures.
+// Opening one puts it in a chord practice tab as a new progression with no file, as if made with
+// Manually Create Chord Progression: it can be edited, and saving asks for a name and a place.
+// docs/built-in-practice-progressions.md.
+
+const bippDialog = document.getElementById('bipp-dialog');
+const bippLevels = document.getElementById('bipp-levels');
+let bippOpener = null;
+// The BiPP last opened, by id, so the dialog reopens on it.
+let bippLastOpened = null;
+
+/** "Key of G, 3 chords, 17 minutes": a BiPP's summary in the dialog. */
+function bippSummaryText(bipp) {
+    return `${bipp.name}, ${Math.round(bipp.seconds / 60)} minutes`;
+}
+
+/** The dialog's levels and progressions, built once: they never change while the app runs. */
+function buildBippDialog() {
+    if (bippLevels.childElementCount > 0) return;
+    for (const level of builtInPracticeProgressions()) {
+        const levelDetails = document.createElement('details');
+        levelDetails.className = 'bipp-level';
+        levelDetails.dataset.level = String(level.number);
+        const levelSummary = document.createElement('summary');
+        levelSummary.textContent = `${level.name}, ${level.bipps.length} progressions`;
+        const list = document.createElement('ul');
+        list.className = 'bipp-list';
+        for (const bipp of level.bipps) {
+            const item = document.createElement('li');
+            const details = document.createElement('details');
+            details.className = 'bipp';
+            details.dataset.bippId = bipp.id;
+            const summary = document.createElement('summary');
+            summary.textContent = bippSummaryText(bipp);
+            const about = document.createElement('p');
+            about.textContent = practiceProgressionSummary(bipp);
+            const sections = document.createElement('ul');
+            sections.setAttribute('aria-label', 'Sections');
+            for (const section of bipp.sections) {
+                const line = document.createElement('li');
+                line.textContent = `${section.name}: ${section.sequence.join(' ')}, ${section.times} times, ` +
+                    durationText(section.seconds);
+                sections.append(line);
+            }
+            const row = document.createElement('div');
+            row.className = 'button-row';
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.textContent = `Open ${bipp.name}`;
+            open.addEventListener('click', () => openBipp(bipp));
+            row.append(open);
+            details.append(summary, about, sections, row);
+            item.append(details);
+            list.append(item);
+        }
+        levelDetails.append(levelSummary, list);
+        bippLevels.append(levelDetails);
+    }
+}
+
+/**
+ * Opens the dialog on the BiPP last opened, where there was one, with its level and itself
+ * expanded; on the first level otherwise. What was expanded stays so between openings.
+ */
+async function openPracticeProgressionsDialog({ opener = document.activeElement } = {}) {
+    await ensureChordPracticeReady();
+    buildBippDialog();
+    bippOpener = opener;
+    bippDialog.showModal();
+    const last = bippLastOpened && bippLevels.querySelector(`details.bipp[data-bipp-id="${bippLastOpened}"]`);
+    if (last) {
+        last.closest('details.bipp-level').open = true;
+        last.querySelector('summary').focus();
+    } else {
+        bippLevels.querySelector('summary').focus();
+    }
+}
+
+/**
+ * Opens a BiPP in a new chord practice tab, at its tempo, playing in play order once through: a
+ * BiPP is a practice session with an end, so Loop is off, where other progressions start with it on.
+ */
+function openBipp(bipp) {
+    bippLastOpened = bipp.id;
+    // Focus goes to the tab, not back to whatever opened the dialog.
+    bippOpener = null;
+    bippDialog.close();
+    const progression = prepareProgression(practiceProgression(bipp));
+    const options = {
+        ...chordPracticePlaybackOptions({ fromDialog: false }),
+        tempo: BIPP_TEMPO, playInOrder: true, timesToPlay: 1, loop: false
+    };
+    openChordPracticeTab(progression, options, { dirty: true, draftName: bipp.fullName });
+    setStatus(`Opened ${bipp.fullName}, ${durationText(bipp.seconds)}. It is not saved yet.`);
+}
+
+document.getElementById('bipp-close-button').addEventListener('click', () => bippDialog.close());
+
+bippDialog.addEventListener('close', () => {
+    if (bippOpener?.isConnected) bippOpener.focus();
+    bippOpener = null;
+});
+
 
 // --- Progression editor ------------------------------------------------------------------------
 //
@@ -10377,6 +10488,7 @@ const MENU_COMMANDS = {
     'open-file': () => window.unstrung.openFileDialog(),
     'open-recent': item => window.unstrung.openRecentFile(item.dataset.path),
     'chord-practice': () => openChordPracticeDialog(),
+    'practice-progressions': () => openPracticeProgressionsDialog(),
     'new-progression': () => openProgressionEditor(),
     'open-progression': () => openProgressionOpenDialog(),
     'strumming-patterns': () => openStrummingPatternsItem(),

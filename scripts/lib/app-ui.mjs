@@ -45,6 +45,7 @@ export const ITEM_BUTTONS = '#open-items-list h1 > button';
 export const MENU = {
     openFile: 'open-file',
     chordPractice: 'chord-practice',
+    practiceProgressions: 'practice-progressions',
     newProgression: 'new-progression',
     openProgression: 'open-progression',
     chordLibrary: 'chord-library',

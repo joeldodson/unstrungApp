@@ -118,7 +118,7 @@ It works like a desktop application's menu.
 The menu holds these items, and the rest of this document has a section for each, in the same order.
 
 - **Open File…** and **Recent Files,** the last ten song files you opened, are under Open File and Recent Files.
-- **Chord Progressions** is a submenu: Generate Practice Progression…, Manually Create Chord Progression… and Open Saved Progression….
+- **Chord Progressions** is a submenu: Generate Practice Progression…, Built-in Practice Progressions…, Manually Create Chord Progression… and Open Saved Progression….
 - **Chords** is a submenu: Chord Library, Frets to Chord… and Listen to Guitar Samples….
 - **Strumming Patterns**
 - **Metronome**
@@ -467,9 +467,10 @@ Most songs are built on one.
 unstrung plays a progression for you to play along with.
 Each measure has one chord or more, strummed with the progression's strumming pattern, with a metronome and, if you want it, the next measure's chords spoken.
 
-The Chord Progressions submenu has three items:
+The Chord Progressions submenu has four items:
 
 - **Generate Practice Progression…** makes a progression for you from a few choices.
+- **Built-in Practice Progressions…** opens one of the practice progressions that come with unstrung.
 - **Manually Create Chord Progression…** starts an empty one for you to fill in.
 - **Open Saved Progression…** opens one you saved.
 
@@ -510,6 +511,48 @@ The Chord Practice dialog asks for these.
 
 Press Generate Progression.
 The progression opens as a new item in the list of open items.
+
+### Built-in Practice Progressions
+
+Built-in practice progressions, BiPPs, come with unstrung.
+Each is about fifteen minutes of practice changing between chords, for a beginning or advanced beginning player.
+
+A BiPP is made of sections, and each section uses three or four chords.
+The chord changes on every measure, and a section has every change between its chords, in both directions, once each.
+Three chords take six measures, as in G C D C G D, and four chords take twelve.
+When a section starts again, its last chord changes back to its first, and that's one of the changes.
+
+Each section is played over and over for three to four minutes, at 50 beats a minute, with a downstroke on each beat.
+A BiPP of three-chord sections has five of them, each played 7 times, and lasts 16 minutes 48 seconds.
+A BiPP of four-chord sections has four, each played 4 times, and lasts 15 minutes 22 seconds.
+
+The BiPPs are in three levels, and within a level they're grouped by key.
+
+- **Level 1, open major and minor chords:** G, C, D, A, E, Am, Em and Dm.
+- **Level 2, sevenths:** adds D7, G7, A7, B7, E7, C7, Am7 and Em7.
+  Its Blues chords BiPP practices the seventh chords of the blues in A, E, G and D.
+- **Level 3, F and Bm:** adds those two barre chords, the first ones most players learn.
+  F is played as the small F on four strings, which is the chord library's first fingering for it.
+
+Choose Built-in Practice Progressions… from the Chord Progressions submenu.
+The dialog has a collapsed group for each level, which says how many progressions it holds.
+Expand a level, and each progression in it is collapsed too, named by its key, the number of chords in each section and how long it lasts, such as "Key of G, 3 chords, 17 minutes".
+Expand a progression to read what it practices and its sections, each with its chords in the order they're played.
+Its Open button comes after them.
+The next time the dialog opens, it's on the progression you opened last.
+
+A BiPP opens as a new item in the list of open items, as if you'd made it with Manually Create Chord Progression.
+It's named after the BiPP, such as "Practice - Level 1, Key of G, 3 chords", and it isn't saved yet.
+Play using play order is checked, so it plays each section its number of times, one after another.
+Loop is unchecked and Times to play is 1, so it stops at the end.
+Its notes list the sections.
+
+You can change the tempo, the strumming pattern and the rest, or edit it as you would any progression.
+At a slower tempo it takes longer, since each section is still played the same number of times.
+To stay on one section, uncheck Play using play order, choose the section from the Section dropdown in Measures to Play, and check Loop.
+Save Progression asks for a name and a place, and offers the BiPP's name.
+
+A progression has a single key, so the Blues chords BiPP is in A major, and the chords outside it are marked as outside the key.
 
 ### The Progression
 
