@@ -10,6 +10,32 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.12.2 - Built-in Practice Progressions
+
+Published 2026-12-06.
+
+0.12.2 adds Built-in Practice Progressions, practice for changing between chords that comes with unstrung.
+
+### Built-in Practice Progressions
+
+Built-in practice progressions, BiPPs, are 26 progressions in three levels: open major and minor chords, sevenths, and F and Bm. Choose Built-in Practice Progressions… from the Chord Progressions submenu.
+
+Each BiPP is about fifteen minutes of practice. It's made of sections of three or four chords, and a section has every change between its chords, in both directions, once each. Each section is played over and over for three to four minutes, at 50 beats a minute, with a downstroke on each beat.
+
+The dialog starts with a collapsed group, How Built-in Practice Progressions Work. After it comes a collapsed group for each level, holding a button for each progression. A button names the chords the progression uses and how many are in each section, such as "Chords: G, Am, C, D and Em, 3 per section". The chords are in alphabetical order, starting from the key's root.
+
+A BiPP opens as a new item in the list of open items, as if unstrung had generated it for you. It isn't marked as having unsaved changes until you edit it. Its notes list the sections, each with its chords in the order they're played. You can change the tempo and the strumming, or edit and save it as you would any progression.
+
+### Chord Library
+
+A, and two shapes of G, have a new open fingering each: A x02220 fingered 0 0 2 1 3 0, G 320003 fingered 3 2 0 0 0 4, and G 320033 fingered 2 1 0 0 3 4.
+
+C/G 332010 is now ranked as an open chord, so it's the first C/G rather than the third.
+
+### Lists in Safari
+
+Safari, and VoiceOver on an iPhone, didn't read lists shown without bullets as lists. Every such list in unstrung, the help documents included, now says it's a list, so the web version reads them as lists too.
+
 ## unstrung 0.12.1 - Tuner Fixes
 
 Published 2026-12-03.
