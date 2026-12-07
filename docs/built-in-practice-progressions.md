@@ -193,7 +193,7 @@ Built 2026-12-05.
   First, How Built-in Practice Progressions Work, a collapsed disclosure of four short paragraphs,
   written in `index.html`. Then each level, its summary "Level 1: Open major and minor chords, 9
   progressions", holding a list, `role="list"` and no bullets, of one button per BiPP, named by
-  `practiceProgressionLabel`: "Chords: G, C, D, Em and Am, 3 per section". Pressing it opens the
+  `practiceProgressionLabel`: "Chords: G, Am, C, D and Em, 3 per section". Pressing it opens the
   BiPP. Focus starts on How Built-in Practice Progressions Work, or on the button of the BiPP last
   opened, its level expanded. Close, or escape, goes back to where the dialog was opened from.
 - **Opening one** builds the progression as the editor would and opens it with no file, named
@@ -234,12 +234,19 @@ Asked for by Joel on 2026-12-06, after using the dialog with NVDA.
 - **A button for each BiPP, named by its chords.** Each BiPP was a disclosure, "Key of G, 3 chords,
   17 minutes", holding what it practised, a list of its sections and an Open button. First the
   paragraph and the list were cut to one line, then the disclosure went too: each BiPP is now its
-  Open button, "Chords: G, C, D, Em and Am, 3 per section", every chord its sections use, once
-  each, in the order they first come. The key and the length were dropped from it. The key is in
+  Open button, "Chords: G, Am, C, D and Em, 3 per section", every chord its sections use, once
+  each, and how many a section has. The key and the length were dropped from it. The key is in
   the progression once it is open, and does not matter when choosing which changes to practise.
   The Notes still give each section, and `practiceProgressionSummary` still starts them. No two
   BiPPs in a level share a label: where the chords are the same, as in Level 3's Key of D, the
   number per section differs. The tab and the Save dialog still use the level and key name.
+- **The chords in a label in alphabetical order, from the key's root.** They were first in the
+  order the sections come to them. Sorted, two labels with the same chords read alike, and labels
+  that differ show by which chords. Each starts from the key's root and goes round the letters, so
+  G major's is "G, Am, C, D and Em". Plain A to G would have made Level 1's Key of G and Key of E
+  minor read the same, for the same five chords in different sections; from the root, E minor's is
+  "Em, G, Am, C and D". Names on one letter sort as text: A, A7, Am, Am7. `chordsInKeyOrder` in
+  `src/shared/practiceProgressions.mjs`. Joel suggested starting from the root.
 - **How Built-in Practice Progressions Work,** a collapsed disclosure before the levels, says what
   a BiPP is made of, how long one lasts, that it opens as a generated progression would, and that
   it can be edited and saved. Joel described it as 16 to 17 minutes; it says 15 to 17, since the

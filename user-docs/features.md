@@ -538,7 +538,8 @@ Choose Built-in Practice Progressions… from the Chord Progressions submenu.
 The dialog starts with a collapsed group, How Built-in Practice Progressions Work, which explains them in a few lines.
 After it comes a collapsed group for each level, which says how many progressions it holds.
 Expand a level, and it has a list of buttons, one for each progression.
-Each button names every chord the progression uses and how many chords are in each section, such as "Chords: G, C, D, Em and Am, 3 per section".
+Each button names every chord the progression uses and how many chords are in each section, such as "Chords: G, Am, C, D and Em, 3 per section".
+The chords are in alphabetical order, starting from the key's root, so you can tell which progressions use the same chords.
 Press a button to open that progression.
 The next time the dialog opens, it's on the progression you opened last.
 

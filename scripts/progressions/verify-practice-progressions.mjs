@@ -116,7 +116,13 @@ try {
         labels.length === 26 && labels.every(label => /^Chords: [A-G][^,]*(, [A-G][^,]*)* and [A-G]\w*, [34] per section$/.test(label)),
         labels.find(label => !/^Chords: .+ and .+, [34] per section$/.test(label)) ?? `${labels.length} buttons`);
     check('no two in a level named alike', dialog.levels.every(l => new Set(l.bipps.map(b => b.label)).size === l.bipps.length));
-    check('the first is Chords: G, C, D, Em and Am, 3 per section', labels[0] === 'Chords: G, C, D, Em and Am, 3 per section', labels[0]);
+    check('the first is Chords: G, Am, C, D and Em, 3 per section', labels[0] === 'Chords: G, Am, C, D and Em, 3 per section', labels[0]);
+    // Alphabetical from the key's root, so E minor's chords, the same as G's, read differently.
+    const labelOf = id => dialog.levels.flatMap(l => l.bipps).find(b => b.id === id)?.label;
+    check('chords in alphabetical order from the key: E minor starts on Em',
+        labelOf('level-1-key-of-e-minor-3') === 'Chords: Em, G, Am, C and D, 3 per section', labelOf('level-1-key-of-e-minor-3'));
+    check('the Blues chords start on A7, the key they open in',
+        labelOf('level-2-blues-chords-3') === 'Chords: A7, B7, C7, D7, E7 and G7, 3 per section', labelOf('level-2-blues-chords-3'));
 
     console.log('\n=== The lists of progressions ===');
     const lists = await page.evaluate(() => [...document.querySelectorAll('#bipp-dialog ul.bipp-list')].map(list => ({
@@ -144,7 +150,7 @@ try {
         if (node.ignored) return kids.join(' ');
         return `${node.role?.value}${kids.length ? `[${kids.join(' ')}]` : ''}`;
     };
-    const firstButton = nodes.find(node => node.role?.value === 'button' && node.name?.value === 'Chords: G, C, D, Em and Am, 3 per section');
+    const firstButton = nodes.find(node => node.role?.value === 'button' && node.name?.value === 'Chords: G, Am, C, D and Em, 3 per section');
     const firstItem = firstButton && nodes.find(node => node.role?.value === 'listitem' && roleTree(node.nodeId).includes('button') &&
         (node.childIds ?? []).includes(firstButton.nodeId));
     const itemTree = firstItem ? roleTree(firstItem.nodeId) : null;

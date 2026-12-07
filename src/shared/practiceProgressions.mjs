@@ -227,16 +227,30 @@ export function allPracticeProgressions() {
     return builtInPracticeProgressions().flatMap(level => level.bipps);
 }
 
+const LETTERS = 'ABCDEFG';
+
 /**
- * A BiPP's button in the dialog: every chord its sections use, once each, in the order they first
- * come, and how many chords a section has. "Chords: G, C, D, Em and Am, 3 per section". The key is
- * left out: it is in the progression once open, and does not matter when choosing changes to
- * practise. Joel asked for this on 2026-12-06.
+ * Chord names in alphabetical order, starting from the key's root and going round: in G, "G, Am,
+ * C, D and Em". Names on one letter sort as text, so A, A7, Am, Am7. Two sets of the same chords
+ * then read alike, and sets that differ show where. Starting from the root keeps apart sets of the
+ * same chords in two keys, such as G major's and E minor's. Joel asked for this on 2026-12-06.
+ */
+export function chordsInKeyOrder(names, keyRoot) {
+    const start = LETTERS.indexOf(keyRoot.charAt(0));
+    const step = name => (LETTERS.indexOf(name.charAt(0)) - start + LETTERS.length) % LETTERS.length;
+    return [...names].sort((a, b) => step(a) - step(b) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/**
+ * A BiPP's button in the dialog: every chord its sections use, once each, in alphabetical order
+ * from the key's root, and how many chords a section has. "Chords: G, Am, C, D and Em, 3 per
+ * section". The key is left out: it is in the progression once open, and does not matter when
+ * choosing changes to practise. Joel asked for this on 2026-12-06.
  */
 export function practiceProgressionLabel(bipp) {
     const names = [...new Set(bipp.sections.flatMap(section => section.symbols))]
         .map(symbol => chordDisplayName(parseBippChord(symbol)));
-    return `Chords: ${chordListText(names)}, ${bipp.chordCount} per section`;
+    return `Chords: ${chordListText(chordsInKeyOrder(names, bipp.key))}, ${bipp.chordCount} per section`;
 }
 
 /**
