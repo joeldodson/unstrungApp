@@ -103,7 +103,7 @@ try {
         about.summary === 'How Built-in Practice Progressions Work' && about.before === 'bipp-levels', JSON.stringify(about));
     check('it says what they are, how long, where they open and that they can be saved', about.text.join(' | ') ===
         'Each progression works on a set of chords. It\'s made of sections, and each section is a short progression of 3 or 4 of those chords, played over and over. | ' +
-        'A progression lasts 15 to 17 minutes, in 4/4 time at 50 beats a minute. | ' +
+        'A progression lasts 21 to 22 minutes, in 4/4 time at 50 beats a minute. | ' +
         'It opens in a chord progression tab, as though unstrung had generated it for you. | ' +
         'You can edit and save any of them to make your own version.', about.text.join(' | '));
     check('focus starts on it', dialog.focusedTag === 'SUMMARY' && dialog.focusedText === 'How Built-in Practice Progressions Work', dialog.focusedText);
@@ -173,7 +173,7 @@ try {
     await page.waitForTimeout(300);
     const tab = await tabState();
     const status = await page.evaluate(() => document.getElementById('status').textContent);
-    check('the dialog closes and the status says what opened', status === 'Opened Level 1, Key of G, 3 chords, 16 minutes 48 seconds.', status);
+    check('the dialog closes and the status says what opened', status === 'Opened Level 1, Key of G, 3 chords, 21 minutes 36 seconds.', status);
     check('the tab is named by it, not marked unsaved',
         tab.heading === 'Chord Practice - Level 1, Key of G, 3 chords' &&
         tab.tabName === 'Practice - Level 1, Key of G, 3 chords', `${tab.heading} / ${tab.tabName}`);
@@ -185,10 +185,10 @@ try {
     check('its five sections in the Section dropdown', ['G, C and D', 'G, Em and C', 'G, Em and D', 'G, Am and D', 'G, Am and C']
         .every(name => tab.sections.some(option => option.startsWith(name))), tab.sections.join(' | '));
     check('its Notes name it and list the sections', tab.notes.includes('Level 1, Key of G, 3 chords, a built-in practice progression.') &&
-        tab.notes.includes('G, C and D: G C D C G D, 7 times.'), tab.notes.slice(0, 200));
+        tab.notes.includes('G, C and D: G C D C G D, 9 times.'), tab.notes.slice(0, 200));
     const playOrderLine = tab.meta.find(line => line.startsWith('Play order - '));
     check('Metadata gives the play order with times', playOrderLine ===
-        'Play order - G, C and D 7 times, G, Em and C 7 times, G, Em and D 7 times, G, Am and D 7 times, G, Am and C 7 times', playOrderLine);
+        'Play order - G, C and D 9 times, G, Em and C 9 times, G, Em and D 9 times, G, Am and D 9 times, G, Am and C 9 times', playOrderLine);
     check('nothing is outside the key of G', tab.outsideKey === 'none', tab.outsideKey);
 
     console.log('\n=== Reopening the dialog ===');
@@ -236,8 +236,8 @@ try {
     const sections = [...text.matchAll(/\\section \("([^"]+)"\)/g)].map(m => m[1]);
     check('the file has its four sections once each', sections.join(' | ') === 'A7, D7 and E7 | E7, A7 and B7 | G7, C7 and D7 | D7, G7 and A7',
         sections.join(' | '));
-    check('each inside repeat signs, 8 times', (text.match(/\\ro/g) ?? []).length === 4 && (text.match(/\\rc 8/g) ?? []).length === 4,
-        `${(text.match(/\\ro/g) ?? []).length} \\ro, ${(text.match(/\\rc 8/g) ?? []).length} \\rc 8`);
+    check('each inside repeat signs, 11 times', (text.match(/\\ro/g) ?? []).length === 4 && (text.match(/\\rc 11/g) ?? []).length === 4,
+        `${(text.match(/\\ro/g) ?? []).length} \\ro, ${(text.match(/\\rc 11/g) ?? []).length} \\rc 11`);
     check('at 50 beats a minute', /\\tempo 50\b/.test(text), text.match(/\\tempo \S+/)?.[0]);
 
     console.log('\n=== Closing one unchanged ===');

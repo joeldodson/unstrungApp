@@ -515,16 +515,17 @@ The progression opens as a new item in the list of open items.
 ### Built-in Practice Progressions
 
 Built-in practice progressions, BiPPs, come with unstrung.
-Each is about fifteen minutes of practice changing between chords, for a beginning or advanced beginning player.
+Each is about twenty minutes of practice changing between chords, for a beginning or advanced beginning player.
 
 A BiPP is made of sections, and each section uses three or four chords.
 The chord changes on every measure, and a section has every change between its chords, in both directions, once each.
 Three chords take six measures, as in G C D C G D, and four chords take twelve.
 When a section starts again, its last chord changes back to its first, and that's one of the changes.
 
-Each section is played over and over for three to four minutes, at 50 beats a minute, with a downstroke on each beat.
-A BiPP of three-chord sections has five of them, each played 7 times, and lasts 16 minutes 48 seconds.
-A BiPP of four-chord sections has four, each played 4 times, and lasts 15 minutes 22 seconds.
+Each section is played over and over for four to six minutes, at 50 beats a minute, with a downstroke on each beat.
+A BiPP of three-chord sections has five of them, each played 9 times, and lasts 21 minutes 36 seconds.
+The Blues chords BiPP has four three-chord sections, each played 11 times, and lasts 21 minutes 7 seconds.
+A BiPP of four-chord sections has four, the first and third played 5 times and the second and fourth 6 times, and lasts 21 minutes 7 seconds.
 
 The BiPPs are in three levels, and within a level they're grouped by key.
 

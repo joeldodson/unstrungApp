@@ -55,6 +55,9 @@ inside unstrung (see Opening a BiPP). It needs nothing new in the format:
 
 ## Timing
 
+Lengthened on 2026-12-08: see Lengthened to 20 to 22 minutes, after this section. What follows
+is the timing first built.
+
 Decided with Joel on 2026-12-05. Every section lasts between 3 and 4 minutes.
 
 At 50 beats a minute in 4/4, a measure lasts 4.8 seconds.
@@ -68,6 +71,29 @@ At 50 beats a minute in 4/4, a measure lasts 4.8 seconds.
 - Played 6 times, six measures last 2 minutes 53 seconds, and twelve played 3 times the same, so
   neither is used.
 - The count-in adds a few seconds at the start.
+
+### Lengthened to 20 to 22 minutes
+
+On 2026-12-08, before the release after 0.12.2, Joel asked for every BiPP to last closer to 20 minutes, 20
+to 22, by more repeats or another section, whichever suited each. Every one got more repeats:
+
+- **Three chords, five sections:** 9 times, 4 minutes 19 seconds a section, 21 minutes 36 seconds.
+- **The Blues chords, three chords, four sections:** 11 times, 5 minutes 17 seconds a section, 21
+  minutes 7 seconds. There is no other trio of dominant sevenths on the chord list to make a fifth
+  section.
+- **Four chords, four sections:** the first and third 5 times, 4 minutes 48 seconds, and the second
+  and fourth 6 times, 5 minutes 46 seconds, 21 minutes 7 seconds. A time through is 57.6 seconds, and
+  no equal number of times lands in the range: 5 each is 19 minutes 12 seconds, 6 each 23 minutes 2
+  seconds. A fifth section at 4 times would also be 19:12, and few keys have a good fifth set of four
+  chords. Joel chose the mix.
+
+Another section was not used for the three-chord BiPPs either. Six sections at 7 times would have
+been 20 minutes 10 seconds, but several keys have no good sixth set, Level 1's D among them, and
+the Blues chords have none, so repeats kept every BiPP alike. A section now lasts 4 to 6 minutes, not
+3 to 4.
+
+`timesFor` in `src/shared/practiceProgressions.mjs` gives the times, by section. The summary in a
+BiPP's Notes says which sections are played how many times where they differ.
 
 ## The shape of a section
 

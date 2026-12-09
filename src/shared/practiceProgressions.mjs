@@ -17,13 +17,19 @@ export const BIPP_BEAT_UNIT = 4;
 export const BIPP_CHORDS = Object.freeze('G C D A E F Dm Am Em Bm B7 D7 C7 E7 G7 Em7 A7 Am7'.split(' '));
 
 /**
- * How many times a section is played, by its chords and how many sections its BiPP has, so every
- * section lasts 3 to 4 minutes at 50 beats a minute: six measures 7 times is 3:22, five to a BiPP;
- * six measures 8 times and twelve 4 times are both 3:50, four to a BiPP.
+ * How many times a section is played, by its chords, how many sections its BiPP has and which
+ * section it is (from 0), so a BiPP lasts 20 to 22 minutes at 50 beats a minute (Joel, 2026-12-08):
+ *
+ * - Three chords, five sections: six measures 9 times, 4:19 each, 21:36 in all.
+ * - Three chords, four sections, the Blues chords: 11 times, 5:17 each, 21:07. There is no other
+ *   trio of dominant sevenths on the list to add as a fifth.
+ * - Four chords, four sections: twelve measures, 5 times for the first and third and 6 for the
+ *   second and fourth, 4:48 and 5:46, 21:07. No equal number lands in the range, 5 being 19:12 and 6
+ *   23:02, and Joel chose the mix.
  */
-function timesFor(chordCount, sectionCount) {
-    if (chordCount === 4) return 4;
-    return sectionCount === 5 ? 7 : 8;
+function timesFor(chordCount, sectionCount, index) {
+    if (chordCount === 4) return index % 2 === 0 ? 5 : 6;
+    return sectionCount === 5 ? 9 : 11;
 }
 
 // The catalog. Each set of chords is written in its usual order, home chord first where it has
@@ -187,8 +193,8 @@ export function builtInPracticeProgressions() {
         const name = `Level ${level.number}: ${level.title}`;
         const bipps = level.groups.flatMap(group => group.bipps.map(sets => {
             const chordCount = sets[0].split(' ').length;
-            const times = timesFor(chordCount, sets.length);
-            const sections = sets.map(text => {
+            const sections = sets.map((text, index) => {
+                const times = timesFor(chordCount, sets.length, index);
                 const symbols = text.split(' ');
                 const sequence = sectionSequence(symbols);
                 return {
@@ -253,18 +259,35 @@ export function practiceProgressionLabel(bipp) {
     return `Chords: ${chordListText(chordsInKeyOrder(names, bipp.key))}, ${bipp.chordCount} per section`;
 }
 
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+
 /**
  * What a BiPP practises, in a sentence or two: what its Notes say once
  * it is open. "Five sections of three chords in the key of G. Each changes chord on every measure,
- * with every change between its chords both ways, and is played 7 times, 3 minutes 22 seconds."
+ * with every change between its chords both ways, and is played 9 times, 4 minutes 19 seconds."
+ * Where sections are played different numbers of times, which ones: "The first and third are
+ * played 5 times, 4 minutes 48 seconds, and the second and fourth 6 times, 5 minutes 46 seconds."
  */
 export function practiceProgressionSummary(bipp) {
     const count = NUMBER_WORDS[bipp.sections.length] ?? String(bipp.sections.length);
-    const first = bipp.sections[0];
-    return `${count.charAt(0).toUpperCase()}${count.slice(1)} sections of ${NUMBER_WORDS[bipp.chordCount]} chords${bipp.keyWords}. ` +
-        'Each changes chord on every measure, with every change between its chords both ways, ' +
-        `and is played ${first.times} times, ${durationText(first.seconds)}. ` +
-        `${durationText(bipp.seconds)} in all at ${BIPP_TEMPO} beats a minute.`;
+    const opening = `${count.charAt(0).toUpperCase()}${count.slice(1)} sections of ${NUMBER_WORDS[bipp.chordCount]} chords${bipp.keyWords}. ` +
+        'Each changes chord on every measure, with every change between its chords both ways';
+    const total = `${durationText(bipp.seconds)} in all at ${BIPP_TEMPO} beats a minute.`;
+    // The sections by how many times they are played, in the order those first come.
+    const byTimes = new Map();
+    bipp.sections.forEach((section, index) => {
+        if (!byTimes.has(section.times)) byTimes.set(section.times, { section, indexes: [] });
+        byTimes.get(section.times).indexes.push(index);
+    });
+    const played = ({ section }) => `${section.times} times, ${durationText(section.seconds)}`;
+    const groups = [...byTimes.values()];
+    if (groups.length === 1) return `${opening}, and is played ${played(groups[0])}. ${total}`;
+    const which = ({ indexes }) => chordListText(indexes.map(index => ORDINALS[index] ?? `number ${index + 1}`));
+    const [first, ...rest] = groups;
+    const others = rest.map(group => `${which(group)} ${played(group)}`);
+    const firstWhich = which(first);
+    return `${opening}. The ${firstWhich} ${first.indexes.length === 1 ? 'is' : 'are'} played ${played(first)}, ` +
+        `and the ${chordListText(others)}. ${total}`;
 }
 
 /**

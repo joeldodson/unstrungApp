@@ -1,6 +1,6 @@
 // Checks the Built-in Practice Progressions, BiPPs, in src/shared/practiceProgressions.mjs: every
 // chord on the list and in the chord library, every section with every change both ways once and
-// no chord held, every section 3 to 4 minutes, and every BiPP saved as alphaTex and opened again
+// no chord held, every BiPP 20 to 22 minutes, and every BiPP saved as alphaTex and opened again
 // with its sections, play order, times and tempo. See docs/built-in-practice-progressions.md.
 //
 //   node scripts/progressions/check-practice-progressions.mjs
@@ -101,18 +101,21 @@ console.log('\n=== Every section ===');
             for (const a of symbols) for (const b of symbols) {
                 if (a !== b && !changes.includes(`${a}>${b}`)) problems.push(`${where}: no change from ${a} to ${b}`);
             }
-            if (section.seconds < 180 || section.seconds > 240) problems.push(`${where}: ${durationText(section.seconds)}`);
+            if (section.seconds < 240 || section.seconds > 360) problems.push(`${where}: ${durationText(section.seconds)}`);
         }
-        const perSection = bipp.sections[0].seconds;
-        const wanted = perSection < 210 ? 5 : 4;
-        if (bipp.sections.length !== wanted) problems.push(`${bipp.id}: ${bipp.sections.length} sections of ${durationText(perSection)}`);
+        if (bipp.sections.length < 4 || bipp.sections.length > 5) problems.push(`${bipp.id}: ${bipp.sections.length} sections`);
     }
-    check('every change both ways, each once, no chord held, 3 to 4 minutes, 5 sections nearer 3 and 4 nearer 4',
+    check('every change both ways, each once, no chord held, 4 to 6 minutes, 4 or 5 sections',
         problems.length === 0, problems.slice(0, 10).join('; '));
-    check('three chords play 7 or 8 times, four chords 4 times', all.every(b => b.sections.every(s =>
-        (s.symbols.length === 3 && (s.times === 7 || s.times === 8)) || (s.symbols.length === 4 && s.times === 4))));
-    check('every BiPP lasts 15 to 17 minutes', all.every(b => b.seconds >= 900 && b.seconds <= 1020),
-        all.filter(b => b.seconds < 900 || b.seconds > 1020).map(b => b.id).join(', '));
+    // Decided with Joel on 2026-12-08 (timesFor in src/shared/practiceProgressions.mjs).
+    check('three chords play 9 times in five sections and 11 in four; four chords 5 and 6 in turn',
+        all.every(b => b.sections.every((s, i) => s.symbols.length === 3
+            ? s.times === (b.sections.length === 5 ? 9 : 11)
+            : s.times === (i % 2 === 0 ? 5 : 6))));
+    check('every BiPP lasts 20 to 22 minutes', all.every(b => b.seconds >= 1200 && b.seconds <= 1320),
+        all.filter(b => b.seconds < 1200 || b.seconds > 1320).map(b => `${b.id} ${durationText(b.seconds)}`).join(', '));
+    const lengths = [...new Set(all.map(b => durationText(b.seconds)))];
+    console.log(`  lengths: ${lengths.join('; ')}`);
 }
 
 console.log('\n=== Saved and opened again ===');
