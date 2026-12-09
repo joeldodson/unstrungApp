@@ -184,11 +184,16 @@ try {
     await setFeel('');
     await clickInPanel('Save Progression');
     await page.waitForTimeout(800);
-    check('saved straight, the file states no feel', !(await readFile(swungPath, 'utf8')).includes('\\tf'));
+    // A feel chosen in Playback Settings is not saved; the editor's is (Joel, 2026-12-08,
+    // docs/playback-time-signature.md).
+    check('played straight and saved, the file keeps its own triplet eighths',
+        (await readFile(swungPath, 'utf8')).includes('\\tf triplet8th'));
     await setFeel('scottish8th');
     await clickInPanel('Save Progression');
     await page.waitForTimeout(800);
-    check('saved with Scottish eighths, the file states them', (await readFile(swungPath, 'utf8')).includes('\\tf scottish8th'));
+    const scottish = await readFile(swungPath, 'utf8');
+    check('played in Scottish eighths and saved, the file still states triplet eighths',
+        scottish.includes('\\tf triplet8th') && !scottish.includes('scottish8th'));
 
     console.log('\n=== Opening a file in dotted eighths ===');
     await openSaved('Dotted');

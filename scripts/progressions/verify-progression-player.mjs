@@ -114,7 +114,7 @@ try {
     await generate();
     let r = await read();
     check('Playback Settings are a track\'s, with the pattern and Feel after the tempo', r.labels.join(' | ') ===
-        'Tempo in beats per minute, 15 to 300 | Strumming pattern | Feel | Speak the next measure | ' +
+        'Tempo in beats per minute, 15 to 300 | Time signature | Strumming pattern | Feel | Speak the next measure | ' +
         'Metronome | Count in, one measure of clicks before playing starts | Times to play, 1 to 50 | Loop | ' +
         'Count in before every repeat | Number of beats to count in', r.labels.join(' | '));
     check('tempo runs 15 to 300', r.tempoMin === '15' && r.tempoMax === '300', `${r.tempoMin}-${r.tempoMax}`);

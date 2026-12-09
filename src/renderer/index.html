@@ -381,7 +381,7 @@
     <dialog id="progression-editor-dialog" aria-labelledby="progression-editor-heading-name"
         aria-describedby="progression-editor-description" tabindex="-1">
         <h1 id="progression-editor-heading"><span id="progression-editor-heading-name">Editing Chord Progression</span> Dialog Box</h1>
-        <p id="progression-editor-description" hidden>Key, time signature, strumming pattern, then the measures.</p>
+        <p id="progression-editor-description" hidden>Key, time signature, tempo, strumming pattern, then the measures.</p>
 
         <p>
             <label for="progression-editor-key-select">Key</label>
@@ -396,6 +396,14 @@
         <p>
             <label for="progression-editor-beat-unit-input">Note value that gets one beat</label>
             <input type="number" inputmode="numeric" id="progression-editor-beat-unit-input" min="1" max="16" step="1" value="4" />
+        </p>
+
+        <!-- The tempo the progression is saved with; Playback Settings' Tempo field only plays at
+             another (docs/playback-time-signature.md). Its label and range are filled in by
+             renderer.js from PLAYBACK_SETTING_LABELS, as the Chord Practice dialog's are. -->
+        <p>
+            <label for="progression-editor-tempo-input"></label>
+            <input type="number" inputmode="numeric" id="progression-editor-tempo-input" step="1" value="60" />
         </p>
 
         <p>

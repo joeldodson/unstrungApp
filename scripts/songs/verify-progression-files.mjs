@@ -203,7 +203,9 @@ try {
     await clickInPanel('Save Progression');
     await page.waitForTimeout(800);
     const triedPattern = readAlphaTex(await readFile(strumPath, 'utf8'));
-    check('saving writes the pattern being played, without asking where', triedPattern.pattern?.text === 'D U D U D U D U' &&
+    // A pattern chosen in Playback Settings is not saved; the editor's is (Joel, 2026-12-08,
+    // docs/playback-time-signature.md).
+    check('saving keeps the progression\'s own pattern, without asking where', triedPattern.pattern?.text === 'D - D U - U D U' &&
         (await saveDialogCalls()) === savesBefore, triedPattern.pattern?.text);
     // Back to Old Faithful for the checks that follow.
     await page.selectOption(`#${playback.id}`, { label: 'Old Faithful: D - D U - U D U' });
@@ -211,8 +213,10 @@ try {
     console.log('\n=== Editing keeps the pattern ===');
     await clickInPanel('Edit Progression');
     await page.waitForTimeout(800);
+    // The Notes and Instructions fields are the only text areas it should have.
     const hasTextSection = await page.evaluate(() =>
-        document.querySelectorAll('#progression-editor-dialog textarea').length);
+        [...document.querySelectorAll('#progression-editor-dialog textarea')]
+            .filter(t => !['progression-editor-notes-input', 'progression-editor-instructions-input'].includes(t.id)).length);
     check('the editor has no progression text section', hasTextSection === 0, String(hasTextSection));
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');

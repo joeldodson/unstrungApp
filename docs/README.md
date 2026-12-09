@@ -92,6 +92,9 @@ eyesunstrung.vip.
 - `one-player.md` -- moving chord practice onto the audio track player, decided 2026-10-14 and
   never done; why there are two players, the twenty differences between them, and how each was
   decided on 2026-11-12. Nothing built yet.
+- `playback-time-signature.md` -- playing a progression of one chord per measure in another time
+  signature from Playback Settings, without editing or saving it; how a progression's measures
+  differ from a song's bar lines. Decided and built 2026-12-08.
 
 Older findings live next to the scripts they came from: `scripts/sampleNotes.md`,
 `scripts/gp-experiment/gpParsingFindings.md` and `scripts/gp-experiment/songsterrCorpusReview.md`.

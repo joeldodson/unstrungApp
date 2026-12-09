@@ -3514,7 +3514,7 @@ function announceCurrentMeasure(state) {
     const harmony = state.harmonies[index] ?? [];
     if (harmony.length > 0) text += `, ${formatHarmony(harmony)}`;
     // A progression's measure with a strumming pattern of its own says it, as its list item does.
-    const { progression } = state;
+    const progression = playedProgression(state);
     const own = placed ? placed.index : index;
     if (progression?.chords?.[own]) {
         text += measureStrummingWords(progression.chords, own, progressionPattern(progression),
@@ -3675,7 +3675,7 @@ function audioTrackSpokenChords(state) {
 function audioTrackNamedMeasures(state) {
     if (state.namedMeasures) return state.namedMeasures;
     const masterBars = state.score?.masterBars ?? [];
-    const { progression } = state;
+    const progression = playedProgression(state);
     const changes = progression
         ? patternChanges(progression.chords, progressionPattern(progression), progression.beatsPerBar,
             state.playOrderBars?.map(bar => bar.index))
@@ -5199,12 +5199,13 @@ let chordPracticeStates = [];
 /**
  * Strums the progression with another pattern, in place.
  *
- * Like the tempo, how it is strummed is something a player tries out, so it is not an unsaved
- * change and closing does not ask about it; saving does write it, as it writes the tempo. The
- * chords and the samples stay; only the strums are laid out again, from where playback is.
+ * Like everything in Playback Settings, it is something a player tries out: it is not an unsaved
+ * change, closing does not ask about it, and saving writes the progression's own pattern, not this
+ * one (state.playback). The chords and the samples stay; only the strums are laid out again, from
+ * where playback is.
  */
 function setChordPracticePattern(state, pattern) {
-    state.progression.pattern = pattern;
+    state.playback.pattern = pattern;
     refreshChordPracticeStrumming(state);
     rebuildProgressionScore(state);
 }
@@ -5212,12 +5213,12 @@ function setChordPracticePattern(state, pattern) {
 /**
  * Plays the progression with another feel, or straight, in place: one of FEELS' ids, or null.
  *
- * Like the pattern, it is something a player tries out: not an unsaved change, and saving writes
- * it. The note under the list says when the pattern or time signature leaves it nothing to do.
+ * Like the pattern, it is something a player tries out: not an unsaved change, and not saved. The
+ * note under the list says when the pattern or time signature leaves it nothing to do.
  */
 function setChordPracticeFeel(state, feel) {
-    state.progression.feel = feel || null;
-    state.ui.feelSelect.value = state.progression.feel ?? '';
+    state.playback.feel = feel || null;
+    state.ui.feelSelect.value = state.playback.feel ?? '';
     refreshChordPracticeStrumming(state);
     rebuildProgressionScore(state);
 }
@@ -5272,12 +5273,20 @@ function refreshProgressionLength(state) {
     state.ui.lengthItem.textContent = text;
 }
 
-/** The Strumming line of the Metadata list, and the note saying whether the feel has any effect. */
+/**
+ * The Time signature and Strumming lines of the Metadata list, and the note saying whether the feel
+ * has any effect, all as the progression plays: "Time signature - 4/4, playing in 3/4".
+ */
 function refreshChordPracticeStrumming(state) {
     const { progression } = state;
-    state.ui.strummingItem.textContent = `Strumming - ${progressionStrummingText(progression)}`;
-    showFeelNote(state.ui.feelNote, progression.feel, progression.beatsPerBar, progression.beatUnit,
-        progressionPattern(progression).slotsPerBeat);
+    const played = playedProgression(state);
+    if (state.ui.timeSignatureItem) {
+        state.ui.timeSignatureItem.textContent = `Time signature - ${progression.beatsPerBar}/${progression.beatUnit}` +
+            (state.playback.beatsPerBar ? `, playing in ${played.beatsPerBar}/${played.beatUnit}` : '');
+    }
+    state.ui.strummingItem.textContent = `Strumming - ${progressionStrummingText(played)}`;
+    showFeelNote(state.ui.feelNote, played.feel, played.beatsPerBar, played.beatUnit,
+        progressionPattern(played).slotsPerBeat);
 }
 
 // The Feel list, in place of the Swing checkbox since 2026-11-12 (docs/one-player.md, decision 18):
@@ -5362,9 +5371,101 @@ function activeChordPracticeState() {
     return entry ? entry.state : null;
 }
 
+// --- Time signature for playback ---------------------------------------------------------------
+//
+// A progression of one chord per measure can be played in another time signature from Playback
+// Settings, without editing it: each measure keeps its chord and takes the new number of beats, so
+// 3/4 means more chord changes in less time. Nothing is rewritten, the tab has no unsaved changes,
+// and saving writes the time signature the progression is written in (Joel, 2026-12-08;
+// docs/playback-time-signature.md). Nothing else in Playback Settings is saved either: see
+// playedProgression.
+
+/** The time signatures a progression can be played in, the same list whatever it is written in. */
+const PLAYBACK_TIME_SIGNATURES = [[2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [3, 8], [6, 8], [9, 8], [12, 8]];
+
+/**
+ * Whether a progression can be played in another time signature: only where every measure has one
+ * chord, so no chord can fall past the end of a shorter measure or need moving.
+ */
+function playbackSignatureAllowed(progression) {
+    return progression.chords.every(chord => !chord.laterChords?.length);
+}
+
+/**
+ * The progression as it plays: as written, with whatever Playback Settings chose in its place, the
+ * time signature, pattern and feel kept in `state.playback`. `state.progression` itself is changed
+ * only by the editor, so saving writes the progression as written and the editor opens on it; the
+ * tempo saved is `state.writtenTempo`, not the one playing (Joel, 2026-12-08: only saving an
+ * edited progression changes the file). Undefined for a song's track.
+ */
+function playedProgression(state) {
+    const { progression, playback } = state;
+    if (!progression || !playback) return progression;
+    return { ...progression, ...playback };
+}
+
+/**
+ * The Time signature list for Playback Settings, the written one first, or a sentence in its place
+ * for a progression with a measure of more than one chord. `select` is null with the sentence.
+ */
+function buildPlaybackSignatureParagraph(progression) {
+    const written = `${progression.beatsPerBar}/${progression.beatUnit}`;
+    const paragraph = document.createElement('p');
+    if (!playbackSignatureAllowed(progression)) {
+        paragraph.textContent = `Time signature - ${written}. ` +
+            'It can be changed for playback only when every measure has one chord.';
+        return { paragraph, select: null };
+    }
+    const select = document.createElement('select');
+    select.id = uniqueControlId('chord-practice-tab-time-signature');
+    const option = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
+    select.append(option('', `${written}, as written`), ...PLAYBACK_TIME_SIGNATURES
+        .map(([beats, unit]) => `${beats}/${unit}`)
+        .filter(signature => signature !== written)
+        .map(signature => option(signature, signature)));
+    const label = document.createElement('label');
+    label.htmlFor = select.id;
+    label.textContent = 'Time signature';
+    paragraph.append(label, select);
+    return { paragraph, select };
+}
+
+/**
+ * Plays the progression in the time signature chosen, '' for as written, carrying on from the same
+ * measure as a pattern change does (rebuildProgressionScore).
+ *
+ * The strumming pattern playing is kept where it fits the new measure, one of the same name for
+ * the new time signature next, as All Down-Up in 4/4 becomes All Down-Up in 3/4, and Down Only
+ * otherwise. Back to as written, the progression's own pattern plays again.
+ */
+function setProgressionPlaybackSignature(state, value) {
+    const { progression } = state;
+    const [beatsPerBar, beatUnit] = value
+        ? value.split('/').map(Number)
+        : [progression.beatsPerBar, progression.beatUnit];
+    const asWritten = beatsPerBar === progression.beatsPerBar && beatUnit === progression.beatUnit;
+    const playing = progressionPattern(playedProgression(state));
+    fillPatternSelect(state.ui.patternSelect, beatsPerBar, beatUnit,
+        asWritten ? progressionPattern(progression) : (patternFits(playing, beatsPerBar) ? playing : null));
+    // The feel chosen stays; the time signature and the pattern for it are replaced, or dropped
+    // back to the progression's own.
+    const feel = 'feel' in state.playback ? { feel: state.playback.feel } : {};
+    state.playback = asWritten
+        ? feel
+        : { ...feel, beatsPerBar, beatUnit, pattern: selectedPattern(state.ui.patternSelect) };
+    // The tempo counts the lower number, as it does for the progression as written.
+    state.quarterScale = progressionQuarterTempo(1, beatUnit);
+    // A count-in of more beats than the new measure has counts it in whole.
+    if (state.countInBeats !== null && state.countInBeats >= beatsPerBar) state.countInBeats = null;
+    rebuildProgressionScore(state);
+    showAudioTrackCountInBeats(state);
+    refreshChordPracticeStrumming(state);
+    refreshProgressionLength(state);
+}
+
 /** How the progression's Score is written: its pattern and feel as Playback Settings has them. */
 function progressionScoreOptions(state) {
-    const { progression } = state;
+    const progression = playedProgression(state);
     return {
         tempo: state.targetTempo, pattern: progressionPattern(progression), feel: progression.feel ?? null,
         inPlayOrder: !!state.playInOrder
@@ -5374,10 +5475,10 @@ function progressionScoreOptions(state) {
 /**
  * The Score the player plays, the progression as made or, while Play using play order is checked, in
  * its play order, and what is read from it: the timeline, the chords spoken, and which measure and
- * entry of the play order each bar is.
+ * entry of the play order each bar is. In the time signature Playback Settings chose, where it chose one.
  */
 function buildProgressionPlayed(state) {
-    state.score = progressionScore(state.progression, progressionScoreOptions(state));
+    state.score = progressionScore(playedProgression(state), progressionScoreOptions(state));
     state.trackCache.clear();
     state.audioTrack = deriveAudioTrack(state);
     state.harmonies = progressionHarmonies(state.score);
@@ -5636,6 +5737,13 @@ function buildChordPracticeTab(progression, options, file = {}) {
         playInOrder: options.playInOrder === true && sectionSpans(progression.chords).length > 0,
         selectionAsMade: null,
         playOrderBars: null,
+        // What Playback Settings plays in place of the progression's own: any of beatsPerBar and
+        // beatUnit, pattern, and feel. None of it is saved, and an edit opens the tab again as
+        // written (playedProgression).
+        playback: {},
+        // The tempo saving writes: the one the progression opened or was made with. The Tempo field
+        // changes only targetTempo.
+        writtenTempo: options.writtenTempo ?? options.tempo,
         media: true
     // One group with a song's tracks: starting a progression pauses a song, and the other way.
     }, 'music');
@@ -5643,6 +5751,9 @@ function buildChordPracticeTab(progression, options, file = {}) {
     buildProgressionPlayed(state);
     state.lastMeasure = state.audioTrack.barCount;
     state.announce = text => announceAudioTrack(state, text);
+
+    // Before the pattern, whose list follows it. Not an edit either: see setProgressionPlaybackSignature.
+    const signature = buildPlaybackSignatureParagraph(progression);
 
     // The same list as the Chord Practice dialog's, to try patterns on the progression as it
     // plays. Not an edit: see setChordPracticePattern.
@@ -5661,13 +5772,14 @@ function buildChordPracticeTab(progression, options, file = {}) {
 
     state.ui = {
         heading, savedAsItem, strummingItem, editButton, saveButton, progressionHeading,
-        patternSelect, feelSelect: feel.select, feelNote: feel.note,
+        patternSelect, feelSelect: feel.select, feelNote: feel.note, timeSignatureSelect: signature.select,
+        timeSignatureItem: [...summaryList.children].find(item => item.textContent.startsWith('Time signature - ')),
         lengthItem: [...summaryList.children].find(item => item.textContent.startsWith('Length - '))
     };
     // Measures to Play with First and Last measure, and the Section dropdown where the progression
     // has sections (docs/one-player.md, decision 3; docs/progression-sections.md).
     const panel = buildAudioTrackPanel(state, {
-        afterTempo: [patternParagraph, feel.paragraph], about: false
+        afterTempo: [signature.paragraph, patternParagraph, feel.paragraph], about: false
     });
     container.append(panel.container);
     for (const list of lists) {
@@ -5691,6 +5803,8 @@ function buildChordPracticeTab(progression, options, file = {}) {
     saveAsButton.addEventListener('click', () => saveChordPractice(state, { saveAs: true }));
     patternSelect.addEventListener('change',
         () => setChordPracticePattern(state, selectedPattern(patternSelect)));
+    signature.select?.addEventListener('change',
+        () => setProgressionPlaybackSignature(state, signature.select.value));
 
     return { container, state };
 }
@@ -5905,13 +6019,18 @@ function openChordPracticeTab(progression, options, file = {}) {
  * derive from the chords, and building them again is the only way to be sure none is left over.
  * How it was being played carries across -- tempo, repeats, metronome, speech -- and so does the
  * file it belongs to. Playback stops, since the audio it was playing no longer exists.
+ *
+ * `writtenTempo`, from the editor, is the tempo saved with it. Where it differs from the tempo
+ * saved before, the tab plays at it and D goes back to it; otherwise the tempo playing is kept.
  */
-function replaceChordPracticeProgression(entry, progression, { dirty }) {
+function replaceChordPracticeProgression(entry, progression, { dirty, writtenTempo = entry.state.writtenTempo }) {
     const old = entry.state;
     dropAudioTransport(old.transport);
     clearMediaSession(old);
+    const changed = writtenTempo !== old.writtenTempo;
     const options = {
-        tempo: old.targetTempo, defaultTempo: old.defaultTempo, speak: old.speak,
+        tempo: changed ? writtenTempo : old.targetTempo, defaultTempo: changed ? writtenTempo : old.defaultTempo,
+        writtenTempo, speak: old.speak,
         metronome: old.metronome, countIn: old.countIn, countInEachPass: old.countInEachPass,
         countInBeats: old.countInBeats, timesToPlay: old.timesToPlay, loop: old.loop,
         playInOrder: old.playInOrder
@@ -6124,7 +6243,8 @@ function suggestedProgressionName(progression) {
  * System Access API both download a copy instead.
  */
 async function saveChordPractice(state, { saveAs = false } = {}) {
-    const text = progressionFileText(state.progression, state.targetTempo);
+    // As written: nothing chosen in Playback Settings is saved (playedProgression).
+    const text = progressionFileText(state.progression, state.writtenTempo);
     let result;
     try {
         result = await window.unstrung.saveProgression({
@@ -6493,8 +6613,8 @@ function togglePatternPreview(button, pattern, beatsPerBar, options = {}) {
 async function saveOwnStrummingPatterns(patterns) {
     ownStrummingPatterns = await window.unstrung.saveStrummingPatterns(patterns);
     for (const { state } of chordPracticeStates) {
-        fillPatternSelect(state.ui.patternSelect, state.progression.beatsPerBar, state.progression.beatUnit,
-            progressionPattern(state.progression));
+        const played = playedProgression(state);
+        fillPatternSelect(state.ui.patternSelect, played.beatsPerBar, played.beatUnit, progressionPattern(played));
         refreshChordPracticeStrumming(state);
     }
     refreshMetronomePatterns();
@@ -8634,6 +8754,11 @@ const editorKeySelect = document.getElementById('progression-editor-key-select')
 const editorBeatsInput = document.getElementById('progression-editor-beats-input');
 const editorBeatUnitInput = document.getElementById('progression-editor-beat-unit-input');
 const editorPatternSelect = document.getElementById('progression-editor-pattern-select');
+// The tempo saved with the progression, labelled and ranged as Playback Settings' Tempo is.
+const editorTempoInput = document.getElementById('progression-editor-tempo-input');
+editorDialog.querySelector(`label[for="${editorTempoInput.id}"]`).textContent = PLAYBACK_SETTING_LABELS.tempo;
+editorTempoInput.min = String(AUDIO_TRACK_MIN_BPM);
+editorTempoInput.max = String(AUDIO_TRACK_MAX_BPM);
 
 // The editor's Strumming pattern and Feel lists, kept in step with its time signature.
 const editorFeelSelect = document.getElementById('progression-editor-feel-select');
@@ -8700,7 +8825,7 @@ function editorKey() {
 function editorSnapshot() {
     const keys = list => list.map(pattern => (pattern ? patternKey(pattern) : null));
     return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
-        editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
+        editorTempoInput.value, editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
         editorPatternSelect.value, editorFeelSelect.value, editor.sections,
         keys(editor.measurePatterns), keys(editor.sectionPatterns), editorNotes(), editorInstructions(),
         keptPlayOrder(editorSectionMeasures(), editor.playOrder)]);
@@ -9939,6 +10064,9 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
 
     editorFeelSelect.value = editor.entry?.state.progression.feel ?? '';
     editorStrumming.showFeel();
+    // The tempo it is saved with, not the one Playback Settings plays at; a new progression's is the
+    // Chord Practice dialog's.
+    editorTempoInput.value = String(editor.entry?.state.writtenTempo ?? editor.options.tempo);
     editorMeasureStrumming.open = false;
     editorPlayOrderDetails.open = false;
     editor.playOrderCurrent = 0;
@@ -9991,6 +10119,12 @@ function applyProgressionEditor({ leftOutConfirmed = false } = {}) {
             editorAnnounce(`The time signature needs whole numbers from 1 to ${MAX_BEATS}.`);
             return null;
         }
+    }
+    const tempo = Number(editorTempoInput.value);
+    if (!Number.isInteger(tempo) || tempo < AUDIO_TRACK_MIN_BPM || tempo > AUDIO_TRACK_MAX_BPM) {
+        editorTempoInput.focus();
+        editorAnnounce(`The tempo needs a whole number from ${AUDIO_TRACK_MIN_BPM} to ${AUDIO_TRACK_MAX_BPM}.`);
+        return null;
     }
     // A shorter measure can leave a chord past its end.
     const overlong = editor.measures.findIndex(measure => measure.some(chord => chord.beat >= beatsPerBar + 1));
@@ -10057,12 +10191,12 @@ function applyProgressionEditor({ leftOutConfirmed = false } = {}) {
     editorDialog.close();
 
     if (editor.entry) {
-        const state = replaceChordPracticeProgression(editor.entry, progression, { dirty: true });
+        const state = replaceChordPracticeProgression(editor.entry, progression, { dirty: true, writtenTempo: tempo });
         state.ui.editButton.focus();
         state.announce(`Changes applied. ${progression.chords.length} measures, not saved yet.${droppedNote}`);
         return state;
     }
-    const { state } = openChordPracticeTab(progression, editor.options, { dirty: true });
+    const { state } = openChordPracticeTab(progression, { ...editor.options, tempo, defaultTempo: tempo }, { dirty: true });
     setStatus(`Created a progression of ${progression.chords.length} measures in ${key} ${mode}. ` +
         `It is not saved yet.${droppedNote}`);
     return state;

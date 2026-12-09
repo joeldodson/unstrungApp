@@ -43,6 +43,8 @@ const AUDIT = `(() => {
             type: el.type ?? '',
             duplicateId: el.id ? (idCounts.get(el.id) ?? 0) : 1,
             labelCount: (el.labels ?? []).length,
+            // In a dialog that is not open, which nothing can reach until it opens.
+            inClosedDialog: !!el.closest('dialog:not([open])'),
             name,
             source
         };
@@ -84,7 +86,11 @@ const AUDIT = `(() => {
 
 const report = async where => {
     const { rows, duplicates } = await page.evaluate(AUDIT);
-    const bad = rows.filter(row => row.name === '' || row.duplicateId > 1);
+    // A label left empty in a closed dialog is filled as the dialog opens, from what it is asked
+    // about: the Sections Left Out of the Play Order checkbox names the sections. It is not a
+    // problem until then, and verify-play-order.mjs reads that label with the dialog open.
+    const namedOnOpen = row => row.kind === 'control' && row.inClosedDialog && row.labelCount > 0;
+    const bad = rows.filter(row => (row.name === '' && !namedOnOpen(row)) || row.duplicateId > 1);
     const counts = ['control', 'button', 'dialog']
         .map(kind => `${rows.filter(r => r.kind === kind).length} ${kind}s`).join(', ');
     console.log(`\n=== ${where}: ${counts}, ${bad.length} with a problem`);

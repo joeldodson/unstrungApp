@@ -605,16 +605,32 @@ While there are unsaved changes, the Progression heading, the item's name and th
 A progression is played by the same player as a song's tracks.
 It sounds exactly as its saved file does when opened as a song with Open File.
 
-Playback Settings has a track's settings, described under Playback Settings for a track, with two more after the tempo.
+Playback Settings has a track's settings, described under Playback Settings for a track, with three more after the tempo.
+Nothing changed in Playback Settings is counted as an unsaved change, and none of it is saved.
+Saving writes the progression as it was opened or last edited, with the tempo in Edit Progression.
 
 - **Tempo in beats per minute,** from 15 to 300.
   It counts beats, so 6/8 at 90 is ninety eighth notes a minute.
+- **Time signature,** to play the progression in another time signature without editing it.
+  It starts on the progression's own, such as "4/4, as written", followed by 2/4 to 6/4, and 3/8, 6/8, 9/8 and 12/8.
+  Each measure keeps its chord and takes the new number of beats, so a 4/4 progression played in 3/4 changes chord every three beats instead of every four.
+  The tempo still counts beats, so a measure of 3/4 at 60 lasts three seconds.
+  The Strumming pattern list changes to the patterns for the time signature chosen.
+  A pattern with the same name there, such as All Down-Up, is kept, and any other becomes Down Only.
+  Sections and measures with patterns of their own strum the chosen pattern instead, unless theirs still fits.
+  The Time signature line in the Metadata list says what it's playing in: "Time signature - 4/4, playing in 3/4".
+  Going back to the written time signature brings back the progression's pattern.
+  Applying changes in the editor goes back to the written time signature too.
+  It's only offered when every measure has one chord.
+  Otherwise a sentence takes its place: "Time signature - 4/4. It can be changed for playback only when every measure has one chord."
+  To change the time signature of a progression with several chords in a measure, edit the progression.
 - **Strumming pattern.**
   Changing it carries on from where the progression is, so you can try patterns while it plays.
-  Like the tempo, it isn't counted as an unsaved change, but saving keeps the pattern you're on.
   It changes the progression's pattern only; sections and measures with their own keep them.
+  To change the pattern that's saved, use Edit Progression, as for the tempo.
 - **Feel,** described under Feel, in Strumming Patterns.
-  Like the pattern, it changes while the progression plays, isn't counted as an unsaved change, and is saved with the progression.
+  Like the pattern, it changes while the progression plays.
+  To change the feel that's saved, use Edit Progression.
 - **Speak the next measure,** checked by default, where a song's isn't.
 - **Metronome,** **Count in,** **Times to play,** **Loop,** **Count in before every repeat** and **Number of beats to count in,** as for a track.
 - **Measures to Play,** collapsed, as for a track, with First measure to play and Last measure to play, and a Section dropdown if the progression has sections.
@@ -661,9 +677,12 @@ The media keys on your keyboard and headphone buttons control a progression as t
 The Edit Progression button in a progression's item opens the Editing Chord Progression dialog.
 Manually Create Chord Progression, in the Chord Progressions submenu, opens the same dialog as Creating Chord Progression, with one empty measure.
 
-The dialog sets the key, time signature, strumming pattern and feel, and lists the measures with their chords.
-The strumming pattern starts on the progression's own, and the feel as the progression has it.
-Changing the feel here is a change to apply, unlike in Playback Settings.
+The dialog sets the key, time signature, tempo, strumming pattern and feel, and lists the measures with their chords.
+The tempo, strumming pattern and feel start as the progression is saved, not as Playback Settings plays it.
+Changing any of them here is a change to apply, unlike in Playback Settings.
+**Tempo in beats per minute,** from 15 to 300, comes after the time signature, and is the tempo saved with the progression.
+A new progression's starts at 60.
+Applying a new tempo plays the progression at it, and Default Tempo goes back to it.
 A progression opened from a file whose pattern unstrung has no name for keeps it, listed as this progression's own.
 
 The list of measures is used in focus mode.
@@ -868,8 +887,8 @@ Save Progression, or ctrl+s, saves the progression.
 The first time, unstrung suggests a name such as Am-60-intermediate-occasional: the key, the number of measures, the level and the setting for chords from outside the key.
 Save Progression As, or ctrl+shift+s, saves a copy under a new name.
 
-The key, time signature, chords, sections, play order, strumming patterns, feel and tempo are saved, the progression's pattern, the feel and the tempo as they're set under Playback Settings.
-The metronome and the number of repeats aren't.
+The key, time signature, chords, sections, play order, strumming patterns, feel and tempo are saved, as the progression was opened, made or last edited.
+Nothing set under Playback Settings is saved: not the tempo, time signature, strumming pattern or feel playing, the metronome or the number of repeats.
 Opening a progression sets the tempo to the one it was saved with.
 
 Progressions are saved as ordinary files in a folder you choose in Settings, so they can be copied, backed up and shared like any other file.

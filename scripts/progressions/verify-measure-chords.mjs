@@ -69,7 +69,7 @@ try {
         return document.getElementById(dialog.getAttribute('aria-describedby'))?.textContent;
     });
     check('the dialog has a short description of its own, so NVDA does not read all of it',
-        description === 'Key, time signature, strumming pattern, then the measures.', description);
+        description === 'Key, time signature, tempo, strumming pattern, then the measures.', description);
     for (let tabs = 0; tabs < 10 && state.focusedId !== 'progression-editor-measure-0'; tabs++) {
         await page.keyboard.press('Tab');
         state = await editorState();
