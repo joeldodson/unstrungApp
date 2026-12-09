@@ -10,6 +10,32 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.12.3 - Time Signature for Playback
+
+Published 2026-12-08.
+
+0.12.3 lets you play a chord progression in another time signature, keeps Playback Settings out of the saved file, and makes the built-in practice progressions longer.
+
+### Time Signature for Playback
+
+A progression's Playback Settings has a Time signature list after the tempo. It starts on the progression's own, such as "4/4, as written", followed by 2/4 to 6/4, and 3/8, 6/8, 9/8 and 12/8.
+
+Each measure keeps its chord and takes the new number of beats, so a 4/4 progression played in 3/4 changes chord every three beats instead of every four. The Metadata list says what it's playing in, such as "Time signature - 4/4, playing in 3/4".
+
+The Strumming pattern list changes to the patterns for the time signature chosen. A pattern with the same name there, such as All Down-Up, is kept, and any other becomes Down Only.
+
+The list is only offered when every measure has one chord. Otherwise a sentence takes its place, saying so.
+
+### Playback Settings Aren't Saved
+
+Nothing changed in Playback Settings is counted as an unsaved change, and none of it is saved: not the tempo, time signature, strumming pattern or feel. Saving writes the progression as it was opened or last edited.
+
+To change what's saved, use Edit Progression. It now has a Tempo field after the time signature, for the tempo saved with the progression.
+
+### Longer Built-in Practice Progressions
+
+Each built-in practice progression now lasts about 21 minutes, up from 15 to 17. Its sections are played more times: three-chord sections 9 times, the Blues chords 11 times, and four-chord sections 5 and 6 times in turn. A BiPP's notes say how many times each section is played.
+
 ## unstrung 0.12.2 - Built-in Practice Progressions
 
 Published 2026-12-06.
