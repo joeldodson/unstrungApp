@@ -95,6 +95,10 @@ eyesunstrung.vip.
 - `playback-time-signature.md` -- playing a progression of one chord per measure in another time
   signature from Playback Settings, without editing or saving it; how a progression's measures
   differ from a song's bar lines. Decided and built 2026-12-08.
+- `blues-improvisation-tools.md` -- tools for learning to jam and improvise in the blues: backing
+  tracks, a lick library and call and response, an article to go with them, and a backing of
+  bass line and riffs rather than strummed chords, limited by the bass recordings stopping below
+  E2. Discussed 2026-12-11, nothing built; a scales article on eyesunstrung comes first.
 
 Older findings live next to the scripts they came from: `scripts/sampleNotes.md`,
 `scripts/gp-experiment/gpParsingFindings.md` and `scripts/gp-experiment/songsterrCorpusReview.md`.
