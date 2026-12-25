@@ -166,6 +166,27 @@ If it says that, press play again.
 If that does not work, try what I did: play some audio in another app, then come back to unstrung and press play.
 Worst case you might need to close the tab with unstrung and open a new one.
 
+## One Activity at a Time
+
+unstrung does one thing with sound at a time.
+These are the activities:
+
+- playing a song's track
+- playing a chord progression
+- trying a strumming pattern
+- playing chords in the Chord Library
+- listening to the guitar samples
+- the metronome
+- the tuner
+
+Starting one stops whichever was going, and the status bar says what stopped, such as "The metronome stopped." or "The progression stopped at measure 5."
+A track or progression keeps its place, so Play carries on from there.
+
+Showing another open item also stops what you were doing, and the status bar says so.
+The metronome is the exception.
+It keeps clicking until you start something else, so you can read a song's measures and play them to the clicks.
+A setting keeps the others going too, all but the tuner; see Screen Reader, under Settings.
+
 ## Open File and Recent Files
 
 These two menu items open song files.
@@ -282,13 +303,11 @@ It starts with the Playback Settings and Playback Controls headings, both level 
 From any measure, shift+3 goes back to the Measures heading, then Playback Controls, then Playback Settings.
 To collapse the section, go to Playback Settings and then up one line.
 
-One track or chord progression plays at a time.
-Starting one pauses whichever was playing, whether a track of the same song, a track of another song or a progression, and that one keeps its place.
-Starting one also stops the Chord Library's Play Selected Chords, and Play Selected Chords pauses whichever track or progression was playing.
+One track or chord progression plays at a time, as described under One Activity at a Time.
 
 Collapsing the Measures and Playback section stops playback.
 Expanding it again doesn't restart it; press Play to carry on from where it stopped.
-Showing another open item collapses the section, and so stops playback, unless you turn that setting off in Settings.
+Showing another open item collapses the section and stops playback, unless you turn that setting off in Settings.
 
 #### Playback Settings
 
@@ -408,7 +427,7 @@ Add measure works like this:
 
 - If measure 5 is outside the selection, the selection stretches to include it.
 - The selection is always one run of measures, so adding measure 5 to measures 1 to 2 gives 1 to 5.
-- If measure 5 is already in the selection, the selection becomes measure 5 alone.
+- If measure 5 is already in the selection, the selection becomes measure 5 alone, and unstrung says "Selection started over. Audio track is now measure 5."
 
 That's how to start over from one measure, including from the whole song, which is the selection to begin with.
 Adding the old first and last measures back undoes it.
@@ -615,6 +634,9 @@ It sounds exactly as its saved file does when opened as a song with Open File.
 Playback Settings has a track's settings, described under Playback Settings for a track, with three more after the tempo.
 Nothing changed in Playback Settings is counted as an unsaved change, and none of it is saved.
 Saving writes the progression as it was opened or last edited, with the tempo in Edit Progression.
+A line after the Playback Settings heading says so.
+The first time you change one of these settings after starting unstrung, the status bar says it too.
+The playback keys, and the buttons under Playback Controls, don't count as a change.
 
 - **Tempo in beats per minute,** from 15 to 300.
   It counts beats, so 6/8 at 90 is ninety eighth notes a minute.
@@ -1004,7 +1026,6 @@ A shape can be listed under more than one name.
 Under the Playback heading are the chords you've checked.
 Play Selected Chords strums them, speaking each name first if "Speak chord name before playing" is checked.
 Each chord is strummed down across every string it plays, then up across its four highest, at the same level and with the same recordings as a chord progression.
-Play Selected Chords pauses a track or progression that's playing, and one starting stops it.
 Clear Selected unchecks them all.
 
 ### Frets to Chord
@@ -1167,7 +1188,6 @@ The buttons after it:
 
 Play plays the pattern as a saved song would, so a written accent is louder, every other stroke is even, an upstroke catches the four highest strings, and a chuck stops the chord.
 Choosing another pattern while it plays switches to that one, and so does choosing another feel.
-It goes on while a progression or a song plays, and stops when the Chord Library plays chords.
 It stops when you show another item, unless the setting to collapse expanded sections and pause playback is off; see Settings.
 
 The patterns that come with unstrung can't be changed, so a name always means the same strokes.
@@ -1254,6 +1274,7 @@ Under the Controls heading:
 Changing the tempo, the volume, the pattern or the feel while it plays carries on without starting the measure again.
 Each button says what it did, such as "85 BPM" or "Volume 4", and says so when the tempo or volume is already as far as it goes.
 The metronome keeps playing while you look at another open item.
+Starting anything else that makes sound, or the tuner, stops it, as described under One Activity at a Time.
 Closing the item stops it, and opening it again keeps your settings until unstrung is closed.
 
 ### Metronome Keys
@@ -1287,6 +1308,7 @@ The settings stay as you set them until unstrung is closed.
 ### The Reading
 
 After the Tuner heading comes the reading, such as "E2, 8 cents flat" or "E2, in tune", or "Stopped" before you start.
+It says "Opening the input" while the tuner waits for the microphone or audio interface, for example while a browser asks whether to allow it.
 Flat means lower than the note, and sharp means higher.
 A cent is a hundredth of a semitone, the distance from one fret to the next.
 In words, within 3 cents either side of the note counts as in tune.
@@ -1346,7 +1368,7 @@ It keeps its tone around 2,000 Hz, well above the guitar, so the microphone does
 Checked, the tone sits around 660 Hz, which is easier to listen to.
 
 The sound fades a fifth of a second after the string stops sounding clearly.
-Closing the item stops the tuner and lets go of the input.
+Showing another open item, closing this one, or starting anything that makes sound stops the tuner and lets go of the input.
 
 ### When the Tuner Speaks
 
@@ -1433,8 +1455,7 @@ Under the Saved Progressions heading is **Folder for saved chord progressions,**
 
 Coming back to an item with its measures still expanded can leave a screen reader unresponsive for several seconds while it takes in every beat again.
 That's why the second setting is on.
-A song's track or a progression that's playing is paused, keeping its place, so Play carries on from there when you come back.
-Play in the Strumming Patterns item stops.
+It also stops whatever is playing except the metronome, as described under One Activity at a Time.
 Turn it off to keep a progression playing while you look something up in another item, such as a fingering in the Chord Library.
 
 ## Help

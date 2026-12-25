@@ -613,7 +613,8 @@ presets, and the metronome choice in chord practice and audio tracks are still t
 - **The item** has Settings (Time signature, Strumming pattern, the line of clicks in words, Tempo,
   Volume), Controls (Start; Slower, Faster, Default Tempo; Quieter, Louder, in three button rows)
   and Keyboard Control. Start reads Stop while it plays, with aria-pressed, as Play Track and Play
-  Progression do. The metronome keeps playing while another item is shown, stops when its item
+  Progression do. The metronome keeps playing while another item is shown, stops when music or the
+  tuner starts (since 2026-12-24, scripts/metronome/verify-one-at-a-time.mjs), stops when its item
   closes, and keeps its settings until unstrung closes; they are not saved. Changes to the
   player's own patterns refill its lists. An interruption, such as a phone call taking the sound,
   stops it rather than leaving it to resume by itself.

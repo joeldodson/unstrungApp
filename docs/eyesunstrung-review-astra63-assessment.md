@@ -8,8 +8,9 @@ Astra used no screen reader, microphone, guitar or desktop build. Its main claim
 against the code, the articles and the documentation, not by running the app. Its facts held up
 almost everywhere. Items marked "found while checking" are not in its report.
 
-Status on 2026-12-24: item 1 is fixed, and items 2 to 7 are not started. Nothing in Might fix has been
-decided.
+Status on 2026-12-24: all seven Definitely fix items are fixed. Items 2, 3 and 4 are in the
+eyesunstrung repository and reach the site when its main branch is pushed; 5 and 6 reach it with the
+next unstrung release. Might fix 1 to 3 are decided and built. Items 4 to 7 there are not decided.
 
 ## Definitely fix
 
@@ -19,28 +20,44 @@ decided.
    `chord-voicings-in-progressions.md`.
 2. **Two articles leave the metronome running.** Your First Chord Progression starts the Metronome
    and goes on to a progression with its own clicks without saying to press Stop. Beat and Rhythm
-   does the same before Hearing Note Lengths in unstrung (found while checking).
+   does the same before Hearing Note Lengths in unstrung (found while checking). **Fixed
+   2026-12-24:** both say to press Stop, and so does Learning a New Pattern in Beat and Rhythm, which
+   had the same clash. Might fix 1 has since made the metronome stop by itself. The articles still
+   say to press Stop, which is right in 0.12.3 and does no harm after it.
 3. **Your First Chord Progression's save loses the third stage.** It changes the pattern to All
    Down-Up in Playback Settings, then says to save. Playback Settings are not saved, by design, so
-   the file keeps Down Only. The article should use Edit Progression.
+   the file keeps Down Only. The article should use Edit Progression. **Fixed 2026-12-24:** it does,
+   and says that a pattern chosen in Playback Settings isn't saved.
 4. **The same article gives spaceBar, s and f without mentioning focus mode.** Beat and Rhythm and
-   Tuning the Guitar both do.
+   Tuning the Guitar both do. **Fixed 2026-12-24.**
 5. **The empty screen only suggests opening a song file.** The Metronome, Tuner, Chord Library and
-   practice progressions need none. It also calls the unstrung menu button "the Menu".
+   practice progressions need none. It also calls the unstrung menu button "the Menu". **Fixed
+   2026-12-24:** it names those four first, then Open File.
 6. **The tuner says "Stopped." while waiting for the microphone,** after Start has become Stop
-   (found while checking).
+   (found while checking). **Fixed 2026-12-24:** the reading is "Opening the input.", and Say Reading
+   and Say Input Level say it too, where they said the tuner was stopped. It isn't announced by
+   itself, since "Listening." usually follows at once.
 7. **`docs/README.md` is out of date** (found while checking): practice progressions "15 to 17
-   minutes", now 21 to 22, and `one-player.md` "Nothing built yet", built 2026-11-12.
+   minutes", now 21 to 22, and `one-player.md` "Nothing built yet", built 2026-11-12. **Fixed
+   2026-12-24,** with `web-deployment-and-guitar-input.md`, listed as "Not built" though the web
+   version and the tuner are.
 
 ## Might fix, and how
 
 1. **The metronome plays on when another item is opened.** Deliberate and documented, but songs,
    progressions and pattern previews all stop. Suggested: keep it playing while browsing, and stop
    it, saying so, when a song, progression or pattern starts. The tuner should be decided the same way.
+   **Decided and built 2026-12-24,** then widened by Joel the same day to every activity that makes
+   sound: starting one stops the one before it, and the status bar says so. The metronome goes on
+   when it is only left; the tuner stops. See `one-activity-at-a-time.md`.
 2. **Nothing near Save says that playback changes are not saved.** Decided 2026-12-08 that they are
-   not. Suggested: fix the article first, and add a line only if it still catches people.
+   not. Suggested: fix the article first, and add a line only if it still catches people. **Decided
+   and built 2026-12-24:** a line after the Playback Settings heading, in Joel's words, spoken once at
+   the first change to a setting. See `playback-time-signature.md`.
 3. **Add measure can shrink the selection** to a measure already in it. Documented and announced.
-   Suggested: leave it, since button names that change would be noisy on a long score.
+   Suggested: leave it, since button names that change would be noisy on a long score. **Decided and
+   built 2026-12-24:** it still shrinks, and says "Selection started over." before what the selection
+   is now.
 4. **No built-in progression changes from A to E,** which Introducing Chords lists among the changes
    to practice first. Suggested: a Key of A progression in Level 1. Joel removed the A ones on
    2026-12-05 to keep to single keys.
@@ -90,8 +107,8 @@ exercises, practicing two chords, and listen then play pass it best.
 ## Order of work
 
 1. Voicings in progressions, chosen first by Joel on 2026-12-24. Built that day.
-2. The rest of the two fix lists, one at a time, in a new session. Definitely fix 2 to 7 come first,
-   then each Might fix item, which needs Joel's decision before anything changes.
+2. The rest of the two fix lists, one at a time. Definitely fix 2 to 7 were done on 2026-12-24. Each
+   Might fix item is next, and needs Joel's decision before anything changes.
 3. Service or resource, and how the site and app should change, to be discussed after the fixes.
 
 ## Where each fix goes

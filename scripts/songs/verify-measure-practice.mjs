@@ -270,7 +270,7 @@ r = await region();
 check('Add measure 3 with the whole song selected selects it alone, stops, and does not play',
     r.summary === 'Measures to Play - 3' && r.first === '3' && r.last === '3' && r.play.pressed === 'false',
     `${r.summary}, fields ${r.first}-${r.last}, pressed ${r.play.pressed}`);
-check('and says what the track is', r.announce === 'Audio track is now measure 3.', r.announce);
+check('and says what the track is', r.announce === 'Selection started over. Audio track is now measure 3.', r.announce);
 if (r.section) check('the dropdown shows the measure itself', r.section.text === 'Measures 3', r.section.text);
 await clickInRegion('Add measure 5 to selection');
 r = await region();
@@ -294,8 +294,12 @@ check('Add measure 1 while the track plays stretches it back to 1 to 8, and stop
 await clickInRegion('Add measure 5 to selection');
 r = await region();
 check('Add measure 5, already inside 1 to 8, makes measure 5 the whole track, and says so',
-    r.summary === 'Measures to Play - 5' && r.first === '5' && r.last === '5' && r.announce === 'Audio track is now measure 5.',
+    r.summary === 'Measures to Play - 5' && r.first === '5' && r.last === '5' && r.announce === 'Selection started over. Audio track is now measure 5.',
     `${r.summary} "${r.announce}"`);
+await clickInRegion('Add measure 5 to selection');
+r = await region();
+check('adding it again changes nothing, so it does not say it started over',
+    r.summary === 'Measures to Play - 5' && r.announce === 'Audio track is now measure 5.', `${r.summary} "${r.announce}"`);
 await clickInRegion('Add measure 1 to selection');
 await clickInRegion('Add measure 8 to selection');
 r = await region();

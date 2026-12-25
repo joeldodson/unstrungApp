@@ -159,8 +159,13 @@ for (const dialog of document.querySelectorAll('dialog')) {
 // has ever been opened, and the beat descriptions have to be right the first time.
 let screenReaderSettings = { terseBeatDescriptions: false, autoCollapseOnTabChange: true };
 
+// Whether the status bar's message was given in this same moment, so announceStopped keeps it.
+let statusIsFresh = false;
+
 function setStatus(message) {
     statusElement.textContent = message;
+    statusIsFresh = true;
+    setTimeout(() => { statusIsFresh = false; }, 0);
 }
 
 function updateEmptyState() {
@@ -391,21 +396,15 @@ function showItem(id, { focusContent = false } = {}) {
     const item = openItems.find(i => i.id === id);
     if (!item) return;
 
+    // First, while the measure a track is at can still be said.
+    if (currentItemId !== id) stopOnLeaving(id);
+
     // Collapse before anything is shown or hidden, so the DOM settles in one pass rather than
     // mutating a panel that a screen reader is already being pointed at.
     if (screenReaderSettings.autoCollapseOnTabChange && currentItemId !== id) {
         for (const other of openItems) {
             if (other.id !== id) collapseDisclosures(other.panelEl);
         }
-        // One rule for songs and progressions (docs/one-player.md, decision 7): a song's track
-        // pauses as its region collapses, and a progression, whose controls are never collapsed,
-        // pauses here, keeping its place. With the setting off, both keep playing.
-        for (const entry of chordPracticeStates) {
-            if (entry.itemId !== id && entry.state.playing) pauseAudioTrackPlayback(entry.state);
-        }
-        // And the pattern preview stops on leaving the Strumming Patterns item, Joel's choice at the
-        // end of stage 3. It has no place to keep, so Play starts it again from the top.
-        if (patternPreview.button && currentItemId === strummingPatternsItemId) stopPatternPreview();
     }
 
     for (const other of openItems) {
@@ -883,6 +882,7 @@ guitarSamplesPlayButton.addEventListener('click', () => {
         return;
     }
 
+    stopOtherActivities(guitarSamplesPlayButton);
     guitarSamplesPlayButton.textContent = GUITAR_SAMPLES_STOP_LABEL;
     guitarSamplesPlayButton.setAttribute('aria-pressed', 'true');
     playGuitarSamples();
@@ -1740,10 +1740,8 @@ let sharedAudioContext = null;
 const sampleBufferCache = new Map();
 
 // The Chords item's transport, made at its first Play: the transports are declared further down.
-// In the 'music' group with a song's tracks and progressions since 2026-11-13, so the two never
-// sound together: Play pauses a track or progression, and one starting stops Play (quietGroup).
 let chordsTransport = null;
-const chordTransport = () => (chordsTransport ??= createAudioTransport('music'));
+const chordTransport = () => (chordsTransport ??= createAudioTransport());
 
 // Each note recording's attack, measured once per decoded buffer. See src/shared/sampleAttack.mjs.
 const sampleAttacks = new WeakMap();
@@ -1875,12 +1873,9 @@ function buildStrumSequence(voicings, leadSeconds = []) {
  * waiting for the recording to run out, which would leave a silence longer than the chord.
  */
 async function playChordSelection(voicings, label, spokenNames = []) {
-    // The chord library playing stops the pattern preview, as when the two shared one player.
-    stopPatternPreview();
     stopChordPlayback();
     const transport = chordTransport();
-    // One at a time in its group: a track or progression playing is paused, keeping its place.
-    quietGroup(transport);
+    stopOtherActivities(transport);
     const myToken = transport.token;
     transport.loading = true;
     const context = getSharedAudioContext();
@@ -2563,16 +2558,14 @@ const AUDIO_TRACK_DECAY_FADE_SECONDS = 0.15; // fade at the tail of a note left 
 //
 // One per player since 2026-11-12 (docs/one-player.md, stage 3). They were single variables while
 // only songs played on the track player, so starting any track stopped whatever track was playing.
-// Progressions and the pattern preview moving onto it each keep their own. Players in the same
-// `group` play one at a time: starting one pauses the others (startAudioTrackPlayback). A song's
-// tracks and progressions are one group, 'music', since 2026-11-13: a progression is a simplified
-// song, and the media keys then always mean the one thing playing. The Chords item's Play joined
-// them the same day. The pattern preview is its own group, 'preview', and plays beside any of them.
+// Progressions and the pattern preview moving onto it each keep their own. Only one plays at a time:
+// see stopOtherActivities. Until 2026-12-24 that held within a group, and the pattern preview, in a
+// group of its own, played beside a song or progression.
 const audioTransports = new Set();
 
-function createAudioTransport(group) {
+function createAudioTransport() {
     const transport = {
-        group, token: 0, masterGain: null, sources: [], endTimer: null, passTimer: null, state: null, closed: false
+        token: 0, masterGain: null, sources: [], endTimer: null, passTimer: null, state: null, closed: false
     };
     audioTransports.add(transport);
     return transport;
@@ -3289,7 +3282,7 @@ function startAudioTrackPlayback(state, fromSeconds, { fresh = false } = {}) {
     fresh ||= audioTrackInLeadIn(state);
     const countIn = fresh && state.countIn;
     const silentLead = fresh && !state.countIn && state.speak && Boolean(state.speech);
-    quietGroup(state.transport);
+    stopOtherActivities(state === patternPreview.state ? patternPreview : state.transport);
     stopAudioTrackPlayback(state);
     clearAudioTrackTimers(state);
 
@@ -3326,17 +3319,116 @@ function startAudioTrackPlayback(state, fromSeconds, { fresh = false } = {}) {
     audioTrackTopUp(state, myToken);
 }
 
+// --- One activity at a time -------------------------------------------------------------------
+// Everything that makes sound, or listens for it, is done on its own: playing a song's track or a
+// progression, trying a strumming pattern, playing chords in the Chord Library, listening to the
+// guitar samples, the metronome and the tuner. Starting one stops whichever was going, and the status
+// bar says what stopped. Joel's rule of 2026-12-24; see docs/one-activity-at-a-time.md.
+//
+// A new feature that makes sound joins by being listed in `activitiesGoing` and by calling
+// `stopOtherActivities` when it is started.
+
 /**
- * One at a time within a group: whatever else in `transport`'s group is playing makes way. A track
- * or progression is paused, keeping its place. The Chords item's Play has no place to keep, so it
- * stops, and its status line says why.
+ * What is going now, normally one thing at most. `owner` is what the activity's own start passes to
+ * stopOtherActivities, `itemId` the open item it belongs to, `stopped` what the status bar says, and
+ * `stop` stops it. A track or progression keeps its place.
  */
-function quietGroup(transport) {
-    for (const other of audioTransports) {
-        if (other === transport || other.group !== transport.group) continue;
-        if (other.state?.playing) pauseAudioTrackPlayback(other.state);
-        else if (other === chordsTransport) stopChordPlayback('Stopped: a track or progression started.');
+function activitiesGoing() {
+    const going = [];
+    if (metronome.playing) {
+        going.push({ owner: metronome, itemId: metronome.itemId, stopped: 'The metronome stopped.', stop: stopMetronome });
     }
+    if (tuner.running || tuner.starting) {
+        going.push({
+            owner: tuner, itemId: tuner.itemId, stopped: 'The tuner stopped.', stop: () => stopTuner({ quiet: true })
+        });
+    }
+    if (patternPreview.button) {
+        going.push({
+            owner: patternPreview, itemId: strummingPatternsItemId, stopped: 'The strumming pattern stopped.',
+            stop: stopPatternPreview
+        });
+    }
+    if (chordPlaybackBusy()) {
+        going.push({
+            owner: chordsTransport, itemId: chordsItemId, stopped: 'The chords stopped.',
+            stop: () => stopChordPlayback('Stopped.')
+        });
+    }
+    if (guitarSamplesPlayButton.getAttribute('aria-pressed') === 'true') {
+        going.push({
+            owner: guitarSamplesPlayButton, itemId: null, stopped: 'The guitar samples stopped.',
+            stop: stopGuitarSamplePlayback
+        });
+    }
+    for (const { state } of audioTransports) {
+        if (!state?.playing || state === patternPreview.state) continue;
+        const what = state.progression ? 'The progression' : 'The track';
+        const at = state.measureAlone
+            ?? ownMeasureNumber(state, measureIndexAt(state, audioTrackPosition(state)));
+        going.push({
+            owner: state.transport, itemId: state.songItemId ?? state.item?.id ?? null,
+            stopped: `${what} stopped at measure ${at}.`, stop: () => pauseAudioTrackPlayback(state)
+        });
+    }
+    return going;
+}
+
+/**
+ * The rule: called as an activity starts, with its owner, and stops everything else. A track or
+ * progression still loading no longer starts by itself, nor does one waiting for a call to end.
+ */
+function stopOtherActivities(owner) {
+    for (const { state } of audioTransports) {
+        if (state && state.transport !== owner) state.pendingStart = null;
+    }
+    interruptedPlayback = interruptedPlayback.filter(state => state.transport === owner);
+    for (const activity of activitiesGoing()) {
+        if (activity.owner !== owner) stopActivity(activity);
+    }
+}
+
+/**
+ * Showing another open item, `id`, stops what the others were doing. The metronome is the exception:
+ * it goes on, so a song's measures can be read and played to its clicks. With the setting to pause
+ * playback on switching turned off, everything goes on but the tuner, which has nothing to offer an
+ * item that is not shown.
+ */
+function stopOnLeaving(id) {
+    if (screenReaderSettings.autoCollapseOnTabChange) {
+        // Still loading its samples: it would start behind the item being shown.
+        for (const { state } of audioTransports) {
+            if (state && (state.songItemId ?? state.item?.id) !== id) state.pendingStart = null;
+        }
+    }
+    for (const activity of activitiesGoing()) {
+        if (activity.owner === metronome || activity.itemId === id) continue;
+        if (activity.owner === tuner || screenReaderSettings.autoCollapseOnTabChange) stopActivity(activity);
+    }
+}
+
+function stopActivity({ stop, stopped }) {
+    stop();
+    announceStopped(stopped);
+}
+
+let stoppedMessages = [];
+
+/**
+ * Says in the status bar what stopped: the activity's own live region is hidden while another item
+ * is shown. A message the status bar is given in the same moment, such as that a progression was
+ * created, is kept, after it.
+ */
+function announceStopped(message) {
+    stoppedMessages.push(message);
+    if (stoppedMessages.length > 1) return;
+    // Opening an item gives its message just before showing it, or just after.
+    const before = statusIsFresh ? statusElement.textContent : '';
+    statusElement.textContent = '';
+    setTimeout(() => {
+        statusElement.textContent = [...stoppedMessages, statusElement.textContent || before].filter(Boolean).join(' ');
+        stoppedMessages = [];
+    }, 0);
 }
 
 /** Whether playback is still in the count-in, or the silent measure, before its first note. */
@@ -3395,6 +3487,8 @@ function toggleAudioTrackPlayback(state) {
  * A second press while loading does not start a second load.
  */
 function playAudioTrackWhenReady(state, start) {
+    // At the press, so nothing plays on while the samples load.
+    stopOtherActivities(state.transport);
     getSharedAudioContext();
     if (state.ready) {
         if (selectionIsPlayable(state)) start();
@@ -3975,9 +4069,12 @@ function addMeasureToSelection(state, measure) {
     const inside = measure >= state.firstMeasure && measure <= state.lastMeasure;
     const first = inside ? measure : Math.min(state.firstMeasure, measure);
     const last = inside ? measure : Math.max(state.lastMeasure, measure);
+    // Said first, since "Add" does not suggest that a selection can get smaller.
+    const startedOver = inside && state.firstMeasure !== state.lastMeasure;
     setAudioTrackSelection(state, first, last);
     const what = playerWords(state).selection;
-    announceAudioTrack(state, (leftPlayOrder ? 'Play using play order is off. ' : '') + (first === last
+    announceAudioTrack(state, (leftPlayOrder ? 'Play using play order is off. ' : '') +
+        (startedOver ? 'Selection started over. ' : '') + (first === last
         ? `${what} is now measure ${first}.`
         : `${what} is now measures ${first} through ${last}.`));
 }
@@ -4459,6 +4556,22 @@ const PLAYBACK_SETTING_LABELS = {
     countInBeats: 'Number of beats to count in'
 };
 
+// Joel's words, 2026-12-24: Might fix 2 in docs/eyesunstrung-review-astra63-assessment.md.
+const PLAYBACK_SETTINGS_NOT_SAVED =
+    'These changes do not affect the saved progression. To persist changes, use Edit Progression.';
+let playbackSettingsNotSavedSaid = false;
+
+/**
+ * Says the line above in the status bar at the first change to a progression's Playback Settings,
+ * since moving through the settings by control passes the line by. Once until unstrung closes,
+ * whichever progression it is: more would be tiresome.
+ */
+function sayPlaybackSettingsNotSaved() {
+    if (playbackSettingsNotSavedSaid) return;
+    playbackSettingsNotSavedSaid = true;
+    announceLiveRegion(statusElement, PLAYBACK_SETTINGS_NOT_SAVED);
+}
+
 /**
  * The top of a track's Measures and Playback region: Playback Settings, then Playback Controls.
  *
@@ -4474,6 +4587,15 @@ function buildAudioTrackPanel(state, { afterTempo = [], measures = true, about =
     const settingsHeading = document.createElement('h3');
     settingsHeading.textContent = 'Playback Settings';
     container.append(settingsHeading);
+    // A song is never saved, so only a progression's says what saving leaves out.
+    if (state.progression) {
+        const note = document.createElement('p');
+        note.textContent = PLAYBACK_SETTINGS_NOT_SAVED;
+        container.append(note);
+        // Only a person's own change to a field fires this. The playback keys and the buttons under
+        // Playback Controls set the fields from code, which does not.
+        container.addEventListener('change', sayPlaybackSettingsNotSaved);
+    }
 
     const tempo = buildNumberParagraph('audio-track-tempo-input', PLAYBACK_SETTING_LABELS.tempo,
         { min: AUDIO_TRACK_MIN_BPM, max: AUDIO_TRACK_MAX_BPM, value: state.targetTempo });
@@ -4837,8 +4959,7 @@ function buildAudioTrackContent(score, track, songItemId, details) {
         harmonies: track.measures.map(measure => measure.harmony ?? []),
         cacheId: `${songItemId}:${track.index}`,
         media: true
-    // Songs' tracks play one at a time, as they always have.
-    }, 'music');
+    });
     state.audioTrack = deriveAudioTrack(state);
 
     if (!state.audioTrack || state.audioTrack.notes.length === 0) {
@@ -4860,8 +4981,7 @@ function buildAudioTrackContent(score, track, songItemId, details) {
 
 /**
  * Everything a player on the audio track player keeps, with the defaults a song's track starts
- * with, overridden by `fields`. Songs, progressions and the pattern preview each make one; `group`
- * is their transport's (createAudioTransport).
+ * with, overridden by `fields`. Songs, progressions and the pattern preview each make one.
  *
  * `quarterScale` turns the tempo the player shows into alphaTab's quarters a minute: 1 for a song,
  * whose tempo is alphaTab's, and 4 / beatUnit for a progression, whose tempo counts the time
@@ -4869,7 +4989,7 @@ function buildAudioTrackContent(score, track, songItemId, details) {
  * tempo across the song's lifetime; without one they are kept on the state, and dropped when its
  * Score is rebuilt. `media` is whether the media keys and an interruption act on it as a track; the pattern preview's is false.
  */
-function newTrackPlayerState(fields, group) {
+function newTrackPlayerState(fields) {
     const state = {
         score: null,
         trackIndex: 0,
@@ -4919,7 +5039,7 @@ function newTrackPlayerState(fields, group) {
         speech: null,
         speechPlan: null,
         ...fields,
-        transport: createAudioTransport(group)
+        transport: createAudioTransport()
     };
     state.transport.state = state;
     return state;
@@ -5837,8 +5957,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
         // changes only targetTempo.
         writtenTempo: options.writtenTempo ?? options.tempo,
         media: true
-    // One group with a song's tracks: starting a progression pauses a song, and the other way.
-    }, 'music');
+    });
     if (state.playInOrder) state.selectionAsMade = { first: 1, last: progression.chords.length };
     buildProgressionPlayed(state);
     state.lastMeasure = state.audioTrack.barCount;
@@ -6655,13 +6774,12 @@ function stopPatternPreview() {
  *
  * On the audio track player since 2026-11-12 (docs/one-player.md, decision 19): the eight measures
  * are written as a progression is saved and played with Loop on and no count-in, so the preview
- * sounds as a progression with that pattern does. It has a player of its own, so it leaves a
- * progression's playback and a song's alone. It stops the chord library's playback on starting,
- * and the chord library playing anything stops it (playChordSelection).
+ * sounds as a progression with that pattern does. Like everything that
+ * makes sound, it plays on its own (stopOtherActivities).
  */
 async function startPatternPreview(button, pattern, beatsPerBar, { beatUnit = null, feel = null } = {}) {
     stopPatternPreview();
-    stopChordPlayback();
+    stopOtherActivities(patternPreview);
     patternPreview.button = button;
     setPreviewButton(button, true);
     const myToken = patternPreview.token;
@@ -6686,7 +6804,7 @@ async function startPatternPreview(button, pattern, beatsPerBar, { beatUnit = nu
         countInArmed: false,
         loop: true,
         ui: { playButton: button }
-    }, 'preview');
+    });
     state.audioTrack = deriveAudioTrack(state);
     state.lastMeasure = state.audioTrack.barCount;
     patternPreview.state = state;
@@ -7311,6 +7429,7 @@ function toggleMetronome() {
         stopMetronome();
         announceMetronome('Stopped.');
     } else {
+        stopOtherActivities(metronome);
         startMetronome();
         announceMetronome(`Started, ${metronome.tempo} BPM.`);
     }
@@ -7677,6 +7796,11 @@ const tuner = {
     readoutAt: 0
 };
 
+// The reading while there is nothing to read. Opening the input can wait on a person: a browser asks
+// before a page may use the microphone.
+const TUNER_STOPPED = 'Stopped.';
+const TUNER_OPENING = 'Opening the input.';
+
 function announceTuner(text) {
     if (tuner.ui) announceLiveRegion(tuner.ui.announce, text);
 }
@@ -7742,7 +7866,7 @@ function openTunerItem() {
     // What the tuner hears, as text. Not a live region: it changes several times a second. The
     // live region under Controls gives the spoken readings, and r says this on demand.
     const readout = document.createElement('p');
-    readout.textContent = 'Stopped.';
+    readout.textContent = TUNER_STOPPED;
     container.append(readout);
 
     const makeButton = (row, label) => {
@@ -7941,8 +8065,12 @@ async function fillTunerDevices() {
 }
 
 function toggleTuner() {
-    if (tuner.running || tuner.starting) stopTuner();
-    else startTuner();
+    if (tuner.running || tuner.starting) {
+        stopTuner();
+        return;
+    }
+    stopOtherActivities(tuner);
+    startTuner();
 }
 
 function setTunerStartButton() {
@@ -7978,6 +8106,8 @@ async function startTuner() {
     }
     tuner.starting = true;
     setTunerStartButton();
+    // Not announced: usually over in a moment, and "Listening." follows.
+    setTunerReadout(TUNER_OPENING);
     try {
         const audio = await openTunerAudio();
         if (!tuner.starting) {
@@ -7989,6 +8119,7 @@ async function startTuner() {
     } catch (error) {
         tuner.starting = false;
         setTunerStartButton();
+        setTunerReadout(TUNER_STOPPED);
         announceTuner(tunerInputError(error));
         return;
     }
@@ -8016,8 +8147,8 @@ function stopTuner({ quiet = false } = {}) {
     if (tuner.audio) closeTunerAudio(tuner.audio);
     tuner.audio = null;
     setTunerStartButton();
-    setTunerReadout('Stopped.');
-    if (wasOn && !quiet) announceTuner('Stopped.');
+    setTunerReadout(TUNER_STOPPED);
+    if (wasOn && !quiet) announceTuner(TUNER_STOPPED);
 }
 
 /**
@@ -8278,10 +8409,14 @@ function playTunerChime() {
     });
 }
 
-/** The reading as text, changed at most four times a second so the page is not constantly redrawn. */
+/**
+ * The reading as text, changed at most four times a second so the page is not constantly redrawn.
+ * A change to or from stopped or opening the input always shows.
+ */
 function setTunerReadout(text, now = performance.now()) {
     if (!tuner.ui || text === tuner.readoutText) return;
-    if (now - tuner.readoutAt < 250 && tuner.readoutText !== 'Stopped.' && text !== 'Stopped.') return;
+    const isState = [TUNER_STOPPED, TUNER_OPENING].some(state => state === text || state === tuner.readoutText);
+    if (now - tuner.readoutAt < 250 && !isState) return;
     tuner.readoutText = text;
     tuner.readoutAt = now;
     tuner.ui.readout.textContent = text;
@@ -8289,7 +8424,7 @@ function setTunerReadout(text, now = performance.now()) {
 
 function sayTunerReading() {
     if (!tuner.running) {
-        announceTuner('The tuner is stopped.');
+        announceTuner(tuner.starting ? TUNER_OPENING : 'The tuner is stopped.');
         return;
     }
     announceTuner(tuner.target ? describeReading(tuner.target) : 'Nothing heard.');
@@ -8298,7 +8433,7 @@ function sayTunerReading() {
 /** The loudest the input has been in the last second, in dB below full scale. */
 function sayTunerLevel() {
     if (!tuner.running) {
-        announceTuner('The tuner is stopped.');
+        announceTuner(tuner.starting ? TUNER_OPENING : 'The tuner is stopped.');
         return;
     }
     const peak = tuner.peaks.reduce((highest, entry) => Math.max(highest, entry.peak), 0);

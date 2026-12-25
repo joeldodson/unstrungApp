@@ -52,6 +52,10 @@ In `src/renderer/renderer.js`, under "Time signature for playback":
 Until this change, the Strumming pattern, Feel and Tempo set in Playback Settings were written into the file on save, though none counted as an unsaved change.
 Asked whether that should stay, Joel decided on 2026-12-08 that no change in Playback Settings marks the progression unsaved or is written on save.
 Only saving an edited progression changes the file.
+Since 2026-12-24 the app says so, in Joel's words, in a line after the Playback Settings heading: "These changes do not affect the saved progression. To persist changes, use Edit Progression."
+Moving by control passes that line by, so the status bar also says it at the first change to a setting, once until unstrung closes.
+The playback keys and the Playback Controls buttons don't count.
+`scripts/progressions/verify-playback-not-saved.mjs` checks it.
 
 - The pattern and feel chosen go to `state.playback`, as the time signature does.
 - The tempo saved is `state.writtenTempo`: the one the progression was opened with, from its file, or made with, from the Chord Practice dialog or a BiPP. The Tempo field changes only `targetTempo`, the tempo playing. An edit carries both across.

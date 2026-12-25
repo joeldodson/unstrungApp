@@ -241,7 +241,9 @@ setting, because:
 
 - A reset by mistake is undone with one or two presses: adding the old first and last measures
   back.
-- The announcement, "Audio track is now measure 1.", says every time what happened.
+- The announcement, "Audio track is now measure 1.", says every time what happened. Since 2026-12-24
+  it starts "Selection started over." when the selection gets smaller: Joel's choice, after Astra's
+  review found that "Add" gives little warning of it.
 - It replaces a special case. Add from the whole song used to select the measure alone; the whole
   song holds every measure, so the one rule covers it.
 - A dialog would put something to tab through in the middle of practising, and a setting to find

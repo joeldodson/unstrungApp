@@ -113,7 +113,7 @@ try {
     await wait(200);
     r = await read();
     check('adding measure 4, inside it, makes it measure 4 alone, and stops playing', r.first === '4' && r.last === '4' &&
-        !r.playing && r.announce === 'Selection is now measure 4.', `${r.first}-${r.last} ${r.playing} ${r.announce}`);
+        !r.playing && r.announce === 'Selection started over. Selection is now measure 4.', `${r.first}-${r.last} ${r.playing} ${r.announce}`);
     await add(1);
     await add(6);
     await wait(200);

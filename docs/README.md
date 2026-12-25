@@ -9,7 +9,8 @@ eyesunstrung.vip.
 - `screen-reader-findings.md` -- how NVDA reads parts of Unstrung, and the fixes that came from it.
   Records that unstrung is tuned for NVDA, at Narrator's expense, by Joel's choice.
 - `web-deployment-and-guitar-input.md` -- running Unstrung in a browser, sample size and
-  compression, SoundFonts, and a plan for a tuner, timing feedback and chord checking. Not built.
+  compression, SoundFonts, and a plan for a tuner, timing feedback and chord checking. The web
+  version and the tuner have been built since; timing feedback and chord checking have not.
 - `browser-parity-layout.md` -- replacing tabs and the native menu with a left column of open
   items and a page menu, so the desktop app and a browser version work the same way. Built in
   0.6.0.
@@ -38,7 +39,7 @@ eyesunstrung.vip.
 - `progression-instructions.md` -- notes and instructions on a progression, in Markdown, saved as alphaTex's
   `\notices` and `\instructions`, and why not comments or beat text. Built 2026-11-29 and 2026-11-30.
 - `built-in-practice-progressions.md` -- BiPPs: practice progressions shipped with unstrung, in
-  numbered levels, each 15 to 17 minutes of sections of three or four chords, every change both
+  numbered levels, each 21 to 22 minutes of sections of three or four chords, every change both
   ways, played with times to play at 50 beats a minute. The chord list, the dialog of disclosures,
   and a catalog of 26 in `src/shared/practiceProgressions.mjs`. Decided and built 2026-12-05.
 - `speak-the-notes.md` -- speaking each note or chord just before it sounds, so a song can be
@@ -97,7 +98,10 @@ eyesunstrung.vip.
   browser drivers they leave out. Added 2026-11-11.
 - `one-player.md` -- moving chord practice onto the audio track player, decided 2026-10-14 and
   never done; why there are two players, the twenty differences between them, and how each was
-  decided on 2026-11-12. Nothing built yet.
+  decided on 2026-11-12. Built the same day.
+- `one-activity-at-a-time.md` -- the rule that everything that makes sound, and the tuner, is done on
+  its own: what starting or leaving one stops, why the metronome goes on when it is left, and how a
+  new feature joins. Decided and built 2026-12-24.
 - `playback-time-signature.md` -- playing a progression of one chord per measure in another time
   signature from Playback Settings, without editing or saving it; how a progression's measures
   differ from a song's bar lines. Decided and built 2026-12-08.

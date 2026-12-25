@@ -130,6 +130,8 @@ async function withRecording(name, wav, body) {
             window.__streams = [];
             const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
             navigator.mediaDevices.getUserMedia = async constraints => {
+                // Held open, or refused, as a browser's permission prompt can be.
+                if (window.__inputGate) await window.__inputGate;
                 const stream = await getUserMedia(constraints);
                 window.__streams.push(stream);
                 // The fake input always has two channels. This makes it say it has one, as most
@@ -220,7 +222,8 @@ await withRecording('a2-flat', steady(midiHz(45 - 0.12)), async page => {
     check('the feedback sound is Both to begin with', await radio(page, 'Both: a moving tone that pulses').isChecked());
 
     await page.keyboard.press('Space');
-    await page.waitForFunction(selector => document.querySelector(`${selector} h2 + p`).textContent !== 'Stopped.', PANEL);
+    await page.waitForFunction(selector => !['Stopped.', 'Opening the input.']
+        .includes(document.querySelector(`${selector} h2 + p`).textContent), PANEL);
     check('spaceBar starts it', await button(page, 'Stop').getAttribute('aria-pressed') === 'true');
     const inputChannels = await page.evaluate(selector => {
         const group = [...document.querySelectorAll(`${selector} fieldset`)]
@@ -299,6 +302,54 @@ await withRecording('a2-flat', steady(midiHz(45 - 0.12)), async page => {
     await wait(page, 100);
     check('Stop stops it', await readout(page) === 'Stopped.' && await button(page, 'Start').getAttribute('aria-pressed') === 'false');
     check('Stop is said', await liveRegion(page) === 'Stopped.', await liveRegion(page));
+});
+
+console.log('=== Waiting for the input ===');
+await withRecording('waiting', steady(midiHz(40)), async page => {
+    const gate = () => page.evaluate(() => {
+        window.__inputGate = new Promise((resolve, reject) => { window.__open = resolve; window.__refuse = reject; });
+    });
+    await gate();
+    await button(page, 'Start').click();
+    await wait(page, 100);
+    check('the reading says the input is opening', await readout(page) === 'Opening the input.', await readout(page));
+    check('and Start is Stop', await button(page, 'Stop').getAttribute('aria-pressed') === 'true');
+    check('which is not announced', (await said(page)).length === 0, (await said(page)).join(' | '));
+    for (const name of ['Say Reading', 'Say Input Level']) {
+        await page.evaluate(selector => { document.querySelector(`${selector} p[aria-live]`).textContent = ''; }, PANEL);
+        await button(page, name).click();
+        await wait(page, 100);
+        check(`${name} says so`, await liveRegion(page) === 'Opening the input.', await liveRegion(page));
+    }
+
+    await page.evaluate(() => window.__refuse(new DOMException('no', 'NotAllowedError')));
+    await wait(page, 100);
+    check('refused, the reading is Stopped', await readout(page) === 'Stopped.', await readout(page));
+    check('Stop is Start again', await button(page, 'Start').getAttribute('aria-pressed') === 'false');
+    check('and why is said', /not allowed to use the input/.test(await liveRegion(page)), await liveRegion(page));
+
+    await gate();
+    await button(page, 'Start').click();
+    await wait(page, 100);
+    await button(page, 'Stop').click();
+    await wait(page, 100);
+    check('Stop while waiting goes back to Stopped', await readout(page) === 'Stopped.', await readout(page));
+    await page.evaluate(() => window.__open());
+    await wait(page, 500);
+    check('and allowing it afterwards does not start it', await readout(page) === 'Stopped.', await readout(page));
+
+    // Allowed at once: "Listening." comes within a quarter of a second and must not be held back.
+    await page.evaluate(selector => {
+        window.__inputGate = null;
+        window.__readouts = [];
+        const element = document.querySelector(`${selector} h2 + p`);
+        new MutationObserver(() => window.__readouts.push(element.textContent)).observe(element, { childList: true });
+    }, PANEL);
+    await button(page, 'Start').click();
+    await wait(page, 1500);
+    const readouts = await page.evaluate(() => window.__readouts);
+    check('allowed at once, opening then listening then a note',
+        readouts[0] === 'Opening the input.' && readouts[1] === 'Listening.' && /^E2, /.test(readouts[2]), readouts.join(' | '));
 });
 
 console.log('=== E2, in tune ===');

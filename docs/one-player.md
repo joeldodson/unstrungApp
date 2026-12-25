@@ -708,7 +708,9 @@ The same day the fixes were read over again, and the checks run. Things changed 
    A track or progression starting stops Play, which has no place to keep, and the Chords item's
    status line says "Stopped: a track or progression started." only if Play was loading or
    sounding (`quietGroup`, `stopChordPlayback`). A Play still loading its samples does not then
-   start. The pattern preview still plays beside any of them.
+   start. The pattern preview still plays beside any of them. **Replaced 2026-12-24:** everything
+   that makes sound now plays on its own, the preview included, and `quietGroup` is gone. See
+   `one-activity-at-a-time.md`.
 2. **An interruption stops the Chords item's Play.** The interruption handler looked only at
    transports with a player state, which Play's has none of, so a call left what Play had
    scheduled to carry on when the sound came back. It now stops, as the pattern preview does, and

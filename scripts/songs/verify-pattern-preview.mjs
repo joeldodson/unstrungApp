@@ -4,7 +4,7 @@
 // - It plays the pattern at once, with no count-in, a strum on each beat of Down Only in 2/4 at the
 //   preview's tempo, and a metronome click on each beat with it.
 // - It goes on past its eight measures, Loop being on.
-// - It leaves a progression playing in another item alone.
+// - It stops a progression playing in another item (docs/one-activity-at-a-time.md).
 // - The chord library playing stops it, and its button reads Play again.
 //
 // Drives the Electron app on a scratch profile, judged from the DOM and from the times sounds are
@@ -51,7 +51,7 @@ const pressInPanel = label => page.evaluate(text => {
 try {
     // Showing another item pauses a progression unless this setting is off (docs/one-player.md,
     // decision 7), and the preview is in another item; with it off, what is checked is that the
-    // preview itself leaves the progression alone.
+    // preview itself stops the progression.
     await runMenuCommand(page, 'settings');
     await wait(800);
     await page.evaluate(() => {
@@ -88,12 +88,11 @@ try {
     await pressInPanel('Play');
     await wait(5000);
     check('it plays, the button reading Pause', (await playButton('Strumming Patterns'))?.label === 'Pause');
-    check('the progression is still playing', (await playButton('Chord Practice'))?.pressed === 'true',
+    check('the progression has stopped', (await playButton('Chord Practice'))?.pressed === 'false',
         JSON.stringify(await playButton('Chord Practice')));
 
-    // The preview's sounds are those laid out after Play was pressed and in the preview's own
-    // schedule; the progression's are mixed in, so they are told apart by being on the preview's
-    // grid: a beat a second from its first strum.
+    // The preview's sounds are those laid out after Play was pressed: a beat a second from its
+    // first strum.
     const starts = await page.evaluate(() => window.__starts);
     const pressedAt = Math.min(...starts.map(s => s.now));
     const clicks = starts.filter(s => s.length < 0.1).map(s => s.when).sort((a, b) => a - b);

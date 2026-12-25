@@ -196,7 +196,7 @@ try {
     await page.evaluate(() => window.__songPlay.click());
     check('starting the track again plays it', await waitPressed('__songPlay'));
     const stoppedSaid = await page.waitForFunction(() =>
-        document.getElementById('chords-status').textContent === 'Stopped: a track or progression started.',
+        document.getElementById('chords-status').textContent === 'Stopped.',
     null, { timeout: 5000 }).then(() => true, () => false);
     check('and stops Play Selected Chords, its status line saying so', stoppedSaid,
         await page.evaluate(() => document.getElementById('chords-status').textContent));
@@ -213,7 +213,7 @@ try {
     await pause(1500);
     const chordStatus = await page.evaluate(() => document.getElementById('chords-status').textContent);
     check('and Play stops loading and never starts, saying so',
-        chordStatus === 'Stopped: a track or progression started.', chordStatus);
+        chordStatus === 'Stopped.', chordStatus);
     await page.evaluate(() => window.__songPlay.click());
     await waitPressed('__songPlay', false);
 

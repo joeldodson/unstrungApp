@@ -77,6 +77,18 @@ The reasoning, the blockers (sample size, reserved browser shortcuts,
 background-tab timers, folder access) and a plan for guitar input and
 analysis are in `docs/web-deployment-and-guitar-input.md`.
 
+# One activity at a time
+
+Everything that makes sound, and the tuner, is done on its own: playing a
+song or progression, trying a strumming pattern, playing chords, listening
+to samples, the metronome, tuning. Starting one always stops the one
+before it, and the status bar says what stopped. Never support two
+together. Leaving an item also stops what it was doing, except the
+metronome, which plays on so a song can be read to its clicks. A new
+feature that makes sound joins the rule through `stopOtherActivities` in
+`src/renderer/renderer.js`. Joel's rule of 2026-12-24; read
+`docs/one-activity-at-a-time.md` before reopening it.
+
 # Design notes
 
 `docs/` holds records of design discussions and investigations; its
