@@ -10,6 +10,41 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.13.0 - Chord Voicings, One Activity at a Time
+
+Published 2026-12-24.
+
+0.13.0 lets you choose how each chord of a progression is played, makes unstrung do one thing with sound at a time, and adds a practice progression in the key of A.
+
+### Choosing a Voicing
+
+A voicing is one way of playing a chord: which strings, at which frets. In the progression editor, each chord in the current measure now has a Voicing list after the chord field, such as "Voicing for F, measure 1". It starts on the chord library's default. tab from the chord field takes the chord and goes to the list.
+
+A voicing is for that chord in that measure only. It's saved with the progression, and opening a file now keeps the strings and frets it has. Before, every chord opened in the default voicing.
+
+Chords Used says a voicing other than the default after the chord's name, such as "F, voicing 3". Wherever a chord's details expand, they name the voicing.
+
+### One Activity at a Time
+
+Playing a song, a progression, a strumming pattern or chords, listening to the guitar samples, the metronome and the tuner are now each done on their own. Starting one stops whichever was going, and the status bar says what stopped, such as "The metronome stopped."
+
+Showing another open item also stops what you were doing. The metronome is the exception: it keeps clicking until you start something else, so you can read a song's measures and play them to the clicks.
+
+### Built-in Practice Progressions
+
+Level 1 has a new progression in the key of A, which practices the change between A and E. There are now 27.
+
+Level 3 now plays F as the small F on four strings, as its description says. It had been playing the full barre.
+
+### Smaller Changes
+
+- When nothing is open, unstrung names the tools that need no song file: the Metronome, Tuner, Chord Library and Built-in Practice Progressions.
+- A progression's Playback Settings says that changes there aren't saved, in a line after the heading and once in the status bar at the first change.
+- Add measure says "Selection started over." when the measure is already in the selection and the selection becomes that measure alone.
+- The tuner says "Opening the input." while it waits for the microphone, where it said "Stopped."
+- A progression that opens on a missed stroke keeps its first chord's name when it's opened again.
+- What Is unstrung? suggests generating a chord progression first, which needs no file.
+
 ## unstrung 0.12.3 - Time Signature for Playback
 
 Published 2026-12-08.
