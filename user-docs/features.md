@@ -578,7 +578,9 @@ At a slower tempo it takes longer, since each section is still played the same n
 To stay on one section, uncheck Play using play order, choose the section from the Section dropdown in Measures to Play, and check Loop.
 Save Progression asks for a name and a place, and offers the BiPP's name.
 
-A progression has a single key, so the Blues chords BiPP is in A major, and the chords outside it are marked as outside the key.
+A progression has a single key, and any chords from outside it are marked as outside the key.
+Level 1's Key of A BiPP, which practices the change between A and E, borrows C, G and Dm.
+The Blues chords BiPP is in A major too, though its chords come from several keys.
 
 ### The Progression
 

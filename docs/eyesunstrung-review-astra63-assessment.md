@@ -8,9 +8,10 @@ Astra used no screen reader, microphone, guitar or desktop build. Its main claim
 against the code, the articles and the documentation, not by running the app. Its facts held up
 almost everywhere. Items marked "found while checking" are not in its report.
 
-Status on 2026-12-24: all seven Definitely fix items are fixed. Items 2, 3 and 4 are in the
-eyesunstrung repository and reach the site when its main branch is pushed; 5 and 6 reach it with the
-next unstrung release. Might fix 1 to 3 are decided and built. Items 4 to 7 there are not decided.
+Status on 2026-12-24: all seven Definitely fix items are fixed. Items 2, 3 and 4, Might fix 5 and 7
+and the article link in Might fix 6 are in the eyesunstrung repository and reach the site when its main
+branch is pushed; the rest reaches it with the next unstrung release. All seven Might fix items
+are decided and done.
 
 ## Definitely fix
 
@@ -60,16 +61,23 @@ next unstrung release. Might fix 1 to 3 are decided and built. Items 4 to 7 ther
    is now.
 4. **No built-in progression changes from A to E,** which Introducing Chords lists among the changes
    to practice first. Suggested: a Key of A progression in Level 1. Joel removed the A ones on
-   2026-12-05 to keep to single keys.
+   2026-12-05 to keep to single keys. **Decided and built 2026-12-24:** Level 1 has a Key of A
+   progression of five three-chord sections, three of them with A and E. See Key of A added, in
+   `built-in-practice-progressions.md`.
 5. **The tuner's chime needs 2 cents and the words "in tune" need 3,** so the words can come without
-   the chime. Documented. Suggested: a sentence in Tuning the Guitar.
+   the chime. Documented. Suggested: a sentence in Tuning the Guitar. **Decided and done 2026-12-24:**
+   the article says so after "If it says in tune, move on to the next string." The app is unchanged.
 6. **Getting Started assumes a song file,** saying .gp files are "all over the web", while Resources
    says Songsterr needs a subscription. Joel's own writing, so his call. Your First Chord
-   Progression could link to the web app directly, as Tuning the Guitar does.
+   Progression could link to the web app directly, as Tuning the Guitar does. **Decided and done
+   2026-12-24:** Getting Started suggests generating a progression first, which needs no file, then
+   opening a .gp file "if you have" one, with a link to Resources. The article links to the web app.
 7. **G and A show a different fingering from the articles'.** Chords Used shows the library's first,
    and the articles teach the second. The frets are the same and only the fingers differ, so
    choosing a voicing does not settle it. See Fingers are not in the file, in
-   `chord-voicings-in-progressions.md`.
+   `chord-voicings-in-progressions.md`. **Decided and done 2026-12-24:** Joel chose to explain it in
+   the article over making the article's fingerings option 1 in the library. Introducing Chords says,
+   for G and for A, which voicing option each fingering is and that Chords Used shows option 1.
 
 ## Suggestions for engaging a blind player
 
@@ -107,8 +115,8 @@ exercises, practicing two chords, and listen then play pass it best.
 ## Order of work
 
 1. Voicings in progressions, chosen first by Joel on 2026-12-24. Built that day.
-2. The rest of the two fix lists, one at a time. Definitely fix 2 to 7 were done on 2026-12-24. Each
-   Might fix item is next, and needs Joel's decision before anything changes.
+2. The rest of the two fix lists, one at a time. Definitely fix 2 to 7 were done on 2026-12-24. The
+   Might fix items were decided and done the same day.
 3. Service or resource, and how the site and app should change, to be discussed after the fixes.
 
 ## Where each fix goes

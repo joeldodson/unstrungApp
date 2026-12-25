@@ -166,14 +166,16 @@ The general layout of unstrung is described, including heading structure and dif
 I like to think the unstrung app is fairly intuitive.
 It opens with nothing but a menu button.
 Try pressing that button and arrowing up and down to hear the various options.
-Try opening a .gp file (they are all over the web) and read through the content it generates.
-There is a logical heading structure, and all form elements have descriptive labels.
-Once you are familiar with the layout, and you have some files in the Recent Files menu, it's quite easy to jump around and find exactly what you want.
 
 Try generating a practice chord progression.
 Read through the content it generates.
 Hopefully you will find the structure intuitive and usable.
 You can save chord progressions and get back to them quickly.
+
+If you have a .gp file, try opening it and read through the content it generates.
+[Resources](/unstrung/docs/resources/) says where I've found them.
+There is a logical heading structure, and all form elements have descriptive labels.
+Once you are familiar with the layout, and you have some files in the Recent Files menu, it's quite easy to jump around and find exactly what you want.
 
 I'd love to hear if you've found unstrung useful.
 The footer of every page on eyesunstrung.vip has contact information.

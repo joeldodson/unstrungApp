@@ -55,6 +55,11 @@ const LEVELS = [
         { key: 'D', mode: 'major', bipps: [
             ['D G A', 'D Em A', 'D Em G', 'Em G A', 'D C G']
         ] },
+        // The changes between A and E. A, D and E is the only trio on the list that stays in A
+        // major, so the other sections borrow C, G and Dm, which the tab marks as outside the key.
+        { key: 'A', mode: 'major', bipps: [
+            ['A D E', 'A Dm E', 'A G E', 'A G D', 'A C D']
+        ] },
         { key: 'E', mode: 'minor', bipps: [
             ['Em C D', 'Em Am D', 'Em G D', 'Em Am C', 'Em C G'],
             ['Em C G D', 'Em Am C D', 'Em G Am D', 'Em Am G C']

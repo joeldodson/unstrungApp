@@ -75,6 +75,10 @@ const all = allPracticeProgressions();
     const offList = [...used].filter(symbol => !BIPP_CHORDS.includes(symbol));
     check('every chord is on the list', offList.length === 0, offList.join(', '));
     const unused = BIPP_CHORDS.filter(symbol => !used.has(symbol));
+    // Introducing Chords on eyesunstrung.vip names this among the changes to practice first.
+    const together = (level, a, b) => levels[level - 1].bipps.some(bipp =>
+        bipp.sections.some(s => s.symbols.includes(a) && s.symbols.includes(b)));
+    check('Level 1 has the change between A and E', together(1, 'A', 'E'));
     check('every chord on the list is used', unused.length === 0, unused.join(', '));
     const missing = BIPP_CHORDS.filter(symbol => !findInLibrary(parseBippChord(symbol)));
     check('every chord is in the chord library', missing.length === 0, missing.join(', '));

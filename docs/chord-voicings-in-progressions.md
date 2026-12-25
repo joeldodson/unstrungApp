@@ -43,7 +43,8 @@ a measure has upstrokes only, the shape may be read as the other one, and what i
 
 G's options 1 and 2 are the same frets with different fingers, and so are A's. The file could not
 tell them apart after saving, so the editor lists such voicings once, under the first number: G
-offers 1, 3, 4, 5 and 6. Introducing Chords teaches option 2 for both. Keeping fingers needs
+offers 1, 3, 4, 5 and 6. Introducing Chords teaches option 2 for both, and says that
+Chords Used shows option 1. Joel chose that on 2026-12-24 over swapping the two in the library. Keeping fingers needs
 alphaTex's `lf` marks, proposed in `your-own-chords.md`.
 
 ## The editor

@@ -166,13 +166,13 @@ disclosures are plain `<details>`, as the Settings dialog already uses, and read
 
 ## The catalog
 
-26 BiPPs, every chord on the list used, in `src/shared/practiceProgressions.mjs`, which is the
+27 BiPPs, every chord on the list used, in `src/shared/practiceProgressions.mjs`, which is the
 record of every section and its chords. Level 2 adds the sevenths to Level 1's chords, and Level 3
 adds F and Bm. A section uses a chord or its seventh, never both, except where the seventh is a step
 to the next chord, as in D D7 G.
 
-- **Level 1, open major and minor chords:** key of G (3 and 4 chords), C (3 and 4), D (3), E minor (3
-  and 4), A minor (3 and 4). Nine BiPPs.
+- **Level 1, open major and minor chords:** key of G (3 and 4 chords), C (3 and 4), D (3), A (3), E
+  minor (3 and 4), A minor (3 and 4). Ten BiPPs.
 - **Level 2, sevenths:** key of G (3 and 4), C (3 and 4), D (3 and 4), E minor (3 and 4), and Blues
   chords (3, four sections). Nine BiPPs.
 - **Level 3, F and Bm:** key of C (3 and 4), A minor (3 and 4), D (3 and 4), G (3 and 4). Eight BiPPs.
@@ -198,6 +198,20 @@ suggestions. The draft grouped some BiPPs under two keys, so they were made sing
   Am7 B7, and E E7 A B7 became Em G C B7.
 - The Blues chords span four keys and take A major's. The tab marks D7, G7, C7 and B7 as outside it,
   which is true, and the Metadata line counts them.
+
+### Key of A added
+
+Added on 2026-12-24, after Astra's review found that no BiPP changed between A and E, one of the
+changes Introducing Chords says to practice first. The change had gone when Key of A and A minor
+became Key of A minor.
+
+Level 1's Key of A has five sections of three chords: A D E, A Dm E, A G E, A G D and A C D. The
+first is the only trio on the chord list that stays in A major, since Bm is in Level 3 and C#m and
+F#m are not on the list. The others borrow C, G and Dm, common in songs in A, and the tab marks them
+as outside the key. Three sections hold the change between A and E. There is no four-chord one.
+
+Joel chose this over swapping Key of D's D C G, which has the same chords as Key of G's G C D, for D
+E A. Claude chose the four borrowed sections.
 
 ## Not the generator's levels
 

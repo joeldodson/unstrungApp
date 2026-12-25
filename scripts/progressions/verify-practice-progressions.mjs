@@ -109,11 +109,11 @@ try {
     check('focus starts on it', dialog.focusedTag === 'SUMMARY' && dialog.focusedText === 'How Built-in Practice Progressions Work', dialog.focusedText);
     check('three levels, collapsed, each saying how many progressions',
         dialog.levels.map(l => l.summary).join(' | ') ===
-            'Level 1: Open major and minor chords, 9 progressions | Level 2: Sevenths, 9 progressions | Level 3: F and Bm, 8 progressions' &&
+            'Level 1: Open major and minor chords, 10 progressions | Level 2: Sevenths, 9 progressions | Level 3: F and Bm, 8 progressions' &&
         dialog.levels.every(l => !l.open), dialog.levels.map(l => l.summary).join(' | '));
     const labels = dialog.levels.flatMap(l => l.bipps.map(b => b.label));
     check('every progression is a button named by its chords and how many per section',
-        labels.length === 26 && labels.every(label => /^Chords: [A-G][^,]*(, [A-G][^,]*)* and [A-G]\w*, [34] per section$/.test(label)),
+        labels.length === 27 && labels.every(label => /^Chords: [A-G][^,]*(, [A-G][^,]*)* and [A-G]\w*, [34] per section$/.test(label)),
         labels.find(label => !/^Chords: .+ and .+, [34] per section$/.test(label)) ?? `${labels.length} buttons`);
     check('no two in a level named alike', dialog.levels.every(l => new Set(l.bipps.map(b => b.label)).size === l.bipps.length));
     check('the first is Chords: G, Am, C, D and Em, 3 per section', labels[0] === 'Chords: G, Am, C, D and Em, 3 per section', labels[0]);
@@ -240,12 +240,25 @@ try {
         `${(text.match(/\\ro/g) ?? []).length} \\ro, ${(text.match(/\\rc 11/g) ?? []).length} \\rc 11`);
     check('at 50 beats a minute', /\\tempo 50\b/.test(text), text.match(/\\tempo \S+/)?.[0]);
 
-    console.log('\n=== Closing one unchanged ===');
     const openBippById = id => page.evaluate(bippId => {
         const bipp = document.querySelector(`button.bipp[data-bipp-id="${bippId}"]`);
         bipp.closest('details.bipp-level').open = true;
         bipp.click();
     }, id);
+
+    console.log('\n=== The key of A ===');
+    await runMenuCommand(page, MENU.practiceProgressions);
+    await waitFor(() => document.getElementById('bipp-dialog').open);
+    await openBippById('level-1-key-of-a-3');
+    await waitFor(() => !document.getElementById('bipp-dialog').open);
+    await page.waitForTimeout(300);
+    const keyOfA = await tabState();
+    check('opens in A major, five sections, the chords outside A marked so',
+        keyOfA.heading === 'Chord Practice - Level 1, Key of A, 3 chords' &&
+        keyOfA.progressionHeading === 'Progression (30 measures)' && Number(keyOfA.outsideKey) > 0,
+        `${keyOfA.heading} / ${keyOfA.progressionHeading} / ${keyOfA.outsideKey}`);
+
+    console.log('\n=== Closing one unchanged ===');
     await runMenuCommand(page, MENU.practiceProgressions);
     await waitFor(() => document.getElementById('bipp-dialog').open);
     await openBippById('level-3-key-of-c-3');
