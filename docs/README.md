@@ -62,6 +62,9 @@ eyesunstrung.vip.
 - `note-timing.md` -- why notes sounded behind the metronome's clicks (the pick noise at the start
   of every recording), measured for every recording, and starting each note early by its attack.
   Built 2026-10-22.
+- `chord-voicings-in-progressions.md` -- choosing a chord's voicing in the progression editor, kept as
+  the frets in the file with nothing added to the format; the small F in the practice progressions;
+  why fingers are not kept. Built 2026-12-24.
 - `your-own-chords.md` -- adding fingerings and new chords of your own to the chord library, why
   not to send them to chords-db, and carrying them in .atex progressions with alphaTex's `lf`
   finger marks so a reader can add them. Proposed 2026-11-01, not built.
@@ -84,6 +87,9 @@ eyesunstrung.vip.
 - `project-review-2026-11-assessment.md` -- each of those findings checked against the code and
   the song files the same day: all accurate, two with their intent or effect overstated, and one
   related gap in reading second voices.
+- `eyesunstrung-review-astra63-assessment.md` -- ChatGPT Astra's review of eyesunstrung.vip and the web
+  app, checked on 2026-12-24 and sorted: what to fix, what might be fixed, and its suggestions for
+  engaging blind players. The running list of what is done.
 - `removing-musicfiles.md` -- which scripts and documents depend on the ignored `musicfiles`
   folder, and a way to point them at a song folder outside the repository. Notes from 2026-11-11,
   nothing changed.

@@ -156,7 +156,9 @@ try {
     const said = await page.evaluate(selector => document.querySelector(selector)
         .querySelector('.audio-track p[aria-live="polite"]:not([role])')?.textContent, VISIBLE_PANEL);
     check('Where Am I counts no beat past 3', /beat [123]\b/.test(said ?? '') && !/beat [4-9]/.test(said ?? ''), said ?? where);
-    await clickInPanel('Pause');
+    // Two measures at 240 last 1.5 seconds, so on a busy machine it may have ended by itself.
+    await page.evaluate(selector => [...document.querySelector(selector).querySelectorAll('button')]
+        .find(b => b.textContent === 'Pause')?.click(), VISIBLE_PANEL);
     await setField('Tempo', '60');
 
     console.log('\nBack to as written');
@@ -227,7 +229,7 @@ try {
         };
     });
     let e = await editorFields();
-    check('it follows the time signature, before the pattern', e.labels.join(' | ') ===
+    check('it follows the time signature, before the pattern', e.labels.slice(0, 6).join(' | ') ===
         'Key | Beats per measure | Note value that gets one beat | Tempo in beats per minute, 15 to 300 | Strumming pattern | Feel',
         e.labels.join(' | '));
     check('it shows the tempo saved, 60, not the 90 playing', e.tempo === '60', e.tempo);

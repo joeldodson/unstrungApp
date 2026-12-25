@@ -8,8 +8,9 @@
 //                  repeatStart?, repeatCount? }] }
 //
 // `beat` is where a chord starts, counted from 1 as players count; the first chord of a measure
-// is at 1. `frets` is optional, [{ string, fret }] in tab numbering, and defaults to the chord
-// library's preferred voicing. `slots` are strumming pattern slots (strummingPatterns.mjs).
+// is at 1. `frets` is [{ string, fret }] in tab numbering. A progression's chord has `frets` only
+// where its voicing is not the chord library's default (docs/chord-voicings-in-progressions.md).
+// `slots` are strumming pattern slots (strummingPatterns.mjs).
 //
 // Writing gives alphaTex text, which alphaTab's AlphaTexImporter turns into a `Score`, so this
 // module needs no alphaTab import. Reading takes the `Score` object it is handed, the same way
@@ -104,10 +105,53 @@ export function libraryFrets(library, chord) {
     const voicing = voicings.find(v => v.confidence === 'canonical')
         ?? voicings.find(v => v.confidence === 'common') ?? voicings[0];
     if (!voicing) return null;
+    return voicingFrets(voicing);
+}
+
+/** A library voicing's open and fretted strings, [{ string, fret }], string 6 first. */
+export function voicingFrets(voicing) {
     return voicing.strings
         .filter(s => s.play !== 'muted')
         .map(s => ({ string: s.string, fret: s.fret }))
         .sort((a, b) => b.string - a.string);
+}
+
+/** Whether two fingerings play the same strings at the same frets. */
+export function sameFrets(a, b) {
+    return !!a && !!b && fretsKey(a) === fretsKey(b);
+}
+
+/** What a chord with no voicing of its own is played as: the library's default, or its spelling. */
+export function defaultFrets(library, chord) {
+    return libraryFrets(library, chord) ?? spelledFrets(chord);
+}
+
+/**
+ * `frets` as a progression keeps them with a chord: string 6 first, or null where they are the
+ * default, which is then not kept (docs/chord-voicings-in-progressions.md).
+ */
+export function ownFrets(library, chord, frets) {
+    if (!frets?.length || sameFrets(frets, defaultFrets(library, chord))) return null;
+    return frets.map(f => ({ string: f.string, fret: f.fret })).sort((a, b) => b.string - a.string);
+}
+
+/**
+ * The voicings a chord can be given in a progression, [{ voicing, number, frets }]: `number` is
+ * its option in the Chord Library, from 1. A file holds frets and no fingers, so of two voicings
+ * that differ only in their fingers, as G's first two do, only the first is listed.
+ */
+export function voicingChoices(entry) {
+    const choices = [];
+    for (const [index, voicing] of (entry?.voicings ?? []).entries()) {
+        const frets = voicingFrets(voicing);
+        if (!choices.some(c => sameFrets(c.frets, frets))) choices.push({ voicing, number: index + 1, frets });
+    }
+    return choices;
+}
+
+/** Frets as they are commonly written, string 6 first and x for a string not played: "x x 3 2 1 1". */
+export function fretsText(frets) {
+    return [6, 5, 4, 3, 2, 1].map(string => frets.find(f => f.string === string)?.fret ?? 'x').join(' ');
 }
 
 /**
@@ -198,10 +242,10 @@ export function songFromProgression(progression, {
             // A section's name on the measure where it starts, written as \section
             // (docs/progression-sections.md). Until 2026-11-29 progressions had none.
             section: chord.section ?? null,
-            chords: [{ root: chord.root, suffix: chord.suffix, beat: 1 }, ...(chord.laterChords ?? [])]
+            chords: [{ root: chord.root, suffix: chord.suffix, beat: 1, frets: chord.frets }, ...(chord.laterChords ?? [])]
                 .map(c => ({
                     root: c.root, suffix: c.suffix, beat: c.beat,
-                    frets: libraryFrets(library, c) ?? spelledFrets(c)
+                    frets: c.frets ?? defaultFrets(library, c)
                 })),
             // The measure of its pattern this measure plays, for a pattern of several measures.
             pattern: { slotsPerBeat: measurePatterns[index].strokes.slotsPerBeat, slots: measurePatterns[index].strokes.slots }
@@ -547,12 +591,19 @@ function chordDiagramFrets(chord) {
 
 /**
  * The whole fingering of a chord whose first strike is an upstroke, which writes only its top
- * strings: the diagram printed with its name, or the library's shape, whichever has those top
- * strings. Otherwise the strike's own strings, as an upstroke of every string is.
+ * strings: the chord's next downstroke in the measure, the diagram printed with its name, the
+ * library's default or another of its voicings, whichever first has those top strings. Otherwise
+ * the strike's own strings, as an upstroke of every string is. The downstroke comes first because
+ * a file has one diagram for a name, while a progression may play the name in two voicings.
  */
-function upstrokeChordFrets(pending, beat, song) {
+function upstrokeChordFrets(pending, beat, song, following) {
     const struck = fretsKey(beat.frets);
-    const candidates = [pending.diagram, libraryFrets(song.library, pending) ?? spelledFrets(pending)];
+    const until = following.findIndex(b => b.chordName);
+    const down = (until < 0 ? following : following.slice(0, until))
+        .find(b => b.kind === 'strike' && b.direction !== 'up');
+    const entry = song.index.byName.get(chordDisplayName(pending));
+    const candidates = [down?.frets, pending.diagram, defaultFrets(song.library, pending),
+        ...(entry?.voicings ?? []).map(voicingFrets)];
     return candidates.find(frets => frets && fretsKey(upstrokeFrets(frets)) === struck) ?? beat.frets;
 }
 
@@ -571,8 +622,7 @@ export function chordIndex(library) {
     for (const entry of library?.chords ?? []) {
         byName.set(chordDisplayName(entry), entry);
         for (const voicing of entry.voicings ?? []) {
-            const frets = voicing.strings.filter(s => s.play !== 'muted').map(s => ({ string: s.string, fret: s.fret }));
-            const key = fretsKey(frets);
+            const key = fretsKey(voicingFrets(voicing));
             // The first entry to claim a shape keeps it; see chordDisplayName's caveats about
             // shapes filed under more than one name.
             if (!byFrets.has(key)) byFrets.set(key, entry);
@@ -603,6 +653,14 @@ function readBar(bar, song, stringCount, context) {
         if (read.reason) return { reason: `it has ${read.reason}`, context: { ringing: actualRinging, named: context.named } };
         raw.push(read);
     }
+    // A chord named on a rest that opens the bar with nothing ringing starts there: it is how a
+    // first measure whose pattern opens on a miss is written. Until 2026-12-24 the name was passed
+    // over, and an upstroke after it was named from its top strings alone, E9 as Abm7b5.
+    if (raw[0]?.kind === 'rest' && !context.ringing && beats[0].hasChord && beats[0].chord
+        && raw.some(b => b.kind === 'strike')) {
+        raw[0].chordName = beats[0].chord.name;
+        raw[0].diagram = chordDiagramFrets(beats[0].chord);
+    }
     const otherVoices = (bar.voices ?? []).slice(1).some(v => (v.beats ?? []).some(b => !b.isRest && b.notes.length));
     if (otherVoices) return { reason: 'it has more than one voice', context: { ringing: null, named: context.named } };
 
@@ -614,16 +672,16 @@ function readBar(bar, song, stringCount, context) {
     let current = context.named;
     let pending = null;
     const changes = [];
-    for (const beat of raw) {
+    for (const [index, beat] of raw.entries()) {
         if (beat.chordName) {
             const entry = song.index.byName.get(beat.chordName);
             if (!entry) return fail(`it names a chord unstrung does not know, ${beat.chordName}`);
             // A chord named and not struck before the next is named, as C is in G C@2.5 D played
-            // on the beat: it still starts where it is named, with the library's shape.
+            // on the beat: it still starts where it is named, in its diagram's shape.
             if (pending) {
                 current = {
                     root: pending.root, suffix: pending.suffix,
-                    frets: libraryFrets(song.library, pending) ?? spelledFrets(pending)
+                    frets: pending.diagram ?? defaultFrets(song.library, pending)
                 };
                 if (!current.frets) return fail(`it names ${chordDisplayName(pending)}, which has no fingering`);
                 changes.push({ tick: pending.tick, chord: current });
@@ -633,7 +691,7 @@ function readBar(bar, song, stringCount, context) {
         if (beat.kind !== 'strike') continue;
         const up = beat.direction === 'up';
         if (pending) {
-            const frets = up ? upstrokeChordFrets(pending, beat, song) : beat.frets;
+            const frets = up ? upstrokeChordFrets(pending, beat, song, raw.slice(index + 1)) : beat.frets;
             current = { root: pending.root, suffix: pending.suffix, frets };
             changes.push({ tick: pending.tick, chord: current });
             pending = null;
@@ -650,10 +708,10 @@ function readBar(bar, song, stringCount, context) {
         }
     }
     if (pending) {
-        // Named, but not struck before the bar ends: the library's shape stands in.
+        // Named, but not struck before the bar ends: its diagram's shape stands in.
         current = {
             root: pending.root, suffix: pending.suffix,
-            frets: libraryFrets(song.library, pending) ?? spelledFrets(pending)
+            frets: pending.diagram ?? defaultFrets(song.library, pending)
         };
         if (!current.frets) return fail(`it names ${chordDisplayName(pending)}, which has no fingering`);
         changes.push({ tick: pending.tick, chord: current });
@@ -732,6 +790,13 @@ function keyFromSignature(signature, type) {
     return key ? { key, mode } : { key: null, mode };
 }
 
+/** Whether a staff is a six-string guitar in standard tuning, with no capo or transposition. */
+function isStandardFretting(staff) {
+    const tuning = [...(staff?.tuning ?? [])].sort((a, b) => b - a);
+    return tuning.length === 6 && tuning.every((midi, index) => midi === STANDARD_TUNING_MIDI[index + 1])
+        && !staff.capo && !staff.transpositionPitch;
+}
+
 /**
  * Reads one track of a `Score`, the first unless told, into a song: each measure in its simplest
  * form.
@@ -755,6 +820,8 @@ export function readSongFromScore(score, { library, trackIndex = 0 }) {
         // The feel every bar states, one of FEELS' ids or null for straight; `feelChanges` when the
         // bars state more than one. Swung when it is triplet eighths.
         ...readFeel(score.masterBars ?? []),
+        // Whether a fret sounds as it does in a progression, which has no tuning or capo.
+        standardFrets: isStandardFretting(staff),
         measures: []
     };
     const stringCount = staff?.tuning?.length ?? 6;
@@ -834,19 +901,25 @@ export function progressionFromSong(song, { library, maxMeasures = 256, own = []
     }
     // The sections, written out in play order, each once again, with the play order and any
     // renamed (docs/progression-sections.md, Play order). The limit is on the measures kept.
-    const folded = foldPlayOrder(song.measures, sameMeasureHeard);
+    const folded = foldPlayOrder(song.measures, (a, b) => sameMeasureHeard(a, b, song.standardFrets));
     if (folded.measures.length > maxMeasures) return { error: `it has more than ${maxMeasures} measures` };
 
+    // A chord's voicing, where it is not the default. Until 2026-12-24 every chord opened in the
+    // default, whatever the file played; one in a file with another tuning or a capo still does.
+    const voiced = chord => {
+        const frets = song.standardFrets ? ownFrets(library, chord, chord.frets) : null;
+        return { root: chord.root, suffix: chord.suffix, ...(frets ? { frets } : {}) };
+    };
     const chords = [];
     const patterns = [];
     for (const measure of folded.measures) {
         const [chord, ...later] = measure.chords;
         patterns.push({ slotsPerBeat: measure.pattern.slotsPerBeat, slots: measure.pattern.slots });
         chords.push({
-            root: chord.root, suffix: chord.suffix,
+            ...voiced(chord),
             // Kept, so a song file with sections keeps them when opened as a progression.
             ...(measure.section ? { section: measure.section } : {}),
-            ...(later.length ? { laterChords: later.map(c => ({ root: c.root, suffix: c.suffix, beat: c.beat })) } : {})
+            ...(later.length ? { laterChords: later.map(c => ({ ...voiced(c), beat: c.beat })) } : {})
         });
     }
     // Runs matching a named pattern of several measures, the player's own (`own`, as settings keep
@@ -891,13 +964,13 @@ export function progressionFromSong(song, { library, maxMeasures = 256, own = []
 }
 
 /**
- * Whether two measures read from a file play the same: their chords, where each starts, and their
- * strokes. A section played again matches in all of these, so opening and saving never changes
+ * Whether two measures read from a file play the same: their chords, where each starts, their
+ * strokes and, with `voicings`, the frets of each chord. A section played again matches in all of these, so opening and saving never changes
  * how a file sounds (docs/progression-sections.md, Play order).
  */
-function sameMeasureHeard(a, b) {
+function sameMeasureHeard(a, b, voicings) {
     const heard = measure => JSON.stringify([
-        measure.chords.map(chord => [chord.root, chord.suffix, chord.beat]),
+        measure.chords.map(chord => [chord.root, chord.suffix, chord.beat, voicings ? fretsKey(chord.frets ?? []) : null]),
         measure.pattern?.slotsPerBeat ?? null, measure.pattern?.slots ?? null
     ]);
     return heard(a) === heard(b);

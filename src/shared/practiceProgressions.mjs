@@ -17,6 +17,14 @@ export const BIPP_BEAT_UNIT = 4;
 export const BIPP_CHORDS = Object.freeze('G C D A E F Dm Am Em Bm B7 D7 C7 E7 G7 Em7 A7 Am7'.split(' '));
 
 /**
+ * Chords a BiPP plays in a voicing other than the chord library's default, by name, string 6 first:
+ * F is the small F on four strings, x x 3 2 1 1 (docs/built-in-practice-progressions.md).
+ */
+export const BIPP_VOICINGS = Object.freeze({
+    F: [{ string: 4, fret: 3 }, { string: 3, fret: 2 }, { string: 2, fret: 1 }, { string: 1, fret: 1 }]
+});
+
+/**
  * How many times a section is played, by its chords, how many sections its BiPP has and which
  * section it is (from 0), so a BiPP lasts 20 to 22 minutes at 50 beats a minute (Joel, 2026-12-08):
  *
@@ -317,6 +325,7 @@ export function practiceProgression(bipp) {
     const chords = bipp.sections.flatMap(section => section.chords.map((chord, index) => ({
         root: chord.root,
         suffix: chord.suffix,
+        ...(BIPP_VOICINGS[chordDisplayName(chord)] ? { frets: BIPP_VOICINGS[chordDisplayName(chord)] } : {}),
         laterChords: [],
         ...(index === 0 ? { section: section.name } : {})
     })));

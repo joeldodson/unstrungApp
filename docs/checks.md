@@ -50,6 +50,7 @@ Run each with `node <script>`; the comment at the top of each says what it takes
 - `scripts/progressions/verify-chord-practice.mjs`
 - `scripts/progressions/verify-chord-search-selection.mjs`
 - `scripts/progressions/verify-chord-tools.mjs`
+- `scripts/progressions/verify-chord-voicings.mjs`
 - `scripts/progressions/verify-count-in-beats.mjs`
 - `scripts/progressions/verify-editor-quit.mjs`
 - `scripts/progressions/verify-frets-to-library.mjs`

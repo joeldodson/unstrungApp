@@ -29,7 +29,9 @@ G, C, D, A, E, F, Dm, Am, Em, Bm, B7, D7, C7, E7, G7, Em7, A7, Am7.
   can be added later. Power chords are a different track.
 
 The chord library has a shape for every chord on the list. A progression plays the library's first
-shape for each chord, which here is:
+shape for each chord except F, whose first shape is the full barre. Until 2026-12-24 this said the
+small F was first, and BiPPs played the barre; now they give F its voicing
+(`chord-voicings-in-progressions.md`). The shapes are:
 
 - F: xx3211, the small F on four strings, not the full barre.
 - Bm: x24432, the barre from the fifth string.

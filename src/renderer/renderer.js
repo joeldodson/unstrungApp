@@ -19,8 +19,8 @@ import {
 } from '../shared/keyChords.mjs';
 import {
     songFromProgression, songToAlphaTex, readSongFromScore, progressionFromSong, alphaTexError, chordIndex,
-    progressionQuarterTempo, cleanScoreText
-, upstrokeFrets
+    progressionQuarterTempo, cleanScoreText, upstrokeFrets, voicingFrets, sameFrets, defaultFrets, ownFrets,
+    voicingChoices, fretsText
 } from '../shared/songScore.mjs';
 import {
     everyBeatDown, formatStrummingPattern, patternsFor, namedPatternLike, parseStrummingPattern, fitPattern,
@@ -44,7 +44,8 @@ import {
 } from '../shared/strummingLayers.mjs';
 import {
     chordsInMeasure, parseMeasureChords, formatMeasureChords, formatBeat, chordsStruckLate, formatHarmony,
-    spokenMeasureWords, spokenMeasureTimes, songSpokenChords, SPOKEN_REPEAT, SPOKEN_WORD_GAP_SECONDS
+    spokenMeasureWords, spokenMeasureTimes, songSpokenChords, SPOKEN_REPEAT, SPOKEN_WORD_GAP_SECONDS,
+    keepVoicings, measureNumbersText
 } from '../shared/measureChords.mjs';
 import { attackSeconds, attackAlignedStart } from '../shared/sampleAttack.mjs';
 import { DEFAULT_TEMPO, MIN_TEMPO, MAX_TEMPO, scoreTempo } from '../shared/tempo.mjs';
@@ -1433,7 +1434,10 @@ function buildVoicingDetails(chord, voicing) {
     summary.textContent = 'Fingering and Notes';
     const list = document.createElement('ul');
     list.setAttribute('role', 'list');
-    appendTextItems(list, describeVoicingRows(chord, voicing));
+    appendTextItems(list, [
+        `${chord.name} - ${baseQualityLabel(chord)}, ${voicingWords(chord, voicing)}`,
+        ...describeVoicingRows(chord, voicing)
+    ]);
     details.append(summary, list);
     return details;
 }
@@ -5026,25 +5030,33 @@ function chordPracticeVoicing(entry) {
 }
 
 /**
- * One chord as a collapsed region: the name alone as the summary, everything else inside.
+ * One chord as a collapsed region: the name as the summary, everything else inside.
  *
- * The summary is only the chord name, deliberately. Working through a progression means reading
- * the chords in order, and anything else on that line is read every time -- so whether a fingering
- * is known is a fact inside, not a qualifier on the name.
+ * The summary is the chord name, and its voicing only where that is not the default: "F, voicing
+ * 3". Working through a progression means reading the chords in order, and anything else on that
+ * line is read every time -- so whether a fingering is known is a fact inside, not a qualifier on
+ * the name. Inside, the voicing is always said, the default included.
+ *
+ * `uses` is how a progression plays the chord, [{ frets, numbers }]: the frets of each voicing, null
+ * for the library's default, and the measures using it. With more than one, each has its own
+ * fingering inside, named by its voicing and its measures.
  */
-function buildChordPracticeRow(chord) {
+function buildChordPracticeRow(chord, uses = [{ frets: null, numbers: [] }]) {
     const item = document.createElement('li');
     const details = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = chordDisplayName(chord);
 
     const list = document.createElement('ul');
     list.setAttribute('role', 'list');
     const entry = chordLibraryEntry(chord);
-    const voicing = chordPracticeVoicing(entry);
     const rows = [];
+    const words = uses.map(use => playedVoicingWords(entry, use.frets));
+    summary.textContent = chordDisplayName(chord) + voicingSummaryWords(words);
 
-    if (entry) rows.push(`${entry.name} - ${baseQualityLabel(entry)}`);
+    if (entry) {
+        rows.push(`${entry.name} - ${baseQualityLabel(entry)}` +
+            (uses.length === 1 && words[0] ? `, ${words[0]}` : ''));
+    }
     if (chord.borrowed) {
         // Said here rather than on the summary, which stays the chord name and nothing else. Why a
         // chord is outside the key is worth knowing when you stop to look at it, not on every pass.
@@ -5056,9 +5068,11 @@ function buildChordPracticeRow(chord) {
         rows.push(`From outside the key of ${chord.outsideKey}`);
     }
 
-    if (voicing) {
-        rows.push(...describeVoicingRows(entry, voicing));
-    } else {
+    const several = uses.length > 1;
+    const [{ frets }] = uses;
+    if (!several && (frets || chordPracticeVoicing(entry))) {
+        rows.push(...playedVoicingRows(entry, frets));
+    } else if (!several) {
         // Stated inside, as one fact among the others. The notes are certain either way, since
         // they come from the chord's interval formula, and they are what a player needs to work
         // a shape out for themselves.
@@ -5067,9 +5081,69 @@ function buildChordPracticeRow(chord) {
     }
 
     appendTextItems(list, rows);
+    if (several) {
+        for (const [index, use] of uses.entries()) {
+            const voicingItem = document.createElement('li');
+            const voicingList = document.createElement('ul');
+            voicingList.setAttribute('role', 'list');
+            appendTextItems(voicingList, playedVoicingRows(entry, use.frets));
+            const which = words[index] ?? 'no known voicing';
+            voicingItem.append(`${which[0].toUpperCase()}${which.slice(1)}, in ${measureNumbersText(use.numbers)}:`,
+                voicingList);
+            list.append(voicingItem);
+        }
+    }
     details.append(summary, list);
     item.append(details);
     return item;
+}
+
+const DEFAULT_VOICING = 'default voicing';
+
+/** Which of a chord's voicings one is: "default voicing", or "voicing 3" by its Chord Library number. */
+function voicingWords(entry, voicing) {
+    return voicing === chordPracticeVoicing(entry) ? DEFAULT_VOICING
+        : `voicing ${entry.voicings.indexOf(voicing) + 1}`;
+}
+
+/** The library voicing with exactly these frets, or null. */
+function libraryVoicingByFrets(entry, frets) {
+    return (entry?.voicings ?? []).find(v => sameFrets(voicingFrets(v), frets)) ?? null;
+}
+
+/**
+ * The same for `frets` as a progression keeps them, null being the default. Frets the library does
+ * not have are given as they are: "voicing x 3 2 0 x x". Null where the library has no voicing at all.
+ */
+function playedVoicingWords(entry, frets) {
+    const voicing = frets ? libraryVoicingByFrets(entry, frets) : chordPracticeVoicing(entry);
+    if (voicing) return voicingWords(entry, voicing);
+    return frets ? `voicing ${fretsText(frets)}` : null;
+}
+
+/**
+ * What a chord's collapsed button adds to its name, given the words for each voicing it is played
+ * in: ", voicing 3", or ", default voicing and voicing 3". '' where only the default is used, or
+ * where any of them is not known.
+ */
+function voicingSummaryWords(words) {
+    if (words.some(w => !w) || words.every(w => w === DEFAULT_VOICING)) return '';
+    const listed = words.length === 1 ? words[0]
+        : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+    return `, ${listed}`;
+}
+
+/** A chord's fingering as rows: the library's for `frets`, null being its default, or the frets alone. */
+function playedVoicingRows(entry, frets) {
+    const voicing = frets
+        ? libraryVoicingByFrets(entry, frets)
+        : chordPracticeVoicing(entry);
+    if (voicing) return describeVoicingRows(entry, voicing);
+    return [
+        ...(entry?.notes?.length ? [`Notes: ${entry.notes.join(', ')}`] : []),
+        frets ? `Fingering in this progression: ${describePlayedFrets(frets)}`
+            : 'There is no fingering configured in the unstrung database for this chord.'
+    ];
 }
 
 /**
@@ -5104,13 +5178,23 @@ function libraryChordByName(name) {
  * root and suffix, which come from matching the printed name against the library, or the name
  * without its bass where the library has no slash chord: D/F# is found as D.
  *
- * Where the file gives a diagram for the chord, its fingering takes the place of the library's.
+ * Where the file gives a diagram for the chord, its fingering takes the place of the library's. Its
+ * voicing is named where the library has those frets for that very chord. `standardTuning` false
+ * says the track's strings are tuned otherwise, so the library's frets would be other notes.
  */
-function buildTrackChordRow(chord) {
+function buildTrackChordRow(chord, standardTuning) {
     const resolved = libraryChordByName(chord.name) ?? libraryChordByName(chord.name.split('/')[0]);
     const printed = `Printed ${chord.printed} time${chord.printed === 1 ? '' : 's'} in this track`;
-    const fingerings = (chord.fingerings ?? []).map((frets, i, all) =>
-        `Fingering in the file${all.length > 1 ? ` ${i + 1}` : ''}: ${describePlayedFrets(frets)}`);
+    const exact = standardTuning ? libraryChordByName(chord.name) : null;
+    const words = (chord.fingerings ?? []).map(frets => {
+        const voicing = libraryVoicingByFrets(exact, frets);
+        return voicing ? voicingWords(exact, voicing) : null;
+    });
+    // One diagram's voicing is said with the chord's name; with several, each says its own.
+    const fingerings = (chord.fingerings ?? []).map((frets, i, all) => {
+        const which = all.length > 1 ? ` ${i + 1}${words[i] ? `, ${words[i]}` : ''}` : '';
+        return `Fingering in the file${which}: ${describePlayedFrets(frets)}`;
+    });
 
     if (resolved && fingerings.length === 0) {
         const item = buildChordPracticeRow(resolved);
@@ -5127,12 +5211,13 @@ function buildTrackChordRow(chord) {
     const item = document.createElement('li');
     const details = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = chord.name;
+    summary.textContent = chord.name + voicingSummaryWords(words);
     const list = document.createElement('ul');
     list.setAttribute('role', 'list');
     const entry = resolved ? chordLibraryEntry(resolved) : null;
     appendTextItems(list, [
-        entry ? `${entry.name} - ${baseQualityLabel(entry)}` : `Printed in the file as ${chord.name}`,
+        entry ? `${entry.name} - ${baseQualityLabel(entry)}${words.length === 1 && words[0] ? `, ${words[0]}` : ''}`
+            : `Printed in the file as ${chord.name}`,
         ...fingerings,
         ...(entry?.notes?.length ? [`Notes: ${entry.notes.join(', ')}`] : []),
         ...(fingerings.length || entry ? [] : ['There is no chord in the unstrung database matching that name, so no notes or fingering']),
@@ -5174,7 +5259,7 @@ function appendTrackChordSymbols(trackList, track) {
     details.append(summary, list);
     item.append(details);
     const fill = () => {
-        for (const chord of chords) list.append(buildTrackChordRow(chord));
+        for (const chord of chords) list.append(buildTrackChordRow(chord, track.tuning?.isStandard ?? true));
     };
     if (chordLibrary) {
         fill();
@@ -5630,14 +5715,21 @@ function buildChordPracticeTab(progression, options, file = {}) {
     // Each distinct chord once, with everything known about it. This is what you study before
     // playing: the progression below repeats chords, and repeating their fingerings with them
     // would mean reading the same shape four times to get through eight measures.
-    const distinct = [];
-    const seen = new Set();
-    for (const chord of progression.chords.flatMap(chordsInMeasure)) {
-        const name = chordDisplayName(chord);
-        if (seen.has(name)) continue;
-        seen.add(name);
-        distinct.push(chord);
+    //
+    // A chord played in more than one voicing is still one entry, with each voicing inside it.
+    const used = new Map();
+    for (const [index, measure] of progression.chords.entries()) {
+        for (const chord of chordsInMeasure(measure)) {
+            const name = chordDisplayName(chord);
+            if (!used.has(name)) used.set(name, { chord, uses: [] });
+            const { uses } = used.get(name);
+            const frets = chord.frets ?? null;
+            let use = uses.find(u => (frets ? sameFrets(u.frets, frets) : !u.frets));
+            if (!use) uses.push(use = { frets, numbers: [] });
+            use.numbers.push(index + 1);
+        }
     }
+    const distinct = [...used.values()];
 
     const usedHeading = document.createElement('h3');
     usedHeading.textContent = `Chords Used (${distinct.length})`;
@@ -5646,7 +5738,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
     const usedList = document.createElement('ul');
     usedList.setAttribute('role', 'list');
     usedList.className = 'chord-progression chords-used';
-    for (const chord of distinct) usedList.append(buildChordPracticeRow(chord));
+    for (const { chord, uses } of distinct) usedList.append(buildChordPracticeRow(chord, uses));
     container.append(usedList);
 
     // The progression itself is names only. Anything more is read on every pass through it, and
@@ -5894,6 +5986,9 @@ function prepareProgression({
     prepared.chords = chords.map(chord => ({
         root: chord.root,
         suffix: chord.suffix,
+        // Its voicing's frets, only where that is not the chord library's default
+        // (docs/chord-voicings-in-progressions.md).
+        ...(chord.frets ? { frets: chord.frets } : {}),
         outsideKey: outsideKey(chord),
         // The name of the section starting at this measure (docs/progression-sections.md).
         ...(chord.section ? { section: chord.section } : {}),
@@ -5903,7 +5998,8 @@ function prepareProgression({
         ...(patternFits(chord.pattern, beatsPerBar) ? { pattern: chord.pattern } : {}),
         ...(chord.laterChords?.length ? {
             laterChords: chord.laterChords.map(later => ({
-                root: later.root, suffix: later.suffix, beat: later.beat, outsideKey: outsideKey(later)
+                root: later.root, suffix: later.suffix, beat: later.beat, outsideKey: outsideKey(later),
+                ...(later.frets ? { frets: later.frets } : {})
             }))
         } : {})
     }));
@@ -8771,6 +8867,7 @@ const editorMeasures = document.getElementById('progression-editor-measures');
 const editorChordLabel = document.getElementById('progression-editor-chord-label');
 const editorChordInput = document.getElementById('progression-editor-chord-input');
 const editorSuggestions = document.getElementById('progression-editor-suggestions');
+const editorVoicings = document.getElementById('progression-editor-voicings');
 const editorStatus = document.getElementById('progression-editor-status');
 const editorApplyButton = document.getElementById('progression-editor-apply-button');
 const editorSectionLabel = document.getElementById('progression-editor-section-label');
@@ -8825,7 +8922,8 @@ function editorKey() {
 function editorSnapshot() {
     const keys = list => list.map(pattern => (pattern ? patternKey(pattern) : null));
     return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
-        editorTempoInput.value, editor.measures.map(measure => (measure ? formatMeasureChords(measure) : null)),
+        editorTempoInput.value, editor.measures.map(measure => (measure
+            ? [formatMeasureChords(measure), ...measure.map(chord => (chord.frets ? fretsText(chord.frets) : ''))] : null)),
         editorPatternSelect.value, editorFeelSelect.value, editor.sections,
         keys(editor.measurePatterns), keys(editor.sectionPatterns), editorNotes(), editorInstructions(),
         keptPlayOrder(editorSectionMeasures(), editor.playOrder)]);
@@ -8853,20 +8951,29 @@ function editorKeyClasses() {
 /**
  * What a measure option says: its chords, and which are outside the key. One chord says only
  * "outside the key"; with several, the ones outside it are named. A measure starting a section
- * says its name first: "Chorus: G". A measure with a strumming pattern of its own says it last:
- * "C, strumming Boom-Chicka".
+ * says its name first: "Chorus: G". A voicing other than the default is said next: "F, voicing 3". A measure with a strumming pattern of its own says it last: "C, strumming Boom-Chicka".
  */
 function editorMeasureLabel(measure, keyClasses, section = null, strumming = '') {
     const prefix = section ? `${section}: ` : '';
     if (!measure) return `${prefix}no chord${strumming}`;
     const outside = measure.filter(chord => !isChordInKey(chordLibraryEntry(chord), keyClasses));
-    const text = prefix + formatMeasureChords(measure);
+    const text = prefix + formatMeasureChords(measure) + editorVoicingWords(measure);
     if (outside.length === 0) return text + strumming;
     if (measure.length === 1) return `${text}, outside the key${strumming}`;
     const names = [...new Set(outside.map(chordDisplayName))];
     const listed = names.length === 1 ? names[0]
         : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
     return `${text}, ${listed} outside the key${strumming}`;
+}
+
+/**
+ * The voicings of a measure's chords that are not the default, after a comma: ", voicing 3",
+ * or, with several chords, ", F voicing 3". '' where every chord is in its default.
+ */
+function editorVoicingWords(measure) {
+    return measure.filter(chord => chord.frets).map(chord =>
+        `, ${measure.length > 1 ? `${chordDisplayName(chord)} ` : ''}` +
+        playedVoicingWords(chordLibraryEntry(chord), chord.frets)).join('');
 }
 
 /** What strummingLayers.mjs needs to word the editor's measures, worked out once for a pass. */
@@ -8945,8 +9052,68 @@ function syncEditorChordField() {
         (measure ? `now ${formatMeasureChords(measure)}` : 'no chord yet');
     editorChordInput.value = '';
     closeEditorSuggestions();
+    renderEditorVoicings();
     syncEditorSectionField();
     syncEditorMeasureStrumming();
+}
+
+// --- Voicings ---
+//
+// A Voicing list for each chord of the current measure, after the chord field. It starts on the
+// chord library's default, so a player who never touches it gets what progressions always played.
+// docs/chord-voicings-in-progressions.md.
+
+/** A voicing in the list: "Voicing option 3: x x 3 2 1 1, from fret 1, common alternative". */
+function editorVoicingLabel({ voicing, number, frets }, isDefault) {
+    const where = voicing.shape ?? (voicing.lowestFret === 0 ? 'open position' : `from fret ${voicing.lowestFret}`);
+    return `Voicing option ${number}${isDefault ? ', the default' : ''}: ${fretsText(frets)}, ${where}, ${CONFIDENCE_LABELS[voicing.confidence]}`;
+}
+
+/** Builds the Voicing lists for the current measure's chords. */
+function renderEditorVoicings() {
+    const measure = editor.measures[editor.current] ?? [];
+    editorVoicings.replaceChildren(...measure.map((chord, index) => {
+        const id = `progression-editor-voicing-${index}`;
+        const paragraph = document.createElement('p');
+        const label = document.createElement('label');
+        label.htmlFor = id;
+        label.textContent = `Voicing for ${chordDisplayName(chord)}` +
+            (measure.length > 1 ? ` on beat ${formatBeat(chord.beat)}` : '') + `, measure ${editor.current + 1}`;
+        const select = document.createElement('select');
+        select.id = id;
+
+        const standard = defaultFrets(chordLibrary, chord);
+        const options = voicingChoices(chordLibraryEntry(chord)).map(choice =>
+            ({ frets: choice.frets, label: editorVoicingLabel(choice, sameFrets(choice.frets, standard)) }));
+        // Frets a file gave this chord that the library has no voicing for, offered in every
+        // measure with the chord, as a pattern without a name is.
+        for (const other of editor.measures.flatMap(m => m ?? [])) {
+            if (!other.frets || other.root !== chord.root || other.suffix !== chord.suffix) continue;
+            if (options.some(option => sameFrets(option.frets, other.frets))) continue;
+            options.push({ frets: other.frets, label: `From this progression: ${fretsText(other.frets)}` });
+        }
+        if (options.length === 0) {
+            options.push({ frets: standard, label: 'The chord library has no voicing for this chord' });
+        }
+        for (const [value, option] of options.entries()) addOption(select, String(value), option.label);
+        select.value = String(options.findIndex(option => sameFrets(option.frets, chord.frets ?? standard)));
+
+        // The lists are left in place, so focus stays on this one while its options are arrowed through.
+        select.addEventListener('change', () => {
+            const frets = ownFrets(chordLibrary, chord, options[Number(select.value)].frets);
+            if (frets) chord.frets = frets;
+            else delete chord.frets;
+            refreshEditorMeasureOption(editor.current);
+        });
+        // As in the editor's other fields for a measure, enter goes back to it in the list.
+        select.addEventListener('keydown', event => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            focusEditorMeasure(editor.current);
+        });
+        paragraph.append(label, ' ', select);
+        return paragraph;
+    }));
 }
 
 // Emptied a few seconds after each message. The message is spoken when it is set; left in place,
@@ -9237,6 +9404,8 @@ function editorLateChordsNote(measure) {
  * stays where it went and the change is announced instead.
  */
 function commitEditorChords(measure, { returnToList = false } = {}) {
+    // A chord the measure already had keeps its voicing: typing F C over F adds a C to the same F.
+    measure = keepVoicings(editor.measures[editor.current], measure);
     editor.measures[editor.current] = measure;
     refreshEditorMeasureOption(editor.current);
     syncEditorChordField();
@@ -9310,7 +9479,12 @@ editorChordInput.addEventListener('keydown', event => {
         if (!open) return;
         closeEditorSuggestions();
     } else {
-        if (event.key === 'Tab') closeEditorSuggestions();
+        if (event.key === 'Tab') {
+            closeEditorSuggestions();
+            // Taken before focus moves, so the chord's Voicing list is there to be the next stop.
+            // The change event comes too late: the browser has chosen the next stop by then.
+            if (!event.shiftKey) commitEditorTypedChord({ revert: true });
+        }
         return;
     }
     event.preventDefault();
@@ -10034,7 +10208,9 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         editorBeatsInput.value = String(progression.beatsPerBar);
         editorBeatUnitInput.value = String(progression.beatUnit);
         editor.measures = progression.chords.map(measure => chordsInMeasure(measure)
-            .map(chord => ({ root: chord.root, suffix: chord.suffix, beat: chord.beat })));
+            .map(chord => ({
+                root: chord.root, suffix: chord.suffix, beat: chord.beat, ...(chord.frets ? { frets: chord.frets } : {})
+            })));
         editor.sections = progression.chords.map(measure => measure.section ?? null);
         editor.sectionPatterns = progression.chords.map(measure => (measure.section ? measure.sectionPattern ?? null : null));
         editor.measurePatterns = progression.chords.map(measure => measure.pattern ?? null);
@@ -10172,6 +10348,7 @@ function applyProgressionEditor({ leftOutConfirmed = false } = {}) {
     // Kept only where they make a difference, as reading the saved file back would keep them.
     const chords = tidyPatternLayers(editor.measures.map(([first, ...later], index) => ({
         root: first.root, suffix: first.suffix, laterChords: later,
+        ...(first.frets ? { frets: first.frets } : {}),
         ...(editor.sections[index] ? { section: editor.sections[index] } : {}),
         ...(editor.sections[index] && editor.sectionPatterns[index] ? { sectionPattern: editor.sectionPatterns[index] } : {}),
         ...(editor.measurePatterns[index] ? { pattern: editor.measurePatterns[index] } : {})

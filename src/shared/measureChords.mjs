@@ -47,6 +47,31 @@ export function chordsInMeasure(measure) {
     return [{ ...measure, beat: 1 }, ...(measure.laterChords ?? [])];
 }
 
+/**
+ * Newly typed chords for a measure, each that the measure already had keeping the voicing it had.
+ * A chord new to the measure has none, so it is played in the chord library's default.
+ */
+export function keepVoicings(before, chords) {
+    return chords.map(chord => {
+        const frets = (before ?? []).find(old => sameChordName(old, chord))?.frets;
+        return frets ? { ...chord, frets } : chord;
+    });
+}
+
+/** Measure numbers in order, as words: "measure 3", "measures 1 to 4 and 7". */
+export function measureNumbersText(numbers) {
+    const runs = [];
+    for (const number of numbers) {
+        const run = runs[runs.length - 1];
+        if (run && number <= run.to + 1) run.to = number;
+        else runs.push({ from: number, to: number });
+    }
+    const parts = runs.map(run => (run.from === run.to ? String(run.from) : `${run.from} to ${run.to}`));
+    const listed = parts.length < 2 ? parts.join('')
+        : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+    return `${runs.length === 1 && runs[0].from === runs[0].to ? 'measure' : 'measures'} ${listed}`;
+}
+
 /** A position as it is typed: "3", "2.5", "2.25". */
 export function formatBeat(beat) {
     return String(beat);

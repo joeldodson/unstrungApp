@@ -439,22 +439,30 @@
         <ul id="progression-editor-measures" role="listbox"
             aria-labelledby="progression-editor-measures-heading"></ul>
 
-        <!-- The field and its notes side by side on screen. As flex items each is still its own
-             line to a screen reader. -->
+        <p>
+            <label for="progression-editor-chord-input" id="progression-editor-chord-label">Chord</label>
+            <input type="text" id="progression-editor-chord-input" role="combobox" aria-expanded="false"
+                aria-controls="progression-editor-suggestions" aria-autocomplete="list"
+                autocomplete="off" />
+        </p>
+        <ul id="progression-editor-suggestions" role="listbox" aria-label="Chords" hidden></ul>
+
+        <!-- A list of voicings for each chord of the current measure, empty while it has none. It
+             follows the chord field with nothing between, so tab goes from a chord to its voicing.
+             docs/chord-voicings-in-progressions.md. -->
+        <div id="progression-editor-voicings"></div>
+
+        <!-- The notes on both, side by side on screen. As flex items each is still its own line to
+             a screen reader. -->
         <div class="field-row">
-            <p>
-                <label for="progression-editor-chord-input" id="progression-editor-chord-label">Chord</label>
-                <input type="text" id="progression-editor-chord-input" role="combobox" aria-expanded="false"
-                    aria-controls="progression-editor-suggestions" aria-autocomplete="list"
-                    autocomplete="off" />
-            </p>
             <details>
                 <summary>How the Chord Field Works</summary>
                 <p>
                     The field starts empty. With it empty, downArrow lists the chords the key
                     is built from, each with its scale degree. Typing searches every chord in the
                     chord library instead. A chord outside the key is marked as such but can still
-                    be chosen. enter takes the chord and goes back to the measure in the list.
+                    be chosen. enter takes the chord and goes back to the measure in the list,
+                    and tab takes it and goes to its Voicing list.
                     Leaving the field empty keeps the chords the measure has. Changing the key does
                     not change the chords already chosen.
                 </p>
@@ -469,8 +477,20 @@
                     the next.
                 </p>
             </details>
+            <details>
+                <summary>How Voicings Work</summary>
+                <p>
+                    A voicing is one way of playing a chord: which strings, at which frets.
+                    Each chord in the measure has a Voicing list, with the chord's voicings numbered as
+                    in the Chord Library.
+                    The frets are given from string 6 to string 1, with x for a string not played.
+                    A chord new to the measure starts with the chord library's default voicing.
+                    A voicing chosen is for this measure only.
+                    Duplicating a measure keeps its voicings.
+                    enter goes back to the measure in the list.
+                </p>
+            </details>
         </div>
-        <ul id="progression-editor-suggestions" role="listbox" aria-label="Chords" hidden></ul>
 
         <div class="button-row">
             <button type="button" id="progression-editor-insert-button">Insert Measure After</button>

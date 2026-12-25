@@ -215,13 +215,16 @@ try {
         const list = document.getElementById('progression-editor-measures');
         const notes = list.previousElementSibling;
         const field = document.getElementById('progression-editor-chord-input');
-        const row = field.closest('.field-row');
+        const lists = document.getElementById('progression-editor-voicings');
+        const row = lists.nextElementSibling;
         return {
             describedBy: list.getAttribute('aria-describedby'),
             notesSummary: notes?.tagName === 'DETAILS' ? notes.querySelector('summary').textContent : null,
             notesOpen: notes?.open,
             afterHeading: notes?.previousElementSibling?.id === 'progression-editor-measures-heading',
-            rowHolds: row ? [...row.children].map(c => c.tagName === 'DETAILS'
+            listsFollowField: lists.previousElementSibling?.id === 'progression-editor-suggestions'
+                && lists.previousElementSibling.previousElementSibling?.contains(field),
+            rowHolds: row?.classList.contains('field-row') ? [...row.children].map(c => c.tagName === 'DETAILS'
                 ? c.querySelector('summary').textContent : c.textContent.trim()) : []
         };
     });
@@ -231,8 +234,8 @@ try {
         layout.afterHeading &&
         layout.notesSummary === 'Keyboard Commands for the Measures List' && layout.notesOpen === false,
         String(layout.notesSummary));
-    check('the chord field and How the Chord Field Works share one row',
-        layout.rowHolds.length === 2 && layout.rowHolds[1] === 'How the Chord Field Works',
+    check('the Voicing lists follow the chord field, and then come the notes on both',
+        layout.listsFollowField && layout.rowHolds.join(' | ') === 'How the Chord Field Works | How Voicings Work',
         layout.rowHolds.join(' | '));
 
     await page.keyboard.press('ArrowDown');

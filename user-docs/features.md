@@ -223,6 +223,8 @@ The last item of the list is **Chord Symbols,** a collapsed section with the num
 A chord symbol is a chord name printed over the music, such as G or Am7.
 Inside the section, each chord the file prints over the track is listed once, collapsed, in the order it first appears, with how many times it's printed.
 Where the file gives a chord diagram, its fingering is shown; otherwise the fingering comes from the chord library.
+The voicing is given with it, such as "default voicing" or "voicing 3", unless the file's fingering isn't in the chord library or the track is in another tuning.
+A voicing other than the default is said after the chord's name as well.
 A track the file prints no chords over says so.
 
 After the list is a collapsed section, **Measures and Playback,** with the number of measures.
@@ -533,7 +535,8 @@ The BiPPs are in three levels, and within a level they're grouped by key.
 - **Level 2, sevenths:** adds D7, G7, A7, B7, E7, C7, Am7 and Em7.
   Its Blues chords BiPP practices the seventh chords of the blues in A, E, G and D.
 - **Level 3, F and Bm:** adds those two barre chords, the first ones most players learn.
-  F is played as the small F on four strings, which is the chord library's first fingering for it.
+  F is played as the small F on four strings, not the full barre.
+  To practice the full barre, change F's voicing in the progression editor.
 
 Choose Built-in Practice Progressions… from the Chord Progressions submenu.
 The dialog starts with a collapsed group, How Built-in Practice Progressions Work, which explains them in a few lines.
@@ -564,7 +567,10 @@ A progression's item has these parts.
 
 - **Metadata:** the key, level, time signature, strumming pattern, length, its sections and play order if it has any, the cadence it ends with, how many chords come from outside the key, and whether it's been saved.
 - **Notes and Instructions:** only if the progression has either, described under Notes and Instructions for a Progression.
-- **Chords Used:** each different chord once, collapsed, with its fingering and notes.
+- **Chords Used:** each different chord once, collapsed, with the fingering it's played with and its notes.
+  A voicing other than the default is said after the chord's name, such as "F, voicing 3", numbered as in the Chord Library.
+  Inside, the first line gives the voicing, such as "F - major, default voicing".
+  A chord played in more than one voicing says them all, such as "F, default voicing and voicing 3", and inside it each one's fingering is under its voicing and the measures that use it.
 - **Progression:** the measures in order, each written as the editor writes its chords, such as G D C@4.
 - The Edit Progression, Save Progression and Save Progression As buttons.
 - **Playback Settings** and **Playback Controls,** level 3 headings, described under Playing a Progression.
@@ -705,11 +711,32 @@ While it's empty, downArrow lists the chords the key is built from, each with it
 Typing searches every chord in the chord library instead.
 A chord from outside the key is marked as such but can still be chosen.
 enter takes the chord and goes back to the measure in the list.
+tab takes it and goes to its Voicing list, described under Choosing a Voicing.
 
 Apply Changes, or Create Progression for a new one, puts the progression in its item.
 With changes made, escape doesn't close the dialog; press Cancel to discard them.
 If you quit the desktop app with changes in the dialog, unstrung asks whether to save them first.
 Save applies them and then saves the progression, Don't Save quits without them, and Cancel goes back to the dialog.
+
+#### Choosing a Voicing
+
+A voicing is one way of playing a chord: which strings, at which frets.
+After the chord field, each chord in the current measure has a Voicing list, such as "Voicing for F, measure 1".
+It starts on the default, the chord's first voicing option in the Chord Library.
+Each option has its number in the Chord Library, its frets from string 6 to string 1, its shape or position, and its difficulty.
+An x is a string that isn't played, so the small F on four strings is "Voicing option 3: x x 3 2 1 1, from fret 1, common alternative".
+enter goes back to the measure in the list.
+
+A voicing is for that chord in that measure only.
+A chord typed into another measure starts on the default, and duplicating a measure keeps its voicings.
+In the list of measures, a voicing other than the default is said after the chord, such as "F, voicing 3".
+Outside the editor, the measures give only the chord's name, and Chords Used gives the voicing.
+
+Saving keeps the strings and frets, not the fingers.
+Where a chord has two voicings with the same frets and different fingers, as G does, the list has only the first.
+A file can have frets for a chord that aren't in the chord library.
+They're kept, and the list offers them as "From this progression".
+In a file for another tuning or with a capo, chords open in their default voicings.
 
 #### More Than One Chord in a Measure
 
@@ -967,7 +994,7 @@ A voicing is one way of playing a chord: which strings, at which frets.
 A chord's standard shape is listed before its alternatives.
 
 Under the Search Results heading, each matching chord has a checkbox, followed by a collapsed section with the number of its voicings, such as "4 Voicing Options".
-Inside it, each voicing has a checkbox, followed by a collapsed section, Fingering and Notes, with the chord's notes, its shape or position, the genres it's used in, any barre, and what each string does and with which finger.
+Inside it, each voicing has a checkbox, followed by a collapsed section, Fingering and Notes, with which voicing it is, the chord's notes, its shape or position, the genres it's used in, any barre, and what each string does and with which finger.
 The shortest matching name and its most common voicing start checked.
 
 Every chord in the library has at least one voicing.
@@ -990,7 +1017,7 @@ The chord name follows the Identified Chord heading, and updates as you change e
 The heading is a tab stop, between string 1 and View in Chord Library, so tabbing past the strings reads the chord.
 After it come the notes played, how many strings sound, and what each string does.
 
-Where the shape is in the chord library, the result says under which chord and which voicing option, such as C/G, voicing option 3, for 332010.
+Where the shape is in the chord library, the result says under which chord and which voicing option, such as F, voicing option 3, for xx3211.
 View in Chord Library then opens that chord in the chord library, with Difficulty widened if needed so the shape's voicing shows.
 That voicing is the one checked, so Play Selected Chords plays the shape you entered, and you land on it, with the chord's voicing options expanded.
 Otherwise View in Chord Library opens the identified chord, and you land on the Search Results heading.
