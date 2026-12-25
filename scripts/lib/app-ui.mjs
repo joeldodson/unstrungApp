@@ -48,6 +48,7 @@ export const MENU = {
     practiceProgressions: 'practice-progressions',
     newProgression: 'new-progression',
     openProgression: 'open-progression',
+    chordRecall: 'chord-recall',
     chordLibrary: 'chord-library',
     fretsToChord: 'frets-to-chord',
     guitarSamples: 'guitar-samples',

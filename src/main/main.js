@@ -107,7 +107,9 @@ let appState = {
     ...DEFAULT_SCREEN_READER_SETTINGS, ...DEFAULT_CHORD_VOICE_SETTINGS, ...DEFAULT_PLAYBACK_SETTINGS,
     // The player's own strumming patterns: { name, timeSignature, text } each. See
     // src/shared/strummingPatterns.mjs, A player's own patterns.
-    strummingPatterns: []
+    strummingPatterns: [],
+    // What was last chosen in each exercise's dialog, by the exercise's name: { chordRecall: {...} }.
+    exercises: {}
 };
 
 /** Keeps only well-formed patterns, so a hand-edited state file cannot break the lists. */
@@ -115,6 +117,18 @@ function readStrummingPatterns(value) {
     if (!Array.isArray(value)) return [];
     return value.filter(p => p && typeof p.name === 'string' && typeof p.timeSignature === 'string' &&
         typeof p.text === 'string').map(p => ({ name: p.name, timeSignature: p.timeSignature, text: p.text }));
+}
+
+/**
+ * Each exercise's last choices, a flat object of plain values by the exercise's name. What the values
+ * may be is the exercise's own to check as it reads them, readRecallSettings for Chord Recall, so a
+ * new exercise or setting needs nothing here.
+ */
+function readExercises(value) {
+    const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+    if (!isObject(value)) return {};
+    return Object.fromEntries(Object.entries(value).filter(([, choices]) => isObject(choices)).map(([name, choices]) =>
+        [name, Object.fromEntries(Object.entries(choices).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)))]));
 }
 
 function readBoolean(value, fallback) {
@@ -142,13 +156,15 @@ async function loadAppState() {
             chordVoicePercent: Number.isFinite(parsed.chordVoicePercent)
                 ? parsed.chordVoicePercent : DEFAULT_CHORD_VOICE_SETTINGS.chordVoicePercent,
             strumSpacingMs: readStrumSpacingMs(parsed.strumSpacingMs, DEFAULT_PLAYBACK_SETTINGS.strumSpacingMs),
-            strummingPatterns: readStrummingPatterns(parsed.strummingPatterns)
+            strummingPatterns: readStrummingPatterns(parsed.strummingPatterns),
+            exercises: readExercises(parsed.exercises)
         };
     } catch {
         return {
             recentFiles: [], defaultOpenDirectory: '', progressionsDirectory: '',
             ...DEFAULT_SCREEN_READER_SETTINGS, ...DEFAULT_CHORD_VOICE_SETTINGS, ...DEFAULT_PLAYBACK_SETTINGS,
-            strummingPatterns: []
+            strummingPatterns: [],
+            exercises: {}
         };
     }
 }
@@ -235,7 +251,8 @@ ipcMain.handle('settings:get', () => ({
     chordVoice: appState.chordVoice,
     chordVoicePercent: appState.chordVoicePercent,
     strumSpacingMs: appState.strumSpacingMs,
-    strummingPatterns: appState.strummingPatterns
+    strummingPatterns: appState.strummingPatterns,
+    exercises: appState.exercises
 }));
 
 /** The playback settings. Clamped here, as the chord voice is, since this is what is stored. */
@@ -259,6 +276,12 @@ ipcMain.handle('settings:save-chord-voice', async (_event, settings) => {
     }
     await saveAppState();
     return { chordVoice: appState.chordVoice, chordVoicePercent: appState.chordVoicePercent };
+});
+
+/** What was chosen in one exercise's dialog, to open it with next time. */
+ipcMain.handle('settings:save-exercise', async (_event, { name, choices }) => {
+    appState.exercises = readExercises({ ...appState.exercises, [String(name)]: choices });
+    await saveAppState();
 });
 
 /** The player's whole list of strumming patterns, replacing what was kept. */

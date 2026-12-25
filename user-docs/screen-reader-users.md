@@ -67,7 +67,7 @@ I would turn on focus mode to try the playback keys, then move to another open i
 I would get there but be unable to navigate it, until I remembered I was still in focus mode and switched back to browse mode.
 If something suddenly seems unresponsive, that is almost certainly why.
 
-Type ? in a track's Measures and Playback section, or in a chord progression, and the Playback Keys dialog lists the keys.
+Type ? in a track's Measures and Playback section, in a chord progression, or in an exercise, and the Playback Keys dialog lists the keys.
 Each key has a button under Playback Controls as well, so nothing is keyboard only.
 The keys save you leaving your place, though: they tell you where you are, turn the metronome on and off, and change the tempo from wherever you are reading.
 

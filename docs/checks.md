@@ -13,7 +13,7 @@ It prints one line per script, ok or FAIL, with its time, then a total, and exit
 Under a script that failed it prints that script's FAIL lines, or its last lines when it printed none.
 A new `check-*.mjs` anywhere under `scripts/` is picked up without changing the runner.
 
-On 2026-12-25 it ran 34 scripts, all passing, in 17.7 seconds.
+On 2026-12-25 it ran 35 scripts, all passing, in 29.3 seconds with three app drivers running beside it, and 34 in 17.7 on its own.
 `check-tuner-speech.mjs` and `check-no-held-chords.mjs` take the longest.
 
 ## Song files
@@ -63,6 +63,7 @@ All five passed on their own.
 - `scripts/accessibility/verify-dialog-descriptions.mjs`
 - `scripts/accessibility/verify-list-roles.mjs`
 - `scripts/audio/verify-note-timing.mjs`
+- `scripts/exercises/verify-chord-recall.mjs`
 - `scripts/metronome/verify-one-at-a-time.mjs`
 - `scripts/progressions/verify-audio-track.mjs`
 - `scripts/progressions/verify-big-progressions-folder.mjs`

@@ -70,6 +70,15 @@
                                 data-command="guitar-samples">Listen to Guitar Samples…</div></li>
                         </ul>
                     </li>
+                    <!-- One item for each exercise. docs/exercises-and-chord-recall.md. -->
+                    <li role="none">
+                        <div role="menuitem" tabindex="-1" id="menu-exercises-item" aria-haspopup="menu"
+                            aria-controls="menu-exercises">Exercises</div>
+                        <ul id="menu-exercises" role="menu" aria-label="Exercises" hidden>
+                            <li role="none"><div role="menuitem" tabindex="-1" id="menu-chord-recall"
+                                data-command="chord-recall">Chord Recall…</div></li>
+                        </ul>
+                    </li>
                     <!-- At the top level: patterns are used by more than chord progressions. -->
                     <li role="none"><div role="menuitem" tabindex="-1" id="menu-strumming-patterns"
                         data-command="strumming-patterns">Strumming Patterns</div></li>
@@ -119,7 +128,7 @@
         <main id="content" tabindex="-1">
             <p id="empty-state" tabindex="-1">
                 Nothing is open. Choose something from the unstrung menu. The Metronome, Tuner,
-                Chord Library and Built-in Practice Progressions need no file. To open a song file,
+                Chord Library, Exercises and Built-in Practice Progressions need no file. To open a song file,
                 press ctrl+o or choose Open File. Everything you open is listed after the unstrung
                 menu button, newest first, and the one you choose is shown in the main area of the
                 window, after that list.
@@ -321,6 +330,82 @@
         <div class="button-row">
             <button type="button" id="chord-practice-generate-button">Generate Progression</button>
             <button type="button" id="chord-practice-cancel-button">Cancel</button>
+        </div>
+    </dialog>
+
+    <!-- Chord Recall, the first exercise (docs/exercises-and-chord-recall.md). What most people will
+         change comes first and the rest is collapsed. It opens with what was chosen last time.
+         The lists, the number fields' ranges and the length line are filled in by renderer.js. -->
+    <dialog id="chord-recall-dialog" aria-labelledby="chord-recall-dialog-heading-name"
+        aria-describedby="chord-recall-dialog-description" tabindex="-1">
+        <h1 id="chord-recall-dialog-heading"><span id="chord-recall-dialog-heading-name">Chord Recall</span> Dialog Box</h1>
+        <p id="chord-recall-dialog-description" hidden>Level, key and length, then Create Exercise.</p>
+
+        <p>
+            <label for="chord-recall-level-select">Experience level</label>
+            <select id="chord-recall-level-select"></select>
+        </p>
+
+        <p>
+            <label for="chord-recall-key-select">Key</label>
+            <select id="chord-recall-key-select"></select>
+        </p>
+
+        <p>
+            <label for="chord-recall-borrowing-select">Chords from outside the key</label>
+            <select id="chord-recall-borrowing-select"></select>
+        </p>
+
+        <p>
+            <input type="checkbox" id="chord-recall-name-checkbox" />
+            <label for="chord-recall-name-checkbox">Say the chord's name before your turn</label>
+        </p>
+
+        <p>
+            <label for="chord-recall-length-select">Set the length in</label>
+            <select id="chord-recall-length-select">
+                <option value="minutes">Minutes</option>
+                <option value="chords">Number of chords</option>
+            </select>
+        </p>
+
+        <!-- One field or the other, as the list before them says. -->
+        <p id="chord-recall-minutes-paragraph">
+            <label for="chord-recall-minutes-input"></label>
+            <input type="number" inputmode="numeric" id="chord-recall-minutes-input" step="1" />
+        </p>
+        <p id="chord-recall-chords-paragraph" hidden>
+            <label for="chord-recall-chords-input"></label>
+            <input type="number" inputmode="numeric" id="chord-recall-chords-input" step="1" />
+        </p>
+
+        <details id="chord-recall-timing">
+            <summary>Timing and Metronome</summary>
+            <p>
+                <label for="chord-recall-signature-select">Time signature</label>
+                <select id="chord-recall-signature-select"></select>
+            </p>
+            <p>
+                <label for="chord-recall-tempo-input"></label>
+                <input type="number" inputmode="numeric" id="chord-recall-tempo-input" step="1" />
+            </p>
+            <p>
+                <label for="chord-recall-measures-input"></label>
+                <input type="number" inputmode="numeric" id="chord-recall-measures-input" step="1" />
+            </p>
+            <p>
+                <input type="checkbox" id="chord-recall-metronome-checkbox" />
+                <label for="chord-recall-metronome-checkbox">Metronome</label>
+            </p>
+        </details>
+
+        <!-- Also the Create button's description, so it is heard on reaching the button. Not a live
+             region: it would be read after every change. -->
+        <p id="chord-recall-length"></p>
+
+        <div class="button-row">
+            <button type="button" id="chord-recall-create-button" aria-describedby="chord-recall-length">Create Exercise</button>
+            <button type="button" id="chord-recall-cancel-button">Cancel</button>
         </div>
     </dialog>
 
@@ -997,7 +1082,7 @@
         <p id="playback-keys-intro"></p>
         <ul id="playback-keys-list"></ul>
         <p>
-            <a href="https://eyesunstrung.vip/unstrung/docs/features/">Features</a> describes them in full, under Playing a Track for a song and The Progression for a chord progression.
+            <a href="https://eyesunstrung.vip/unstrung/docs/features/">Features</a> describes them in full, under Playing a Track for a song, The Progression for a chord progression and Chord Recall for the exercise.
             Following the link closes this dialog.
         </p>
         <button type="button" id="playback-keys-close-button">Close</button>

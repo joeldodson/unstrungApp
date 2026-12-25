@@ -462,6 +462,45 @@ export function generateProgression(model, {
     };
 }
 
+/**
+ * Every chord a level allows in a key, without putting them in any order: the chords an exercise
+ * deals from (chordRecall.mjs). The same chords generateProgression can choose, by the same rules.
+ *
+ * `inKey` is each usable degree's plain chord, then the level's upgrades of those degrees, such as
+ * the D7 of G major. `outside` is what the tier `borrowingId` allows from outside the key, where the
+ * degree the chord points at or stands in for is one of those usable, each with `borrowed` and
+ * `borrowedWhy` as a generated chord has them. No chord is listed twice.
+ */
+export function chordPool(model, { key, mode, levelId, borrowingId = 'none', library = null }) {
+    const level = model.levels.find(entry => entry.id === levelId) ?? model.levels[0];
+    const tier = (model.borrowing?.tiers ?? []).find(entry => entry.id === borrowingId) ?? null;
+    const isPlayable = buildPlayability(library, model.playabilityRules[level.playability], level.alsoAllow);
+    const degrees = usableDegrees(model, mode, key, level, isPlayable);
+
+    const seen = new Set();
+    const isNew = chord => {
+        const name = chordDisplayName(chord);
+        if (seen.has(name) || !isPlayable(chord.root, chord.suffix)) return false;
+        seen.add(name);
+        return true;
+    };
+    const plain = degrees.map(degree => {
+        const { root, suffix } = chordForDegree(model, mode, key, degree);
+        return { root, suffix };
+    }).filter(isNew);
+    const upgrades = (level.upgrades ?? []).flatMap(upgrade => upgrade.degrees
+        .filter(degree => degrees.includes(degree))
+        .map(degree => ({ root: chordForDegree(model, mode, key, degree).root, suffix: upgrade.suffix }))).filter(isNew);
+    const outside = !tier || tier.probability <= 0 ? [] : (model.borrowing.chords[mode] ?? [])
+        .filter(borrowed => borrowed.circleSteps <= tier.maxCircleSteps &&
+            degrees.includes(borrowed.beforeDegree ?? borrowed.replacesDegree))
+        .map(borrowed => ({
+            root: transpose(key, borrowed.semitones), suffix: borrowed.suffix,
+            borrowed: borrowed.label, borrowedWhy: borrowed.why
+        })).filter(isNew);
+    return { inKey: [...plain, ...upgrades], outside };
+}
+
 /** The written name of a generated chord: "C", "Am7", "F#m7b5". */
 export function chordDisplayName(chord) {
     if (chord.suffix === 'major') return chord.root;

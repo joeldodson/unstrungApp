@@ -7,8 +7,8 @@ supported.
 
 ## The rule
 
-The activities are playing a song's track, playing a progression, trying a strumming pattern (from
-its item or its dialog), Play Selected Chords in the Chord Library, Listen to Guitar Samples, the
+The activities are playing a song's track, playing a progression, playing an exercise (Chord Recall,
+since 2026-12-25), trying a strumming pattern (from its item or its dialog), Play Selected Chords in the Chord Library, Listen to Guitar Samples, the
 metronome and the tuner.
 
 - **Starting one stops the one before it,** and the status bar says what stopped: "The metronome

@@ -22,6 +22,8 @@ const DIALOGS = [
         'Plays the recorded notes from low to high. Velocity layer, round robins and time between notes, then Play.'],
     ['chordPractice', 'chord-practice-dialog', 'Chord Practice Dialog Box',
         'Level, key, time signature, strumming pattern, tempo and length, then Generate Progression.'],
+    ['chordRecall', 'chord-recall-dialog', 'Chord Recall Dialog Box',
+        'Level, key and length, then Create Exercise.'],
     ['fretsToChord', 'frets-dialog', 'Frets to Chord Dialog Box',
         'Tuning, then what each string plays. The chord is named under Identified Chord.']
 ];

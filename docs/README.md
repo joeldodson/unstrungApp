@@ -114,6 +114,9 @@ eyesunstrung.vip.
   tracks, a lick library and call and response, an article to go with them, and a backing of
   bass line and riffs rather than strummed chords, limited by the bass recordings stopping below
   E2. Discussed 2026-12-11, nothing built; a scales article on eyesunstrung comes first.
+- `exercises-and-chord-recall.md` -- exercises answered on the guitar: a cue, a silent turn, then the
+  answer. Chord Recall, the first, built 2026-12-25: what was decided, how the chords are dealt, how
+  it is built, and the other exercises suggested.
 
 Older findings live next to the scripts they came from: `scripts/sampleNotes.md`,
 `scripts/gp-experiment/gpParsingFindings.md` and `scripts/gp-experiment/songsterrCorpusReview.md`.

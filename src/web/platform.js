@@ -140,7 +140,9 @@ const DEFAULT_SETTINGS = {
     // Time between strings in a strum, in milliseconds; see clampStrumSpacingMs in audioTrack.mjs.
     strumSpacingMs: 20,
     // The player's own strumming patterns, { name, timeSignature, text } each.
-    strummingPatterns: []
+    strummingPatterns: [],
+    // What was last chosen in each exercise's dialog, by the exercise's name.
+    exercises: {}
 };
 
 /** Hands the browser a file to save, wherever it keeps downloads. */
@@ -724,6 +726,10 @@ window.unstrung = {
         const changes = value === null || String(value).trim() === '' || !Number.isFinite(number)
             ? {} : { strumSpacingMs: Math.max(0, Math.min(50, Math.round(number))) };
         return { strumSpacingMs: writeSettings(changes).strumSpacingMs };
+    },
+
+    saveExerciseChoices: async (name, choices) => {
+        writeSettings({ exercises: { ...readSettings().exercises, [name]: choices } });
     },
 
     // The player's own strumming patterns, kept in local storage with the other settings, and

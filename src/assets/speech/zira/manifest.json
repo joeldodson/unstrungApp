@@ -922,6 +922,7 @@
     "at 9.25": "915.wav",
     "at 9.5": "916.wav",
     "at 9.75": "917.wav",
-    "repeat": "918.wav"
+    "next chord": "918.wav",
+    "repeat": "919.wav"
   }
 }

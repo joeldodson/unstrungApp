@@ -24,6 +24,7 @@ const SONG = `\\title "One Song"\n\\tempo 60\n.\n${Array(8).fill(BAR).join('| ')
 const STOPPED = {
     song: /^The track stopped at measure \d+\.$/,
     progression: /^The progression stopped at measure \d+\.$/,
+    recall: /^Chord Recall stopped at chord \d+\.$/,
     pattern: /^The strumming pattern stopped\.$/,
     chords: /^The chords stopped\.$/,
     samples: /^The guitar samples stopped\.$/,
@@ -84,6 +85,12 @@ try {
         { selector: ITEM_BUTTONS, items });
     await page.waitForTimeout(500);
     await keep('progression', `${VISIBLE_PANEL} button[aria-pressed]`);
+    await runMenuCommand(page, MENU.chordRecall);
+    await page.waitForSelector('#chord-recall-dialog[open]');
+    await page.click('#chord-recall-create-button');
+    await page.waitForFunction(({ selector, items }) => document.querySelectorAll(selector).length > items,
+        { selector: ITEM_BUTTONS, items: items + 1 });
+    await keep('recall', `${VISIBLE_PANEL} button[aria-pressed]`);
     await runMenuCommand(page, 'strumming-patterns');
     await page.waitForSelector(`${VISIBLE_PANEL} button[aria-pressed]`);
     await keep('pattern', `${VISIBLE_PANEL} button[aria-pressed]`);
@@ -132,7 +139,7 @@ try {
                 await settle();
             }
         }
-        check(`${first} stops, and is said to, whichever of the other six starts`, wrong.length === 0, wrong.join(' | '));
+        check(`${first} stops, and is said to, whichever of the other seven starts`, wrong.length === 0, wrong.join(' | '));
     }
 
     console.log('Stopping something yourself');
@@ -152,7 +159,7 @@ try {
         return { before, after: (await going()).join(', '), said: await status() };
     };
     console.log('Leaving an item');
-    for (const name of ['song', 'progression', 'pattern', 'chords', 'tuner']) {
+    for (const name of ['song', 'progression', 'recall', 'pattern', 'chords', 'tuner']) {
         const { before, after, said } = await leave(name);
         check(`stops ${name} and says so`, before === name && after === '' && STOPPED[name].test(said),
             `before ${before}; after ${after}; said "${said}"`);

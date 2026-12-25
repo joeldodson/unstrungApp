@@ -120,6 +120,7 @@ The menu holds these items, and the rest of this document has a section for each
 - **Open File…** and **Recent Files,** the last ten song files you opened, are under Open File and Recent Files.
 - **Chord Progressions** is a submenu: Generate Practice Progression…, Built-in Practice Progressions…, Manually Create Chord Progression… and Open Saved Progression….
 - **Chords** is a submenu: Chord Library, Frets to Chord… and Listen to Guitar Samples….
+- **Exercises** is a submenu: Chord Recall….
 - **Strumming Patterns**
 - **Metronome**
 - **Tuner**
@@ -148,6 +149,7 @@ Hit the play button and the audio will begin playing.
 You can pause/resume playback with the media control mechanism, or using the spaceBar keyboard command.
 You can restart the progression using previous track from media control, or upArrow on the keyboard.
 Media control's "next track" (in quotes because we're kind of redefining that button), or downArrow on the keyboard, moves audio to the beginning of the current measure.
+An exercise works the same way, except that "next track" goes back to the start of the current chord.
 Remember the keyboard commands require your screen reader to be passing keyboard input through (focus mode in NVDA) while media controls work independent of the screen reader.
 
 If you haven't, read the section earlier in this document about Platform is a Feature.
@@ -173,6 +175,7 @@ These are the activities:
 
 - playing a song's track
 - playing a chord progression
+- playing an exercise
 - trying a strumming pattern
 - playing chords in the Chord Library
 - listening to the guitar samples
@@ -181,6 +184,7 @@ These are the activities:
 
 Starting one stops whichever was going, and the status bar says what stopped, such as "The metronome stopped." or "The progression stopped at measure 5."
 A track or progression keeps its place, so Play carries on from there.
+An exercise carries on from the start of the chord it was on.
 
 Showing another open item also stops what you were doing, and the status bar says so.
 The metronome is the exception.
@@ -1068,6 +1072,95 @@ You can choose:
 - **Announce note names while playing.**
 
 Play Normal Notes starts playing, and pressing it again stops.
+
+## Exercises
+
+An exercise is practice with your hands on the guitar.
+unstrung plays something, leaves you a silence to answer in on your guitar, then plays the answer.
+It all happens in time, so you don't need to reach for the keyboard between one question and the next.
+unstrung doesn't listen to you play.
+You compare what you played with what you hear.
+
+Exercises, in the menu, is a submenu with an item for each exercise.
+Chord Recall is the first.
+
+### Chord Recall
+
+Chord Recall is for finding a chord on the guitar without having to stop and think about it.
+For each chord:
+
+1. The chord is strummed for one measure, once on every beat, and its name is said on the last beat.
+2. It's your turn, in one measure of silence, to play the chord.
+3. The chord is strummed for another measure, and its name is said on the first beat.
+4. unstrung says "next chord", and two beats later the next one starts.
+
+unstrung chooses the chords.
+They're dealt like a shuffled deck of cards: every chord in the key comes up once, in random order, before any of them comes up again.
+Two chords with the same root never come one after the other, so G7 never follows G.
+
+Choose Chord Recall from the Exercises submenu to open its dialog.
+It opens the way you last left it, so another exercise is a matter of pressing Create Exercise.
+
+- **Experience level** and **Key** are the ones Generate Practice Progression has.
+  They start on Beginner and G major.
+  At the Beginner level, F is played on the four thinnest strings, not as a full barre chord.
+- **Chords from outside the key:** stay in the key, occasional or frequent.
+  With occasional, about one chord in six is from outside the key, and with frequent, more than one in three.
+- **Say the chord's name before your turn,** checked by default.
+  Unchecked, the name is said only with the answer, so you have to work out the chord by ear, which is much harder.
+- **Set the length in** minutes or number of chords.
+  The field after it takes the number: 1 to 30 minutes, 5 by default, or 1 to 200 chords, 20 by default.
+  An exercise always finishes on a whole chord.
+- **Timing and Metronome,** which is collapsed, has the rest:
+  - **Time signature,** 4/4 by default.
+    It sets how many times each chord is strummed, and how many beats you get.
+  - **Tempo in beats per minute,** from 15 to 300, and 60 by default.
+  - **Measures for you to play each chord,** from 1 to 4, and 1 by default.
+  - **Metronome,** checked by default.
+    The clicks keep the beat for you during the silence.
+
+After the settings, a line says how many chords that makes, about how long it lasts, and how many different chords there are to choose from.
+Your screen reader says it when you reach Create Exercise as well.
+
+#### Playing an Exercise
+
+Create Exercise opens the exercise in the list of open items, and moves you to it.
+It doesn't start until you press Play, so you have time to look over the chords and pick up your guitar.
+
+An exercise's item has these parts, in the same order as a progression's, each with a level 3 heading.
+
+- **Metadata:** the key, level, chords from outside the key and how many are used, time signature, tempo, how each chord goes, and length.
+  It changes as you change the timing in Playback Settings.
+- **Chords Used:** every chord in the exercise, each collapsed, with its fingering inside.
+  They're in alphabetical order, since the order they're played in would give the answers away.
+- **Playback Settings:** the tempo, time signature, Measures for you to play each chord, Say the chord's name before your turn, and Metronome.
+  They have the same choices as in the dialog, and you can change them while it plays.
+  After a change to the time signature or the measures for you, it goes on from the start of the chord you were on.
+  The chords and their order stay the same.
+  They're for this exercise only, and the dialog keeps what you chose there.
+- **Playback Controls:** Play and Where Am I; Slower, Faster and Default Tempo; Restart Exercise, Previous Chord, Next Chord and Start of Chord.
+
+Where Am I says which chord you're on, and whether it's your turn, such as "Chord 5 of 22, Am, your turn."
+It leaves out the chord's name if unstrung hasn't said it yet.
+
+When you pause, Play starts again at the beginning of the chord you were on.
+To hear a chord again without putting down the guitar, use "next track" on your headphones, which goes back to the start of the current chord.
+That works until the next chord starts.
+
+The keys are the ones listed under Playback Keys, moving by chord instead of by measure, and there's no loop.
+? lists them in the Playback Keys dialog.
+
+- spaceBar: play and pause.
+- leftArrow: back one chord.
+- rightArrow: forward one chord.
+- downArrow: back to the start of the current chord.
+- upArrow: back to the first chord.
+- b: say which chord is playing, and whether it's your turn.
+- m: metronome on or off.
+- s: slower by 5 beats per minute.
+- f: faster by 5 beats per minute.
+- d: back to the default tempo, which is the one the exercise was created with until you type another into the Tempo field.
+- ?: the list of keys.
 
 ## Strumming Patterns
 

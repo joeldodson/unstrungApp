@@ -23,6 +23,7 @@ import { promisify } from 'node:util';
 import { IDENTIFY_SUFFIXES, PITCH_CLASS_NAMES } from '../../src/shared/musicTheory.mjs';
 import { spokenChordName, trimSilence } from '../../src/shared/spokenPhrases.mjs';
 import { SPOKEN_REPEAT, spokenBeatVocabulary } from '../../src/shared/measureChords.mjs';
+import { SPOKEN_NEXT_CHORD } from '../../src/shared/chordRecall.mjs';
 import { MAX_BEATS } from '../../src/shared/keyChords.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -66,6 +67,8 @@ export function chordSpeechVocabulary() {
     // chords and left those where they were.
     phrases.add(SPOKEN_REPEAT);
     for (const phrase of spokenBeatVocabulary(MAX_BEATS)) phrases.add(phrase);
+    // Said between chords in the Chord Recall exercise.
+    phrases.add(SPOKEN_NEXT_CHORD);
     return [...phrases].sort();
 }
 

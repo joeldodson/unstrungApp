@@ -67,6 +67,10 @@ import { markdownToHtml } from '../shared/markdown.mjs';
 import {
     builtInPracticeProgressions, practiceProgression, practiceProgressionLabel, durationText, BIPP_TEMPO
 } from '../shared/practiceProgressions.mjs';
+import {
+    makeRecallExercise, readRecallSettings, recallLengthText, recallPlace, recallPool, recallProgression,
+    recallSpeech, recallTurnStart, recallWhere, setRecallGaps, RECALL_LIMITS, RECALL_TIME_SIGNATURES
+} from '../shared/chordRecall.mjs';
 import { createMenuButton } from './menu.js';
 
 const statusElement = document.getElementById('status');
@@ -2661,6 +2665,7 @@ function deriveAudioTrack(state) {
         audioTrack = buildAudioTrack(state.score, state.trackIndex,
             { targetTempo: state.targetTempo * state.quarterScale, strumSpacingSeconds: strumSpacingSeconds() });
         if (!audioTrack) return audioTrack;
+        if (state.recall) setRecallGaps(audioTrack, state.recall);
         resolveRingLengths(audioTrack.notes, audioTrack.stops);
     }
     // Put back last, so the first in the map is the one longest unused.
@@ -2726,6 +2731,7 @@ function describeAudioTrack(state) {
 function refreshAudioTrackSummary(state) {
     // A progression has no About the Audio Track section, but its Metadata says how long it plays.
     if (state.progression) refreshProgressionLength(state);
+    if (state.recall) refreshRecallMetadata(state);
     if (!state.ui.summary) return;
     state.ui.summary.replaceChildren();
     appendTextItems(state.ui.summary, describeAudioTrack(state));
@@ -3294,7 +3300,8 @@ function startAudioTrackPlayback(state, fromSeconds, { fresh = false } = {}) {
     if (!state.ready || state.transport.closed) return;
     fresh ||= audioTrackInLeadIn(state);
     const countIn = fresh && state.countIn;
-    const silentLead = fresh && !state.countIn && state.speak && Boolean(state.speech);
+    // An exercise says nothing before its first measure, so it has nothing to wait for.
+    const silentLead = fresh && !state.countIn && state.speak && Boolean(state.speech) && !state.recall;
     stopOtherActivities(state === patternPreview.state ? patternPreview : state.transport);
     stopAudioTrackPlayback(state);
     clearAudioTrackTimers(state);
@@ -3381,7 +3388,9 @@ function activitiesGoing() {
             ?? ownMeasureNumber(state, measureIndexAt(state, audioTrackPosition(state)));
         going.push({
             owner: state.transport, itemId: state.songItemId ?? state.item?.id ?? null,
-            stopped: `${what} stopped at measure ${at}.`, stop: () => pauseAudioTrackPlayback(state)
+            stopped: state.recall ? `Chord Recall stopped at chord ${recallChordNumber(state)}.`
+                : `${what} stopped at measure ${at}.`,
+            stop: () => pauseAudioTrackPlayback(state)
         });
     }
     return going;
@@ -3479,12 +3488,16 @@ function toggleAudioTrackPlayback(state) {
         // Where it stopped, for a song and a progression alike, from a key, the Play button, the
         // headphones or an interruption such as a call: Joel's choice at the end of stage 3 of
         // docs/one-player.md, bringing back what chord practice's player said.
-        announceAudioTrack(state, alone ? `Stopped measure ${alone}.`
+        announceAudioTrack(state, state.recall ? `Paused at chord ${recallChordNumber(state)}.`
+            : alone ? `Stopped measure ${alone}.`
             : `Paused at measure ${ownMeasureNumber(state, measureIndexAt(state, state.anchorSeconds))}.`);
         return;
     }
     // Play is the track's, so after a measure played on its own it goes back to where the track was.
     if (returnToTrack(state)) sayBackToTrack(state);
+    // An exercise takes up again at the start of the chord it was on: the middle of a turn is no
+    // use to a player whose hands have been elsewhere.
+    if (state.recall) state.anchorSeconds = recallChordSeconds(state, recallChordNumber(state));
     // Only a start that was armed by a first play, finishing a run, restarting, or changing the
     // selection counts in; resuming after a pause carries straight on.
     playAudioTrackWhenReady(state, () =>
@@ -3541,6 +3554,10 @@ function seekAudioTrack(state, toSeconds) {
 // so, and carry on playing there if the measure was playing.
 
 function seekAudioTrackByMeasure(state, delta) {
+    if (state.recall) {
+        seekRecallChord(state, recallChordNumber(state) + delta);
+        return;
+    }
     const left = returnToTrack(state);
     const range = audioTrackRange(state);
     const current = measureIndexAt(state, audioTrackPosition(state));
@@ -3551,6 +3568,10 @@ function seekAudioTrackByMeasure(state, delta) {
 }
 
 function seekToStartOfCurrentMeasure(state) {
+    if (state.recall) {
+        seekRecallChord(state, recallChordNumber(state));
+        return;
+    }
     const left = returnToTrack(state);
     const starts = state.audioTrack.barStartSeconds;
     seekAudioTrack(state, starts[measureIndexAt(state, audioTrackPosition(state))]);
@@ -3600,6 +3621,10 @@ function stepAudioTrackTempo(state, deltaBpm) {
 function announceCurrentMeasure(state) {
     const position = audioTrackPosition(state);
     const index = measureIndexAt(state, position);
+    if (state.recall) {
+        announceAudioTrack(state, recallWhere(state.recall, index));
+        return;
+    }
     const measure = index + 1;
     // In play order, the measure's own number, its section and which entry of the play order:
     // "Measure 11, Chorus 1, 5 of 8 in play order" (docs/progression-sections.md, Play order), and
@@ -3826,6 +3851,7 @@ async function setAudioTrackSpeak(state, enabled) {
 
 /** Every phrase the track's spoken names use, "repeat" among them. */
 async function audioTrackSpokenPhrases(state) {
+    if (state.recall) return [...new Set(recallSpeech(state.recall).map(({ phrase }) => phrase))];
     await ensureSongChordNames();
     const words = new Set([SPOKEN_REPEAT]);
     for (const chords of audioTrackSpokenChords(state)) {
@@ -3883,6 +3909,15 @@ function audioTrackSpeechPlan(state) {
     const key = `${state.targetTempo}:${range.firstIndex}:${range.lastIndex}`;
     if (state.speechPlan?.key === key) return state.speechPlan;
     const bars = state.audioTrack.bars;
+    if (state.recall) {
+        // An exercise's words fall on beats of their own rather than before a measure.
+        state.speechPlan = {
+            key,
+            entries: recallSpeech(state.recall).filter(({ phrase }) => state.speech.has(phrase))
+                .map(({ measure, beat, phrase }) => ({ startSeconds: bars[measure].beats[beat], offsetSeconds: 0, words: [phrase] }))
+        };
+        return state.speechPlan;
+    }
     const chords = audioTrackSpokenChords(state);
     const named = audioTrackNamedMeasures(state);
     const measures = [];
@@ -3956,7 +3991,7 @@ function setAudioTrackTimesToPlay(state, wanted) {
  */
 function activeAudioTrackState() {
     // A progression in front plays on the track player too, and its controls are never collapsed.
-    const practice = activeChordPracticeState();
+    const practice = activeChordPracticeState() ?? activeRecallState();
     if (practice) return practice;
     let latest = null;
     for (const entry of audioTrackPanels.values()) {
@@ -4147,10 +4182,16 @@ const PLAYER_WORDS = {
         loading: 'Loading the guitar samples for this progression…',
         keysIntro: 'These keys play the progression.',
         defaultTempo: 'the progression\'s own'
+    },
+    recall: {
+        ended: 'End of Chord Recall',
+        loading: 'Loading the guitar samples for this exercise…',
+        keysIntro: 'These keys play the exercise.',
+        defaultTempo: 'the one the exercise was created with'
     }
 };
 
-const playerWords = state => PLAYER_WORDS[state.progression ? 'progression' : 'track'];
+const playerWords = state => PLAYER_WORDS[state.recall ? 'recall' : state.progression ? 'progression' : 'track'];
 
 // What the playback keys do, as the Playback Keys dialog lists them, the same keys for a track and
 // a progression. user-docs/features.md says the same; change both together.
@@ -4162,6 +4203,22 @@ const playbackKeyDescriptions = words => [
     'upArrow: back to the start of the selection, counting in again.',
     'l: loop on or off.',
     'b: say which measure is playing, its chords, the beat, and which time through.',
+    'm: metronome on or off.',
+    `s: slower by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
+    `f: faster by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
+    `d: back to the default tempo: ${words.defaultTempo}, or the one last typed into the Tempo field.`,
+    '?: this list of keys.'
+];
+
+// The same keys in an exercise, where a chord with its silence and its answer is what the arrows move
+// by. There is no loop.
+const recallKeyDescriptions = words => [
+    'spaceBar: play and pause. Playing again starts at the beginning of the current chord.',
+    'leftArrow: back one chord.',
+    'rightArrow: forward one chord.',
+    'downArrow: back to the start of the current chord, to try it again.',
+    'upArrow: back to the first chord.',
+    'b: say which chord is playing, and whether it is your turn.',
     'm: metronome on or off.',
     `s: slower by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
     `f: faster by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
@@ -4232,6 +4289,8 @@ document.addEventListener('keydown', event => {
 
     const state = activeAudioTrackState();
     if (!state) return;
+    // An exercise has no loop.
+    if (state.recall && event.key === 'l') return;
 
     event.preventDefault();
     shortcut(state);
@@ -4253,7 +4312,7 @@ function openPlaybackKeysDialog(state) {
     const words = playerWords(state);
     playbackKeysIntro.textContent = words.keysIntro;
     playbackKeysList.replaceChildren();
-    appendTextItems(playbackKeysList, playbackKeyDescriptions(words));
+    appendTextItems(playbackKeysList, state.recall ? recallKeyDescriptions(words) : playbackKeyDescriptions(words));
     playbackKeysDialogOpener = document.activeElement;
     playbackKeysDialog.showModal();
     playbackKeysDialog.focus();
@@ -4308,6 +4367,10 @@ const unloadedSelectionNotes = state => rangeNotesFor(state).filter(note => samp
 
 /** The measures some notes are in, as "measure 5" or "measures 2 to 4, 6", in the numbers the item shows. */
 function measuresOfNotes(state, notes) {
+    if (state.recall) {
+        const chords = [...new Set(notes.map(n => recallPlace(state.recall, n.bar).turn + 1))].sort((a, b) => a - b);
+        return `${chords.length === 1 ? 'chord' : 'chords'} ${summarizeMeasureNumbers(chords)}`;
+    }
     const measures = [...new Set(notes.map(n => ownMeasureNumber(state, n.bar)))].sort((a, b) => a - b);
     return `${measures.length === 1 ? 'measure' : 'measures'} ${summarizeMeasureNumbers(measures)}`;
 }
@@ -4439,7 +4502,8 @@ function applyAudioTrackTempo(state, requestedTempo, { silent = false } = {}) {
     if (wasPlaying && state.ready) startAudioTrackPlayback(state, state.anchorSeconds, { fresh });
 
     if (silent) return;
-    state.ui.status.textContent = `Tempo is now ${clamped} BPM, at measure ${ownMeasureNumber(state, measure)}.`;
+    state.ui.status.textContent = `Tempo is now ${clamped} BPM, at ` + (state.recall
+        ? `chord ${recallPlace(state.recall, measure).turn + 1}.` : `measure ${ownMeasureNumber(state, measure)}.`);
 }
 
 // --- Measure selection ------------------------------------------------------------------
@@ -10787,6 +10851,376 @@ editorDialog.addEventListener('close', () => {
 
 // --- end chord practice ---
 
+// --- Exercises: Chord Recall --------------------------------------------------------------------
+//
+// A chord is strummed, the player plays it back in a silence of the same beat, and it is strummed
+// again and named. The dialog asks for little and remembers it; Create Exercise opens an item with the
+// shared player, so its keys, buttons and media keys are a progression's, moving by chord rather than
+// by measure. What is dealt, played and said is worked out in src/shared/chordRecall.mjs.
+// docs/exercises-and-chord-recall.md.
+//
+// `state.recall` marks a player as an exercise's: { settings, turns, deck }. The player's functions
+// ask for it where a chord takes the place of a measure.
+
+const recallDialog = document.getElementById('chord-recall-dialog');
+const recallControl = name => document.getElementById(`chord-recall-${name}`);
+const recallLevelSelect = recallControl('level-select');
+const recallKeySelect = recallControl('key-select');
+const recallBorrowingSelect = recallControl('borrowing-select');
+const recallNameCheckbox = recallControl('name-checkbox');
+const recallLengthSelect = recallControl('length-select');
+const recallMinutesInput = recallControl('minutes-input');
+const recallChordsInput = recallControl('chords-input');
+const recallSignatureSelect = recallControl('signature-select');
+const recallTempoInput = recallControl('tempo-input');
+const recallMeasuresInput = recallControl('measures-input');
+const recallMetronomeCheckbox = recallControl('metronome-checkbox');
+let recallDialogOpener = null;
+// For the dialog and for Playback Settings.
+const RECALL_MEASURES_LABEL = 'Measures for you to play each chord';
+
+// Every exercise open, as { itemId, state }.
+let recallEntries = [];
+
+/** The player of the exercise being shown, or null. */
+function activeRecallState() {
+    return recallEntries.find(entry => entry.itemId === currentItemId)?.state ?? null;
+}
+
+(function labelRecallNumbers() {
+    for (const [input, text, [least, most]] of [
+        [recallMinutesInput, 'Minutes', RECALL_LIMITS.minutes],
+        [recallChordsInput, 'Number of chords', RECALL_LIMITS.chords],
+        [recallTempoInput, 'Tempo in beats per minute', RECALL_LIMITS.tempo],
+        [recallMeasuresInput, RECALL_MEASURES_LABEL, RECALL_LIMITS.recallMeasures]
+    ]) {
+        recallDialog.querySelector(`label[for="${input.id}"]`).textContent = `${text}, ${least} to ${most}`;
+        input.min = String(least);
+        input.max = String(most);
+    }
+    for (const signature of RECALL_TIME_SIGNATURES) addOption(recallSignatureSelect, signature, signature);
+})();
+
+/** The keys the level can offer, keeping the one chosen where it is among them, and G major otherwise. */
+function refreshRecallKeys(wanted = recallKeySelect.value) {
+    const options = chordPracticeKeyOptions(recallLevelSelect.value);
+    recallKeySelect.replaceChildren();
+    for (const { value, label } of options) addOption(recallKeySelect, value, label);
+    const has = value => options.some(option => option.value === value);
+    recallKeySelect.value = has(wanted) ? wanted : has('G|major') ? 'G|major' : options[0]?.value ?? '';
+}
+
+/** What the dialog is set to, with anything out of range put right. */
+function recallDialogSettings() {
+    const [key, mode] = recallKeySelect.value.split('|');
+    return readRecallSettings({
+        levelId: recallLevelSelect.value, key, mode, borrowingId: recallBorrowingSelect.value,
+        sayName: recallNameCheckbox.checked, lengthBy: recallLengthSelect.value,
+        minutes: recallMinutesInput.value, chords: recallChordsInput.value,
+        timeSignature: recallSignatureSelect.value, tempo: recallTempoInput.value,
+        recallMeasures: recallMeasuresInput.value, metronome: recallMetronomeCheckbox.checked
+    });
+}
+
+/** Which length field is there, and the line saying how long the exercise will be. */
+function refreshRecallDialog() {
+    recallControl('minutes-paragraph').hidden = recallLengthSelect.value !== 'minutes';
+    recallControl('chords-paragraph').hidden = recallLengthSelect.value !== 'chords';
+    const settings = recallDialogSettings();
+    const pool = recallPool(progressionModel, chordLibrary, settings);
+    recallControl('length').textContent = `${recallLengthText(settings)}, chosen from ${pool.inKey.length} in the key` +
+        (pool.outside.length > 0 ? ` and ${pool.outside.length} outside it.` : '.');
+}
+
+/** Opens the dialog as it was last left, so a second exercise is a matter of pressing Create Exercise. */
+async function openChordRecallDialog() {
+    recallDialogOpener = document.activeElement;
+    await ensureChordPracticeReady();
+    const kept = readRecallSettings((await window.unstrung.getSettings()).exercises?.chordRecall);
+
+    if (recallLevelSelect.options.length === 0) {
+        for (const level of progressionModel.levels) addOption(recallLevelSelect, level.id, level.name);
+        for (const tier of progressionModel.borrowing.tiers) addOption(recallBorrowingSelect, tier.id, tier.name);
+    }
+    const choose = (select, value) => {
+        select.value = value;
+        if (select.selectedIndex === -1) select.selectedIndex = 0;
+    };
+    choose(recallLevelSelect, kept.levelId);
+    refreshRecallKeys(`${kept.key}|${kept.mode}`);
+    choose(recallBorrowingSelect, kept.borrowingId);
+    recallNameCheckbox.checked = kept.sayName;
+    recallLengthSelect.value = kept.lengthBy;
+    recallMinutesInput.value = String(kept.minutes);
+    recallChordsInput.value = String(kept.chords);
+    recallSignatureSelect.value = kept.timeSignature;
+    recallTempoInput.value = String(kept.tempo);
+    recallMeasuresInput.value = String(kept.recallMeasures);
+    recallMetronomeCheckbox.checked = kept.metronome;
+    recallControl('timing').open = false;
+    refreshRecallDialog();
+
+    recallDialog.showModal();
+    recallDialog.focus();
+}
+
+function createRecallExercise() {
+    const settings = recallDialogSettings();
+    // Only a convenience for next time: not worth stopping for where it cannot be kept.
+    window.unstrung.saveExerciseChoices('chordRecall', settings)
+        .catch(error => console.warn('The Chord Recall choices were not kept:', error));
+    // Focus goes to the exercise, not back to whatever opened the dialog.
+    recallDialogOpener = null;
+    recallDialog.close();
+    openRecallItem(makeRecallExercise(progressionModel, chordLibrary, settings));
+}
+
+recallLevelSelect.addEventListener('change', () => refreshRecallKeys());
+recallDialog.addEventListener('change', refreshRecallDialog);
+// A number is put within its range as the field is left, so what is shown is what will be used.
+for (const [input, name] of [[recallMinutesInput, 'minutes'], [recallChordsInput, 'chords'],
+    [recallTempoInput, 'tempo'], [recallMeasuresInput, 'recallMeasures']]) {
+    input.addEventListener('change', () => { input.value = String(recallDialogSettings()[name]); });
+}
+recallControl('create-button').addEventListener('click', createRecallExercise);
+recallControl('cancel-button').addEventListener('click', () => recallDialog.close());
+recallDialog.addEventListener('close', () => {
+    if (recallDialogOpener?.isConnected) recallDialogOpener.focus();
+    recallDialogOpener = null;
+});
+
+/** The number, from 1, of the chord playback is on. "Next chord" still belongs to the chord before it. */
+function recallChordNumber(state) {
+    return recallPlace(state.recall, measureIndexAt(state, audioTrackPosition(state))).turn + 1;
+}
+
+/** Where a chord starts, in seconds, held to the chords there are. */
+function recallChordSeconds(state, number) {
+    const turn = Math.max(0, Math.min(state.recall.turns.length - 1, number - 1));
+    return state.audioTrack.barStartSeconds[recallTurnStart(state.recall, turn)];
+}
+
+function seekRecallChord(state, number) {
+    seekAudioTrack(state, recallChordSeconds(state, number));
+}
+
+/** Writes the exercise's Metadata, or the lines of it that a change to the timing has made different. */
+function refreshRecallMetadata(state) {
+    const list = state.ui.metadataList;
+    const rows = recallMetadataRows(state);
+    if (list.children.length === 0) appendTextItems(list, rows);
+    for (const [index, row] of rows.entries()) {
+        if (list.children[index].textContent !== row) list.children[index].textContent = row;
+    }
+}
+
+/**
+ * The exercise's Metadata as it plays, worded as a progression's is. The name option and the
+ * metronome are left out, as they are for a progression: Playback Settings shows how they stand.
+ */
+function recallMetadataRows(state) {
+    const { settings, turns } = state.recall;
+    const outside = turns.filter(chord => chord.borrowed).length;
+    const borrowing = progressionModel.borrowing.tiers.find(tier => tier.id === settings.borrowingId);
+    const yours = settings.recallMeasures === 1 ? 'one measure' : `${settings.recallMeasures} measures`;
+    return [
+        `Key - ${settings.key} ${settings.mode}`,
+        `Level - ${progressionLevelName(settings.levelId)}`,
+        `Chords from outside the key - ${borrowing?.name ?? 'Stay in the key'}` + (outside > 0 ? `, ${outside} used` : ''),
+        `Time signature - ${settings.timeSignature}`,
+        `Tempo - ${state.targetTempo} beats per minute`,
+        `Each chord - strummed for one measure, ${yours} for you to play it, then strummed again and named`,
+        `Length - ${recallLengthText({ ...settings, tempo: state.targetTempo }, turns.length)}`
+    ];
+}
+
+/** Say the chord's name before your turn, on or off, carrying on from where playback is. */
+function setRecallSayName(state, sayName) {
+    state.recall.settings.sayName = sayName;
+    state.speechPlan = null;
+    replayFromHere(state);
+}
+
+/** The Score an exercise plays, in the time signature and with the turn it is set to. */
+function recallScore({ settings, turns }) {
+    const progression = recallProgression({ settings, turns });
+    return {
+        score: progressionScore(progression, { tempo: settings.tempo, pattern: progression.pattern }),
+        quarterScale: progressionQuarterTempo(1, progression.beatUnit)
+    };
+}
+
+/**
+ * Changes the time signature or the measures for the player's turn, `changes`, for this exercise only.
+ * The chords stay as dealt. It goes on from the start of the chord it was on, as Play does after a
+ * pause: the place within a turn means nothing once the turn is another length.
+ */
+function setRecallTiming(state, changes) {
+    const number = recallChordNumber(state);
+    const wasPlaying = state.playing;
+    if (wasPlaying) pauseAudioTrackPlayback(state);
+    Object.assign(state.recall.settings, changes);
+    Object.assign(state, recallScore(state.recall));
+    state.trackCache.clear();
+    state.audioTrack = deriveAudioTrack(state);
+    state.lastMeasure = state.audioTrack.barCount;
+    state.rangeCache = null;
+    state.speechPlan = null;
+    state.anchorSeconds = recallChordSeconds(state, number);
+    state.anchorContextTime = null;
+    refreshRecallMetadata(state);
+    if (wasPlaying && state.ready) startAudioTrackPlayback(state, state.anchorSeconds);
+}
+
+/** Loads the spoken names and "next chord". The first Play waits for them (prepareAudioTrack). */
+async function loadRecallSpeech(state) {
+    const nameCheckbox = state.ui.speakCheckbox;
+    try {
+        await loadAudioTrackSpeech(state);
+    } catch {
+        // In a browser, a dropped connection. The exercise can still be played by ear.
+        showAudioTrackSpeakUnavailable(state,
+            'The spoken chord names could not be loaded. Check the connection, then create the exercise again.');
+    }
+    state.speechLoading = null;
+    if (state.speak) nameCheckbox.checked = state.recall.settings.sayName;
+}
+
+/**
+ * Opens an exercise as an item, ready to play. Laid out as a progression's item is
+ * (buildChordPracticeTab): Metadata, Chords Used, Playback Settings, then Playback Controls.
+ */
+function openRecallItem(exercise) {
+    const { settings, deck } = exercise;
+    const state = newTrackPlayerState({
+        recall: exercise,
+        ...recallScore(exercise),
+        targetTempo: settings.tempo,
+        defaultTempo: settings.tempo,
+        metronome: settings.metronome,
+        // The first chord is only listened to, so there is nothing to be counted in for.
+        countIn: false,
+        countInArmed: false,
+        speak: true,
+        media: true
+    });
+    state.audioTrack = deriveAudioTrack(state);
+    state.lastMeasure = state.audioTrack.barCount;
+
+    const container = document.createElement('div');
+    const add = (tag, text) => {
+        const element = document.createElement(tag);
+        if (text) element.textContent = text;
+        container.append(element);
+        return element;
+    };
+    const title = `Chord Recall - ${settings.key} ${settings.mode}`;
+    add('h2', title);
+    add('h3', 'Metadata');
+    const metadataList = add('ul');
+    metadataList.setAttribute('role', 'list');
+
+    // Every chord that will come up, for looking over beforehand. In alphabetical order: the order
+    // they are played in would give the answers away.
+    add('h3', `Chords Used (${deck.length})`);
+    const list = add('ul');
+    list.setAttribute('role', 'list');
+    list.className = 'chord-progression chords-used';
+    for (const chord of deck) {
+        list.append(buildChordPracticeRow(chord, [{ frets: chord.frets ?? null, numbers: [], outsideKey: null }]));
+    }
+
+    add('h3', 'Playback Settings');
+    const tempo = buildNumberParagraph('chord-recall-tab-tempo', PLAYBACK_SETTING_LABELS.tempo,
+        { min: AUDIO_TRACK_MIN_BPM, max: AUDIO_TRACK_MAX_BPM, value: state.targetTempo });
+    // The dialog's timing settings, with the tempo and time signature first, as a progression has them.
+    const signature = document.createElement('p');
+    const signatureSelect = document.createElement('select');
+    signatureSelect.id = uniqueControlId('chord-recall-tab-signature');
+    for (const option of RECALL_TIME_SIGNATURES) addOption(signatureSelect, option, option);
+    signatureSelect.value = settings.timeSignature;
+    const signatureLabel = document.createElement('label');
+    signatureLabel.htmlFor = signatureSelect.id;
+    signatureLabel.textContent = 'Time signature';
+    signature.append(signatureLabel, signatureSelect);
+    const [fewest, most] = RECALL_LIMITS.recallMeasures;
+    const yours = buildNumberParagraph('chord-recall-tab-measures', `${RECALL_MEASURES_LABEL}, ${fewest} to ${most}`,
+        { min: fewest, max: most, value: settings.recallMeasures });
+    const name = buildCheckboxParagraph('chord-recall-tab-name', 'Say the chord\'s name before your turn', settings.sayName);
+    const speakNote = document.createElement('p');
+    speakNote.id = uniqueControlId('chord-recall-tab-name-note');
+    speakNote.hidden = true;
+    const metronomeBox = buildCheckboxParagraph('chord-recall-tab-metronome', PLAYBACK_SETTING_LABELS.metronome, state.metronome);
+    container.append(tempo.paragraph, signature, yours.paragraph, name.paragraph, speakNote, metronomeBox.paragraph);
+
+    add('h3', 'Playback Controls');
+    add('p', 'Type ? for keyboard commands.');
+    const playRow = buildActionRow(state, [
+        ['Play', toggleAudioTrackPlayback],
+        ['Where Am I', announceCurrentMeasure]
+    ]);
+    const playButton = playRow.firstElementChild;
+    playButton.setAttribute('aria-pressed', 'false');
+    container.append(playRow);
+    const error = add('p');
+    error.setAttribute('role', 'alert');
+    container.append(buildActionRow(state, [
+        ['Slower', state2 => stepAudioTrackTempo(state2, -AUDIO_TRACK_TEMPO_STEP_BPM)],
+        ['Faster', state2 => stepAudioTrackTempo(state2, AUDIO_TRACK_TEMPO_STEP_BPM)],
+        ['Default Tempo', defaultAudioTrackTempo]
+    ]), buildActionRow(state, [
+        ['Restart Exercise', restartAudioTrackSelection],
+        ['Previous Chord', state2 => seekAudioTrackByMeasure(state2, -1)],
+        ['Next Chord', state2 => seekAudioTrackByMeasure(state2, 1)],
+        ['Start of Chord', seekToStartOfCurrentMeasure]
+    ]));
+    // As a track's panel has them: what the keys and buttons say, and how loading is going.
+    const announce = add('p');
+    announce.setAttribute('aria-live', 'polite');
+    announce.setAttribute('aria-atomic', 'true');
+    const status = add('p');
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+
+    state.ui = {
+        playButton, error, announce, status, metadataList, tempoInput: tempo.input,
+        metronomeCheckbox: metronomeBox.checkbox, speakCheckbox: name.checkbox, speakNote
+    };
+    refreshRecallMetadata(state);
+    tempo.input.addEventListener('change', () => {
+        const requested = Number(tempo.input.value);
+        applyAudioTrackTempo(state, requested);
+        if (Number.isFinite(requested) && requested > 0) state.defaultTempo = state.targetTempo;
+    });
+    signatureSelect.addEventListener('change', () => setRecallTiming(state, { timeSignature: signatureSelect.value }));
+    yours.input.addEventListener('change', () => {
+        // Left empty, or nothing that is a number, it goes back to what it was.
+        const typed = Number(yours.input.value) > 0 ? yours.input.value : settings.recallMeasures;
+        const { recallMeasures } = readRecallSettings({ recallMeasures: typed });
+        yours.input.value = String(recallMeasures);
+        if (recallMeasures !== settings.recallMeasures) setRecallTiming(state, { recallMeasures });
+    });
+    name.checkbox.addEventListener('change', () => setRecallSayName(state, name.checkbox.checked));
+    metronomeBox.checkbox.addEventListener('change', () => setAudioTrackMetronome(state, metronomeBox.checkbox.checked));
+    state.speechLoading = loadRecallSpeech(state);
+
+    const entry = { itemId: null, state };
+    const item = createOpenItem(title, container, {
+        kind: 'chord-recall',
+        onClose: () => {
+            dropAudioTransport(state.transport);
+            clearMediaSession(state);
+            recallEntries = recallEntries.filter(other => other !== entry);
+        }
+    });
+    entry.itemId = item.id;
+    state.item = item;
+    recallEntries.push(entry);
+    showItem(item.id, { focusContent: true });
+    setStatus(`Created Chord Recall, ${exercise.turns.length} chords. Press Play to start.`);
+    return entry;
+}
+
 // --- Media keys --------------------------------------------------------------------------------
 //
 // The Media Session API hands the system's media controls -- the keyboard's play/pause key,
@@ -10858,13 +11292,14 @@ function releaseMediaSessionElement() {
  */
 function mediaSessionAvailable(state) {
     if (state.transport.closed) return false;
-    if (state.progression) return true;
+    if (state.progression || state.recall) return true;
     return [...audioTrackPanels.values()].some(entry => entry.state === state && entry.details.open);
 }
 
 /** What the system shows as playing: the progression's name, or the song and its track. */
 function mediaSessionTitle(state) {
     if (state.progression) return state.item?.practiceName ?? 'Practice';
+    if (state.recall) return state.item?.label ?? 'Chord Recall';
     const song = state.score.title?.trim() ||
         openItems.find(item => item.id === state.songItemId)?.label || 'Song';
     return `${song} - ${state.trackLabel}`;
@@ -11129,6 +11564,7 @@ const MENU_COMMANDS = {
     'chord-practice': () => openChordPracticeDialog(),
     'practice-progressions': () => openPracticeProgressionsDialog(),
     'new-progression': () => openProgressionEditor(),
+    'chord-recall': () => openChordRecallDialog(),
     'open-progression': () => openProgressionOpenDialog(),
     'strumming-patterns': () => openStrummingPatternsItem(),
     metronome: () => openMetronomeItem(),
