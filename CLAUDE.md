@@ -149,8 +149,8 @@ instructions in the eyesunstrung repository,
 writing style, and it applies to these documents too. Follow the
 sections on readers, voice, spelling and punctuation, accessibility,
 describing physical things, and working with Joel on a draft. Skip
-what is about articles alone: the articlesWorkspace workflow, file
-names, front matter, Prompter's Notes, and the no-h1 rule. Edit
+what is about articles alone: the workflow for articles, file names,
+front matter, Prompter's Notes, and the no-h1 rule. Edit
 `user-docs/` files in place. Where the instructions and this section
 differ, this section wins.
 
