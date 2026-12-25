@@ -22,6 +22,20 @@
 
 export const SLOTS_PER_BEAT_CHOICES = [1, 2, 4];
 
+/** The note values that can get one beat: the lower numbers a time signature can have. */
+export const BEAT_UNITS = [1, 2, 4, 8, 16];
+
+/** What to say where a time signature's lower number is none of BEAT_UNITS. */
+export const BEAT_UNIT_ERROR = 'The note value that gets one beat must be 1, 2, 4, 8 or 16.';
+
+/**
+ * Whether a slot is no shorter than a thirty-second note, the shortest a score is written with. Of
+ * BEAT_UNITS and SLOTS_PER_BEAT_CHOICES, only four slots a beat over 16 are too short.
+ */
+export function slotsCanBeWritten(slotsPerBeat, beatUnit) {
+    return slotsPerBeat * beatUnit <= 32;
+}
+
 /** The most measures a pattern can be: 16 beats in 4/4. Chosen by Joel on 2026-11-29. */
 export const MAX_PATTERN_MEASURES = 4;
 
@@ -402,7 +416,7 @@ const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /**
  * Checks a pattern of the player's own before it is kept, and puts it in its stored form.
  *
- * Returns { pattern } or { error, field }, field being 'name', 'timeSignature' or 'strokes', so
+ * Returns { pattern } or { error, field }, field being 'name', 'timeSignature', 'beatUnit' or 'strokes', so
  * the dialog can put focus where the problem is. The name must be new within its time signature,
  * among the built-in patterns and the player's own (`own`), except the one being edited
  * (`replacing`). The strokes are stored in their tidy form: capital letters, single spaces.
@@ -419,10 +433,14 @@ export function checkOwnPattern({ name, beatsPerBar, beatUnit, text }, { own = [
             return { error: `The ${label} must be a whole number from 1 to ${MAX_TIME_SIGNATURE_NUMBER}.`, field: 'timeSignature' };
         }
     }
+    if (!BEAT_UNITS.includes(beatUnit)) return { error: BEAT_UNIT_ERROR, field: 'beatUnit' };
     const read = parseStrummingPattern(text);
     if (read.error) return { error: read.error, field: 'strokes' };
     const fit = fitStrokes(read, beatsPerBar);
     if (fit.error) return { error: fit.error, field: 'strokes' };
+    if (!slotsCanBeWritten(fit.pattern.slotsPerBeat, beatUnit)) {
+        return { error: `In ${beatsPerBar}/${beatUnit}, a pattern can have at most two strokes a beat.`, field: 'strokes' };
+    }
 
     const timeSignature = `${beatsPerBar}/${beatUnit}`;
     if (builtInEntriesFor(beatsPerBar, beatUnit).some(p => sameName(p.name, cleanName))) {

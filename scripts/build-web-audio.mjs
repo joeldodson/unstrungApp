@@ -16,7 +16,11 @@
 // decodeAudioData, so playback code is unchanged; it switches to short frames on transients, which
 // keeps the pick attack. 96 kbps mono for the instruments, 32 kbps for speech.
 //
-// Only a file whose WAV is newer than its Opus copy is encoded again, so a second run is quick.
+// Only a file whose WAV is newer than its Opus copy is encoded again, so a second run is quick. All
+// of them are where the encoding settings have changed since, which encoding.json records. Each is
+// written under a temporary name and renamed once whole, so an encode that is stopped is not taken for
+// a finished one, and a file no longer used is removed. Finding 21 of
+// docs/unstrungApp-code-review-astra63.html.
 // The encoder is ffmpeg, from the ffmpeg-static package: a build tool only, never shipped.
 
 import { execFile } from 'node:child_process';
@@ -34,6 +38,13 @@ const outRoot = path.join(root, 'dist-web', 'audio');
 
 const SAMPLE_BITRATE = '96k';
 const SPEECH_BITRATE = '32k';
+// Everything given to ffmpeg but the files and the bitrate.
+const ENCODER_OPTIONS = [
+    '-ac', '1',
+    '-c:a', 'libopus', '-vbr', 'on', '-application', 'audio',
+    // No metadata: the files are named by the map, and it would only add bytes.
+    '-map_metadata', '-1'
+];
 
 // The same two packs, in the same order, as SAMPLE_SOURCES in src/main/main.js.
 const SAMPLE_MAPS = [
@@ -45,7 +56,15 @@ const SAMPLE_MAPS = [
 const assetPath = absolute => path.relative(assetsRoot, absolute).split(path.sep).join('/');
 const opusName = relative => relative.replace(/\.wav$/i, '.opus');
 
+const settingsPath = path.join(outRoot, 'encoding.json');
+const { stdout: ffmpegVersion } = await run(ffmpegPath, ['-version']);
+const settings = JSON.stringify({
+    samples: SAMPLE_BITRATE, speech: SPEECH_BITRATE, options: ENCODER_OPTIONS, encoder: ffmpegVersion.split(/\r?\n/)[0]
+}, null, 2);
+const sameSettings = await fs.readFile(settingsPath, 'utf8').catch(() => null) === settings;
+
 async function isUpToDate(source, target) {
+    if (!sameSettings) return false;
     try {
         const [s, t] = await Promise.all([fs.stat(source), fs.stat(target)]);
         return t.mtimeMs >= s.mtimeMs;
@@ -57,15 +76,12 @@ async function isUpToDate(source, target) {
 async function encode({ source, target, bitrate }) {
     if (await isUpToDate(source, target)) return 'skipped';
     await fs.mkdir(path.dirname(target), { recursive: true });
+    // Still ends in .opus, which is how ffmpeg knows what to write.
+    const partial = target.replace(/\.opus$/, '.partial.opus');
     await run(ffmpegPath, [
-        '-hide_banner', '-loglevel', 'error', '-y',
-        '-i', source,
-        '-ac', '1',
-        '-c:a', 'libopus', '-b:a', bitrate, '-vbr', 'on', '-application', 'audio',
-        // No metadata: the files are named by the map, and it would only add bytes.
-        '-map_metadata', '-1',
-        target
+        '-hide_banner', '-loglevel', 'error', '-y', '-i', source, ...ENCODER_OPTIONS, '-b:a', bitrate, partial
     ]);
+    await fs.rename(partial, target);
     return 'encoded';
 }
 
@@ -119,8 +135,10 @@ for (const voice of await fs.readdir(speechRoot)) {
     let manifest;
     try {
         manifest = JSON.parse(await fs.readFile(path.join(speechRoot, voice, 'manifest.json'), 'utf8'));
-    } catch {
-        continue; // not a voice directory
+    } catch (error) {
+        // A folder without one is not a voice. One that cannot be read is a broken voice.
+        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') continue;
+        throw new Error(`The manifest of the voice ${voice} could not be read: ${error.message}`);
     }
     const phrases = {};
     for (const [text, file] of Object.entries(manifest.phrases)) {
@@ -151,6 +169,23 @@ await fs.writeFile(path.join(outRoot, 'speech', 'voices.json'), JSON.stringify(
     manifests.map(({ manifest }) => ({ id: manifest.voice, label: manifest.label }))
         .sort((a, b) => a.label.localeCompare(b.label)), null, 2));
 
+// Last, so a run that was stopped encodes again what it had not reached.
+await fs.writeFile(settingsPath, settings);
+
+// Whatever else is in the folder is from an earlier build.
+const wanted = new Set([
+    ...sampleJobs.map(job => job.target), ...speechJobs.map(job => job.target), settingsPath,
+    path.join(outRoot, 'sample-map.json'), path.join(outRoot, 'speech', 'voices.json'),
+    ...manifests.map(({ voice }) => path.join(outRoot, 'speech', voice, 'manifest.json'))
+].map(file => path.resolve(file)));
+let removed = 0;
+for (const entry of await fs.readdir(outRoot, { recursive: true, withFileTypes: true })) {
+    const file = path.resolve(entry.parentPath, entry.name);
+    if (!entry.isFile() || wanted.has(file)) continue;
+    await fs.rm(file);
+    removed++;
+}
+
 async function totalBytes(files) {
     let sum = 0;
     for (const file of files) sum += (await fs.stat(file)).size;
@@ -164,4 +199,5 @@ console.log(`samples: ${sampleJobs.length} files (${sampleCounts.encoded} encode
 console.log(`speech:  ${speechJobs.length} files (${speechCounts.encoded} encoded, ${speechCounts.skipped} up to date), ` +
     `${mb(await totalBytes(speechJobs.map(j => j.source)))} WAV -> ${mb(await totalBytes(speechJobs.map(j => j.target)))} Opus`);
 console.log(`keys:    ${Object.keys(sampleMap.notes).length}, voices: ${manifests.map(m => m.voice).join(', ')}`);
+if (removed > 0) console.log(`removed: ${removed} files no longer used`);
 console.log(`output:  ${path.relative(root, outRoot)}, in ${((Date.now() - started) / 1000).toFixed(0)} s`);

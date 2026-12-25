@@ -509,6 +509,7 @@ The Chord Practice dialog asks for these.
   These are mostly chords that lead into the next one, such as D7 before G in the key of C, and chords borrowed from the minor key.
 - **Beats per measure** and **Note value that gets one beat,** the two numbers of the time signature.
   The tempo counts beats, so the lower number doesn't change the speed: 6/8 at 90 is ninety eighth notes a minute.
+  The lower number is a list of 1, 2, 4, 8 and 16, the note lengths music is written in, and starts on 4.
 - **Strumming pattern,** from the patterns for the time signature, described under Strumming Patterns.
   It starts on Down Only, and the list changes when the time signature does.
 - **Feel,** Straight by default, described under Feel, in Strumming Patterns.
@@ -579,6 +580,8 @@ To stay on one section, uncheck Play using play order, choose the section from t
 Save Progression asks for a name and a place, and offers the BiPP's name.
 
 A progression has a single key, and any chords from outside it are marked as outside the key.
+That goes by the notes of the voicing played, so a chord can be outside the key in one voicing and not in another.
+In C major, B7sus4 is in the key in its default voicing, and outside it in voicing 2, which adds an F#.
 Level 1's Key of A BiPP, which practices the change between A and E, borrows C, G and Dm.
 The Blues chords BiPP is in A major too, though its chords come from several keys.
 
@@ -777,6 +780,7 @@ The same chord typed twice in a row carries on rather than starting again, so C 
 
 A chord can start partway through a beat.
 2.5 is the and of 2, halfway between beats 2 and 3, and 2.25 and 2.75 are the sixteenths either side of it.
+When a sixteenth note gets the beat, as in 6/16, a chord can start on a beat or halfway between two, but not on a quarter of one.
 So G C@2.5 changes to C on the upstroke after beat 2.
 A chord after one that starts on an and starts on the next whole beat: G C@2.5 D puts D on beat 3.
 
@@ -1204,6 +1208,7 @@ For a pattern longer than one measure it says "measure 2" where the second measu
 Play plays them the same way, with the feel chosen in the Strumming Patterns item, until you press Pause or close the dialog.
 Save Pattern keeps the pattern.
 A name has to be new in its time signature, and so do the strokes: strokes that are already a pattern are refused, with that pattern's name.
+When a sixteenth note gets the beat, as in 6/16, a pattern can have at most two strokes a beat.
 
 Your patterns are listed in the Chord Practice dialog, the progression editor and a progression's Playback Settings, after the ones that come with unstrung.
 They're kept with your settings.
@@ -1482,6 +1487,7 @@ In every browser:
 
 - The guitar samples and spoken chord names are downloaded the first time each one is needed, and kept by the browser after that.
   The first time a song or progression plays, it may take a moment to start.
+  If some samples can't be downloaded, unstrung says so, and pressing Play again tries just those.
 - Files and folders are chosen through the browser, which shows only a folder's name, never its full path.
   Settings has a Choose Folder button for saved progressions in place of a typed path, and there's no default folder for Open File and no Open Folder button.
 - On a later visit, the browser asks permission again before unstrung can use a file or folder chosen earlier, unless you chose to allow it on every visit.

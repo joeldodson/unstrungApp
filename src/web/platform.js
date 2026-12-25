@@ -19,10 +19,11 @@
 
 // The version is put in at build time by scripts/build-web.mjs.
 /* global __UNSTRUNG_VERSION__ */
+import { MAX_PROGRESSION_FILE_BYTES, MAX_PATTERN_FILE_BYTES } from '../shared/fileLimits.mjs';
+
 const VERSION = typeof __UNSTRUNG_VERSION__ === 'string' ? __UNSTRUNG_VERSION__ : 'unknown';
 
 const MAX_RECENT_FILES = 10;
-const MAX_PROGRESSION_FILE_BYTES = 1024 * 1024;
 const MAX_PROGRESSION_FOLDER_DEPTH = 12;
 // Files and folders looked at in one listing, at most, as in src/main/main.js.
 const MAX_PROGRESSION_FOLDER_ENTRIES = 2000;
@@ -156,19 +157,35 @@ function downloadTextFile(fileName, text) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+// Settings the browser would not store, kept for this visit.
+let visitSettings = {};
+
 function readSettings() {
     try {
-        return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') };
+        return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}'), ...visitSettings };
     } catch {
-        return { ...DEFAULT_SETTINGS };
+        return { ...DEFAULT_SETTINGS, ...visitSettings };
     }
 }
 
-function writeSettings(changes) {
+/**
+ * Stores changes to the settings. Where the browser will not store them, an ordinary setting lasts for
+ * this visit. With `mustLast`, for something the player made, it throws instead: until 2026-12-24 a
+ * strumming pattern was said to be saved when it was not. Finding 2 of
+ * docs/unstrungApp-code-review-astra63.html.
+ */
+function writeSettings(changes, { mustLast = false } = {}) {
     const settings = { ...readSettings(), ...changes };
     try {
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    } catch { /* storage unavailable: the setting lasts for this visit only */ }
+        visitSettings = {};
+    } catch (error) {
+        if (mustLast) {
+            throw new Error(error?.name === 'QuotaExceededError'
+                ? 'the browser has no room left for this site' : 'the browser would not store it');
+        }
+        visitSettings = { ...visitSettings, ...changes };
+    }
     return settings;
 }
 
@@ -262,15 +279,16 @@ function audioCache() {
         }
         // Without this the browser may clear the cache when space runs short.
         navigator.storage?.persist?.().catch(() => {});
-        return caches.open(AUDIO_CACHE);
-    })();
+        // Awaited here, so a refusal is caught here.
+        return await caches.open(AUDIO_CACHE);
+    })().catch(() => null); // No cache this visit: everything is fetched. It only saves fetching again.
     return audioCachePromise;
 }
 
 async function fetchAudio(relativePath) {
     const url = new URL(`audio/${relativePath}`, document.baseURI).href;
     const cache = await audioCache();
-    let response = await cache?.match(url);
+    let response = await cache?.match(url).catch(() => undefined);
     if (!response) {
         response = await fetch(url);
         if (!response.ok) throw new Error(`Could not fetch ${relativePath}: ${response.status}`);
@@ -393,11 +411,17 @@ async function scanProgressionFolder(folder, relative, depth, budget) {
         budget.left--;
         const entryRelative = relative ? `${relative}/${entry.name}` : entry.name;
         if (entry.kind === 'directory') {
-            if (depth >= MAX_PROGRESSION_FOLDER_DEPTH) continue;
-            folders.push({
-                type: 'folder', name: entry.name, path: entryRelative,
-                children: await scanProgressionFolder(entry, entryRelative, depth + 1, budget)
-            });
+            if (depth >= MAX_PROGRESSION_FOLDER_DEPTH) {
+                budget.cut = true;
+                continue;
+            }
+            const node = { type: 'folder', name: entry.name, path: entryRelative, children: [] };
+            try {
+                node.children = await scanProgressionFolder(entry, entryRelative, depth + 1, budget);
+            } catch (error) {
+                node.error = `the folder could not be read: ${error.message}`;
+            }
+            folders.push(node);
         } else if (entry.name.toLowerCase().endsWith(PROGRESSION_EXTENSION)) {
             const file = { type: 'file', name: baseName(entry.name), path: entryRelative };
             try {
@@ -546,14 +570,26 @@ window.unstrung = {
         }
         if (!folder) return { directory: null, exists: false, tree: [] };
         const budget = { left: MAX_PROGRESSION_FOLDER_ENTRIES, cut: false };
-        const tree = await scanProgressionFolder(folder, '', 0, budget);
+        let tree;
+        try {
+            tree = await scanProgressionFolder(folder, '', 0, budget);
+        } catch (error) {
+            // Moved, renamed or deleted since it was chosen, or refused.
+            return {
+                directory: folder.name, exists: false, tree: [],
+                problem: error?.name === 'NotFoundError' ? 'was not found' : `could not be read: ${error.message}`
+            };
+        }
         return { directory: folder.name, exists: true, tree, incomplete: budget.cut };
     },
     readProgression: async relativePath => {
         const folder = await progressionsFolder({ ask: false });
         if (!folder) throw new Error('No folder for saved progressions has been chosen.');
         const handle = await handleAtPath(folder, relativePath);
-        const text = await (await handle.getFile()).text();
+        const file = await handle.getFile();
+        // Checked again, since it may have changed after the folder was listed.
+        if (file.size > MAX_PROGRESSION_FILE_BYTES) throw new Error('it is too large to be a saved progression');
+        const text = await file.text();
         return { filePath: await idForProgressionFile(handle), name: baseName(handle.name), text };
     },
     // The Save dialog is asked for before anything else is awaited. A browser shows it only while
@@ -685,7 +721,7 @@ window.unstrung = {
     savePlaybackSettings: async settings => {
         const value = settings?.strumSpacingMs;
         const number = Number(value);
-        const changes = value === null || value === '' || !Number.isFinite(number)
+        const changes = value === null || String(value).trim() === '' || !Number.isFinite(number)
             ? {} : { strumSpacingMs: Math.max(0, Math.min(50, Math.round(number))) };
         return { strumSpacingMs: writeSettings(changes).strumSpacingMs };
     },
@@ -697,7 +733,7 @@ window.unstrung = {
         const kept = (Array.isArray(patterns) ? patterns : [])
             .filter(p => p && typeof p.name === 'string' && typeof p.timeSignature === 'string' && typeof p.text === 'string')
             .map(p => ({ name: p.name, timeSignature: p.timeSignature, text: p.text }));
-        return writeSettings({ strummingPatterns: kept }).strummingPatterns;
+        return writeSettings({ strummingPatterns: kept }, { mustLast: true }).strummingPatterns;
     },
     exportStrummingPatterns: async ({ text, suggestedName }) => {
         const fileName = `${safeFileName(suggestedName)}.txt`;
@@ -723,7 +759,7 @@ window.unstrung = {
     importStrummingPatterns: async () => {
         const file = await pickFileWithUploadField('.txt,text/plain');
         if (!file) return null;
-        if (file.size > 1024 * 1024) throw new Error('it is too large to be a file of strumming patterns');
+        if (file.size > MAX_PATTERN_FILE_BYTES) throw new Error('it is too large to be a file of strumming patterns');
         return { name: file.name, text: await file.text() };
     }
 };

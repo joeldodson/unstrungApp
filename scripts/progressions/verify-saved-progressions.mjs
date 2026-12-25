@@ -10,8 +10,8 @@ import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchApp, runMenuCommand, closeCurrentItem } from '../lib/app-ui.mjs';
-import { readSongFromScore, describeMeasure } from '../../src/shared/songScore.mjs';
-import { keyPitchClasses, isChordInKey } from '../../src/shared/keyChords.mjs';
+import { readSongFromScore, describeMeasure, defaultFrets } from '../../src/shared/songScore.mjs';
+import { keyPitchClasses, areFretsInKey } from '../../src/shared/keyChords.mjs';
 import { chordDisplayName } from '../../src/shared/chordProgressions.mjs';
 const progressionModel = JSON.parse(await readFile(path.join(import.meta.dirname, '..', '..', 'src', 'assets', 'progressions', 'progression-model.json'), 'utf8'));
 
@@ -398,7 +398,7 @@ try {
     const [, keyRoot, keyMode] = /^Key - (\S+) (major|minor)$/.exec(tab.meta.find(m => m.startsWith('Key - '))) ?? [];
     const keyClasses = keyPitchClasses(progressionModel, keyMode, keyRoot);
     const byName = new Map(library.chords.map(entry => [chordDisplayName(entry), entry]));
-    const expectedOutside = tab.chords.filter(name => !isChordInKey(byName.get(name), keyClasses)).length;
+    const expectedOutside = tab.chords.filter(name => !areFretsInKey(defaultFrets(library, byName.get(name)), keyClasses)).length;
     check('the metadata counts the chords outside the key, with no Made line',
         !tab.meta.some(m => m.startsWith('Made')) &&
         tab.meta.includes(`Chords from outside the key - ${expectedOutside}`), `expected ${expectedOutside}: ${tab.meta.join(' | ')}`);

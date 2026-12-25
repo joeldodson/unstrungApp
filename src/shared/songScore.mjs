@@ -28,7 +28,7 @@ import {
 } from './musicTheory.mjs';
 import {
     coarsestPattern, everyBeatDown, finerPattern, formatStrummingPattern, SLOTS_PER_BEAT_CHOICES, swingApplies,
-    feelApplies, feelPairTicks, FEELS, patternsFor, patternMeasures
+    feelApplies, feelPairTicks, FEELS, patternsFor, patternMeasures, BEAT_UNITS, BEAT_UNIT_ERROR, slotsCanBeWritten
 } from './strummingPatterns.mjs';
 import { DEFAULT_TEMPO, scoreTempo } from './tempo.mjs';
 import { layeredPatterns, patternFits, readPatternLayers } from './strummingLayers.mjs';
@@ -427,6 +427,43 @@ function alphaTexBeat(beat) {
 }
 
 /**
+ * Why a progression cannot be written as a score, or null where it can: { reason, field, measure },
+ * `reason` a sentence saying what to change, `field` 'beatUnit', 'chords' or 'pattern', and
+ * `measure` counted from 1 where it is about one.
+ *
+ * Asked before a dialog closes on a progression, so what was typed is still there to correct. Until
+ * 2026-12-24 the score was written after the editor had closed, and 4/3 lost the progression.
+ * Finding 1 of docs/unstrungApp-code-review-astra63.html.
+ */
+export function progressionProblem(progression, options) {
+    const { beatsPerBar, beatUnit } = progression;
+    if (!BEAT_UNITS.includes(beatUnit)) return { reason: BEAT_UNIT_ERROR, field: 'beatUnit', measure: null };
+    const song = songFromProgression(progression, { ...options, inPlayOrder: false, repeatSigns: false });
+    const written = songToAlphaTex(song);
+    if (!written.error) return null;
+
+    const { chords, pattern } = song.measures[written.measure - 1];
+    const where = `Measure ${written.measure}`;
+    if (!slotsCanBeWritten(pattern.slotsPerBeat, beatUnit)) {
+        return {
+            reason: `${where} strums four times a beat. In ${beatsPerBar}/${beatUnit}, a pattern can have at most two ` +
+                'strokes a beat. Choose another strumming pattern.',
+            field: 'pattern', measure: written.measure
+        };
+    }
+    // A chord on a quarter of a beat needs four slots to the beat, whatever the pattern has.
+    const between = chords.find(chord => !Number.isInteger(((chord.beat ?? 1) - 1) * 2));
+    if (between && !slotsCanBeWritten(4, beatUnit)) {
+        return {
+            reason: `${where} has ${chordDisplayName(between)} on beat ${between.beat}. In ${beatsPerBar}/${beatUnit}, a chord ` +
+                `can start only on a beat or halfway between two, such as beat ${Math.floor(between.beat)}.5.`,
+            field: 'chords', measure: written.measure
+        };
+    }
+    return { reason: `${where} cannot be played: ${written.error}`, field: 'chords', measure: written.measure };
+}
+
+/**
  * The song as alphaTex text. Returns { text } or { error, measure }.
  *
  * Each chord's fingering is also declared with \chord, so a reader that meets only its name, as
@@ -653,13 +690,17 @@ function readBar(bar, song, stringCount, context) {
         if (read.reason) return { reason: `it has ${read.reason}`, context: { ringing: actualRinging, named: context.named } };
         raw.push(read);
     }
-    // A chord named on a rest that opens the bar with nothing ringing starts there: it is how a
-    // first measure whose pattern opens on a miss is written. Until 2026-12-24 the name was passed
-    // over, and an upstroke after it was named from its top strings alone, E9 as Abm7b5.
-    if (raw[0]?.kind === 'rest' && !context.ringing && beats[0].hasChord && beats[0].chord
-        && raw.some(b => b.kind === 'strike')) {
-        raw[0].chordName = beats[0].chord.name;
-        raw[0].diagram = chordDiagramFrets(beats[0].chord);
+    // A chord named on a rest with nothing ringing starts there. It is how a first measure whose
+    // pattern opens on a miss is written, and a chord that starts on a miss after a muted stroke.
+    // Until 2026-12-24 the name was passed over: an upstroke after the first was named from its top
+    // strings alone, E9 as Abm7b5, and the second moved to the next stroke, F@2.25 to F@2.5.
+    if (raw.some(b => b.kind === 'strike')) {
+        for (const [index, beat] of raw.entries()) {
+            const silent = index === 0 ? !context.ringing : ['mute', 'rest'].includes(raw[index - 1].kind);
+            if (beat.kind !== 'rest' || !silent || !beats[index].hasChord || !beats[index].chord) continue;
+            beat.chordName = beats[index].chord.name;
+            beat.diagram = chordDiagramFrets(beats[index].chord);
+        }
     }
     const otherVoices = (bar.voices ?? []).slice(1).some(v => (v.beats ?? []).some(b => !b.isRest && b.notes.length));
     if (otherVoices) return { reason: 'it has more than one voice', context: { ringing: null, named: context.named } };

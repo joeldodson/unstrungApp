@@ -1,29 +1,43 @@
-# Removing the musicfiles folder
+# An environment variable for song files, and removing musicfiles
 
-Notes from 2026-11-11. Nothing is changed yet.
+First written 2026-11-11, brought up to date 2026-12-24.
+Nothing in this file is built yet.
+It is the next piece of work after the fixes from Astra's code review, and is meant to be started in a session of its own.
+
+## Starting the session
+
+Say: "Read docs/removing-musicfiles.md and start on it."
+
+The session should ask Joel the questions under Questions for Joel first, one at a time, then follow the order of work at the end of this file.
 
 ## What Joel wants
 
-To remove `musicfiles/` from the unstrungApp folder.
-It is ignored by git, and every file in it is also in the OneDrive Guitar folder.
-The plan is to keep all song files in the Guitar folder and point unstrungApp at it for examples, analysis and testing.
+- An environment variable that says where song files are, in place of the `musicfiles` folder.
+- Someone who clones the repository, with .gp files in a folder of their own, can point to that folder.
+- On Joel's machine it points at the OneDrive Guitar folder, which holds everything `musicfiles` does.
+- `musicfiles/` can then go. It is ignored by git, so nobody else has it.
 
-## What depends on musicfiles today
+Joel asked for the variable on 2026-12-24, and to remove the folder on 2026-11-11.
 
-Found by searching the repository for `musicfiles` on 2026-11-11.
-34 scripts name the folder directly.
-Removing it as things stand would break them.
+## What needs song files today
 
-### Does not depend on it
+Joel thought the tests depended completely on `musicfiles`.
+They depend on it in part. Checked again on 2026-12-24.
 
-- `npm test`: its 13 checks build their own scores.
-- `npm run test:songs -- <folder>`: the folder is given on the command line, so the Guitar folder works today.
-- The Electron scripts added with the November review fixes, which use a short song written in the script.
+### Needs none
 
-### App-driving scripts that would break
+- `npm test`. Its checks build their own scores, and the two with nothing to check without song files are skipped.
+- The checks added with the November review and with Astra's code review.
 
-These open a file from `musicfiles` with the path written in:
+### Takes any folder already
 
+- `npm run test:songs -- <folder>`. On 2026-12-24 all 33 scripts passed over the Guitar folder.
+
+### App-driving scripts with a musicfiles path written in
+
+There are ten:
+
+- `scripts/progressions/audit-form-labels.mjs`
 - `scripts/progressions/verify-audio-track.mjs`
 - `scripts/progressions/verify-button-rows.mjs`, which uses `Ripple.gp5`
 - `scripts/progressions/verify-loop-and-range.mjs`
@@ -31,23 +45,21 @@ These open a file from `musicfiles` with the path written in:
 - `scripts/progressions/verify-repeat-count-reset.mjs`
 - `scripts/progressions/verify-section-headings.mjs`
 - `scripts/progressions/verify-track-start-measure.mjs`
-- `scripts/progressions/verify-window-title.mjs`
-- `scripts/progressions/audit-form-labels.mjs`
-- `scripts/songs/verify-chord-symbols-in-app.mjs`
+- `scripts/progressions/verify-window-title.mjs`, which uses two files
+- `scripts/songs/verify-chord-symbols-in-app.mjs`, which also takes a song as an argument
 
 ### App-driving scripts that only default to it
 
-These take a song as an argument and fall back to Ripple in `musicfiles`.
-They work if given a path:
+These three take a song as an argument and fall back to Ripple:
 
-- `scripts/songs/verify-measure-practice.mjs`
-- `scripts/songs/verify-guitar-bass-tracks.mjs`
 - `scripts/progressions/verify-count-in-beats.mjs`
+- `scripts/songs/verify-guitar-bass-tracks.mjs`
+- `scripts/songs/verify-measure-practice.mjs`
 
-### Investigation scripts that would break
+### Investigation scripts
 
-These are in `scripts/gp-experiment/` and read `musicfiles` by a relative path.
-They are one-off studies, not checks, and `checks.md` already lists them as tied to that folder.
+Thirteen in `scripts/gp-experiment/` read `musicfiles` by a relative path.
+They are one-off studies, not checks:
 
 - `alphatab-midi-spread.mjs`
 - `capo-check.mjs`
@@ -65,44 +77,75 @@ They are one-off studies, not checks, and `checks.md` already lists them as tied
 
 `dump-annotations.mjs` and `heading-vs-beat.mjs` only show `musicfiles` in their usage line and take the file as an argument.
 
-### Documents that mention it
+### Documents and settings that mention it
 
-- `docs/checks.md`, lines 36 and 84.
-- `docs/chord-forms-workflow.md`, line 39.
+- `docs/checks.md`, in Song files and in the last list under Not in npm test.
+- `docs/chord-forms-workflow.md`, once.
+- `docs/README.md`, in the entry for this file.
 - `scripts/gp-experiment/gpParsingFindings.md`.
-- `.gitignore`, line 148, which can go with the folder.
-- The two November review documents mention it as a record of what was done, and should stay as they are.
+- `.gitignore`, which can lose its line with the folder.
+- The November review documents mention it as a record of what was done, and stay as they are.
 
-## The files the scripts ask for by name
+## The variable is not enough for every script
+
+Three of the app-driving scripts check for what is in one particular file, `Grateful Dead-Ripple-12-20-2025.gp`:
+
+- `verify-section-headings.mjs` expects Ripple's Intro, End Intro and Outro at measures 1, 18 and 86.
+- `verify-track-start-measure.mjs` expects a track named Acoustic Capo VII that starts at measure 2.
+- `verify-chord-symbols-in-app.mjs` expects the chords Ripple prints. Given another song, it leaves those checks out.
+
+Someone with other songs cannot run the first two, whatever the variable says.
+The rest look as if they would run with any song of enough measures, but that comes from searching them, not from running them with another song.
+`verify-audio-track.mjs` says it uses Ripple on purpose, for its more than a hundred measures.
+
+## The four files
 
 - `Grateful Dead-Ripple-12-20-2025.gp`
 - `Ripple.gp5`
 - `Ripple Chord Solo.gp5`
 - `Ripple Chord Solo.gpx`
 
-All four names are under the Guitar folder.
-`Ripple.gp5` and the two Chord Solo files each appear there twice, in different subfolders.
-The copies have not been compared byte for byte with the ones in `musicfiles`.
-Do that before deleting, so it is known the delete loses nothing.
+Compared on 2026-12-24: each has a copy in the Guitar folder that is the same byte for byte, so deleting `musicfiles` loses nothing.
+Each name was found there once.
 
-## Suggested change
+## Suggested design
 
-Give the scripts one place to find song files.
+- The variable is `UNSTRUNG_SONGS`, to go with `UNSTRUNG_TEST_PROFILE`, the only one the app has now.
+- It holds one folder, searched with its subfolders.
+- One helper in `scripts/lib/`, used by every script that needs a song, with two ways to ask:
+  - any song, with what the script needs of it, such as a least number of measures or a guitar track
+  - one file by name, for the scripts that need Ripple
+- A song given on the command line still wins, where a script takes one.
+- Files are taken in a fixed order, so a script uses the same song each time, and it prints the name of the one it used.
+- `npm run test:songs` uses the variable when no folder is given. `npm test` stays as it is, needing nothing.
+- The variable is for the scripts only. The app itself does not read it.
 
-- A helper in `scripts/lib/` reads the folder from an environment variable, say `UNSTRUNG_SONGS`.
-- It searches that folder and its subfolders for a file by name, and says plainly when the variable is not set or the file is not found.
-- Where a name is found more than once, it should say so, or take the first in a fixed order.
-- The scripts above use the helper in place of the written-in path.
-- `npm run test:songs` could read the same variable when no folder is given.
+The Guitar folder's path stays out of the repository, and so do the song files, which are licensed to Joel alone.
 
-This keeps the Guitar folder's path out of the repository.
-That matters because the song files are licensed to Joel alone and stay outside it.
+## Questions for Joel
 
-## Order of work, when picked up
+1. **What should a script do with no variable set, or no suitable song?**
+   Suggested: say so plainly, with how to set the variable, and count as skipped, not failed.
+2. **What should become of the two scripts only Ripple can satisfy?**
+   Suggested: give them a short score written in the script, with the same sections and late track, so anyone can run them.
+   The other way is to leave them needing Ripple, and skip without it.
+3. **Should the thirteen investigation scripts change?**
+   Suggested: point them at the variable with the same helper, since it is a small change to each, but don't test each one closely.
+   The other ways are to leave them broken with a note in `checks.md`, or delete them.
+4. **When the scripts work without it, may `musicfiles/` be deleted?**
+   Ask at that point, not before. It cannot be got back from git.
 
-1. Compare the four files in `musicfiles` with their copies in the Guitar folder.
-2. Write the helper and set the variable on this machine.
-3. Change the app-driving scripts, then run each to see it still passes.
-4. Change the investigation scripts, or leave them and note in `checks.md` that they need the variable.
-5. Update `checks.md` and `chord-forms-workflow.md`.
-6. Delete `musicfiles/` and its line in `.gitignore`.
+## Order of work
+
+1. Ask questions 1 to 3.
+2. Write the helper and a Node check for it that makes its own folder of files, so `npm test` covers it.
+3. Set the variable on this machine. In PowerShell, with the real folder in place of the words in angle brackets:
+   `[Environment]::SetEnvironmentVariable('UNSTRUNG_SONGS', '<folder>', 'User')`.
+   Programs already running, the Claude app included, see it only after a restart.
+   Until then it can be set for one command at a time.
+4. Change the app-driving scripts and `scripts/run-checks.mjs`. Run each script with the variable set, and again without it.
+   `verify-media-session.mjs` has to run with no other beside it, and `verify-count-in-beats.mjs` is best run that way too; see `checks.md`.
+5. Run the scripts that take any song with `musicfiles` renamed and the variable on a folder without Ripple, which is what someone who cloned the repository would have.
+6. Change the investigation scripts as decided.
+7. Update `checks.md`, with how to set the variable for someone who has just cloned the repository, and `chord-forms-workflow.md`.
+8. Ask question 4, then delete `musicfiles/` and its line in `.gitignore`.

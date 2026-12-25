@@ -171,6 +171,34 @@ main {
     cursor: default;
 }
 
+/* Where there is no room beside a menu for its submenu, the submenu opens under the item that has it,
+   and long names wrap. The keys are the same. */
+@media (max-width: 40rem) {
+    .app-menu [role="menu"] {
+        min-width: 0;
+        max-width: calc(100vw - 2rem);
+    }
+
+    .app-menu [role="menu"] [role="menu"] {
+        position: static;
+        margin-left: 1rem;
+        box-shadow: none;
+    }
+
+    .app-menu [role="menuitem"] {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* A contrast theme takes the background away, which is all that marks the focused item. */
+@media (forced-colors: active) {
+    .app-menu [role="menuitem"]:focus {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}
+
 /* An arrow after an item that opens a submenu. The empty alternative text keeps it from being
    read; the item already says it has a submenu. */
 .app-menu [role="menuitem"][aria-haspopup]::after {

@@ -261,7 +261,27 @@ function buildTempoMap(score, targetTempo) {
         });
         seconds += durationTicks * secondsPerTick;
     }
-    return { segments, totalSeconds: seconds, scale, scoreTempo: fromScore };
+    // One after another, as a file's bars are, so segmentAt can halve its way to a tick. Reading from
+    // the first bar for every beat made a long song take far longer than its length. Finding 17 of
+    // docs/unstrungApp-code-review-astra63.html.
+    const inOrder = segments.every((segment, i) => segment.endTick >= segment.startTick &&
+        (i === 0 || segment.startTick >= segments[i - 1].endTick));
+    return { segments, inOrder, totalSeconds: seconds, scale, scoreTempo: fromScore };
+}
+
+/** The segment holding a tick, or null for one in no bar. */
+function segmentAt({ segments, inOrder }, tick) {
+    if (!inOrder) return segments.find(segment => tick >= segment.startTick && tick < segment.endTick) ?? null;
+    let low = 0;
+    let high = segments.length - 1;
+    while (low <= high) {
+        const middle = (low + high) >> 1;
+        const segment = segments[middle];
+        if (tick < segment.startTick) high = middle - 1;
+        else if (tick >= segment.endTick) low = middle + 1;
+        else return segment;
+    }
+    return null;
 }
 
 /**
@@ -355,13 +375,8 @@ export function countInClicks(bar, beats = null) {
 function tickToSeconds(tempoMap, tick) {
     const { segments } = tempoMap;
     if (segments.length === 0) return 0;
-    for (const segment of segments) {
-        if (tick >= segment.startTick && tick < segment.endTick) {
-            return segment.startSeconds + (tick - segment.startTick) * segment.secondsPerTick;
-        }
-    }
-    const last = segments[segments.length - 1];
-    return last.startSeconds + (tick - last.startTick) * last.secondsPerTick;
+    const segment = segmentAt(tempoMap, tick) ?? segments[segments.length - 1];
+    return segment.startSeconds + (tick - segment.startTick) * segment.secondsPerTick;
 }
 
 /**
@@ -399,8 +414,7 @@ export function buildAudioTrack(score, trackIndex, {
                     if (beat.isRest || beat.notes.length === 0) continue;
                     const startTick = barStartTick + times[beatIndex].start;
                     const beatStartSeconds = tickToSeconds(tempoMap, startTick);
-                    const beatTempo = tempoMap.segments.find(s =>
-                        startTick >= s.startTick && startTick < s.endTick)?.tempo ?? scoreTempo(score);
+                    const beatTempo = segmentAt(tempoMap, startTick)?.tempo ?? scoreTempo(score);
                     const notatedSeconds = times[beatIndex].duration * (60 / (beatTempo * TICKS_PER_QUARTER));
 
                     const isStrum = beat.notes.length > 1;

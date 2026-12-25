@@ -205,7 +205,7 @@ try {
     await runMenuCommand(page, 'chord-practice');
     await page.waitForTimeout(1500);
     await page.fill('#chord-practice-beats-input', '6');
-    await page.fill('#chord-practice-beat-unit-input', '8');
+    await page.selectOption('#chord-practice-beat-unit-select', '8');
     await page.selectOption('#chord-practice-feel-select', 'triplet8th');
     await page.click('#chord-practice-generate-button');
     await page.waitForTimeout(1500);
@@ -233,8 +233,8 @@ try {
     const setSignature = async (beats, unit) => {
         await page.fill('#chord-practice-beats-input', String(beats));
         await page.dispatchEvent('#chord-practice-beats-input', 'change');
-        await page.fill('#chord-practice-beat-unit-input', String(unit));
-        await page.dispatchEvent('#chord-practice-beat-unit-input', 'change');
+        await page.selectOption('#chord-practice-beat-unit-select', String(unit));
+        await page.dispatchEvent('#chord-practice-beat-unit-select', 'change');
     };
     let inDialog = await dialogFeel();
     check('the dialog opens on Straight, after Strumming pattern, with the seven choices',

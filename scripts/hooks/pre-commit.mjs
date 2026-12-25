@@ -9,13 +9,23 @@
 // So every generated file is rebuilt here and staged if it changed. That makes drift impossible
 // rather than merely unlikely. This does not package anything -- no installer is built, and the
 // renderer bundle is not touched, since it is not committed and `npm start` builds it anyway.
+//
+// They are built from the files as staged, copied to a temporary folder, not from the working
+// folder. Until 2026-12-24 they were built from the working folder, so an edit to a document that was
+// not staged went into the commit through the help built from it. Finding 20 of
+// docs/unstrungApp-code-review-astra63.html.
 
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const GENERATED = [
     { script: 'scripts/build-help.mjs', output: 'src/assets/help/help-content.json' },
     { script: 'scripts/build-chord-library.mjs', output: 'src/assets/chords/chord-library.json' }
 ];
+// Everything the two scripts read, themselves included.
+const INPUTS = ['user-docs', 'scripts', 'src/shared', 'package.json'];
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
@@ -32,15 +42,24 @@ function differsFromIndex(file) {
     try {
         execFileSync('git', ['diff', '--quiet', '--', file], { stdio: 'pipe' });
         return false;
-    } catch {
-        return true;
+    } catch (error) {
+        // 1 is git's answer that it differs. Anything else is git failing, which is not an answer.
+        if (error.status === 1) return true;
+        throw error;
     }
 }
+
+const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'unstrung-pre-commit-'));
+process.on('exit', () => fs.rmSync(copy, { recursive: true, force: true }));
+execFileSync('git', ['checkout-index', '-z', '--stdin', `--prefix=${copy.split(path.sep).join('/')}/`],
+    { input: execFileSync('git', ['ls-files', '-z', '--', ...INPUTS]) });
 
 const staged = [];
 for (const { script, output } of GENERATED) {
     try {
-        execFileSync(process.execPath, [script], { stdio: 'pipe' });
+        fs.mkdirSync(path.dirname(path.join(copy, output)), { recursive: true });
+        execFileSync(process.execPath, [path.join(copy, script)], { cwd: copy, stdio: 'pipe' });
+        fs.copyFileSync(path.join(copy, output), output);
     } catch (error) {
         // Blocking is deliberate: letting the commit through would mean committing whatever stale
         // copy is on disk, which is the problem this hook exists to prevent.

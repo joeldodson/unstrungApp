@@ -78,6 +78,7 @@ All five passed on their own.
 - `scripts/progressions/verify-progression-switching.mjs`
 - `scripts/progressions/verify-repeat-count-reset.mjs`
 - `scripts/progressions/verify-sample-range.mjs`
+- `scripts/progressions/verify-save-failures.mjs`, with writes held back and failed in the main process
 - `scripts/progressions/verify-saved-progressions.mjs`
 - `scripts/progressions/verify-section-headings.mjs`
 - `scripts/progressions/verify-spinner-keys.mjs`
@@ -110,6 +111,7 @@ The first two drive the Electron app instead when not given `--web` and an addre
 - `scripts/audio/verify-chord-sample-cache.mjs`
 - `scripts/metronome/verify-metronome.mjs`
 - `scripts/web/verify-failed-fetch-retry.mjs`, the web version only
+- `scripts/web/verify-failures.mjs`, the web version only: full storage, lost or late downloads, a refused cache, folder or input, and the menu on a narrow screen
 
 These are Node only but are reports rather than checks, so `npm test` does not run them:
 

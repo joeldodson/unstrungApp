@@ -87,8 +87,8 @@ try {
     await wait(1200);
     await page.fill('#chord-practice-beats-input', '4');
     await page.dispatchEvent('#chord-practice-beats-input', 'change');
-    await page.fill('#chord-practice-beat-unit-input', '4');
-    await page.dispatchEvent('#chord-practice-beat-unit-input', 'change');
+    await page.selectOption('#chord-practice-beat-unit-select', '4');
+    await page.dispatchEvent('#chord-practice-beat-unit-select', 'change');
     await page.fill('#chord-practice-tempo-input', '60');
     await page.fill('#chord-practice-count-input', '2');
     await page.uncheck('#chord-practice-speak-checkbox');

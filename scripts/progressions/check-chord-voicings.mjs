@@ -115,6 +115,10 @@ console.log('\n=== Every voicing in the library ===');
             const chords = measures.slice(start, start + 200);
             const result = open(write(chords, slotsOf(strokes)));
             if (result.error) { problems.push(result.error); continue; }
+            // Counted first: the loop only sees what came back.
+            if (result.progression.chords.length !== chords.length) {
+                problems.push(`${chords.length} measures came back as ${result.progression.chords.length}`);
+            }
             result.progression.chords.forEach((chord, i) => {
                 if (said(chord) !== said(chords[i])) problems.push(`${said(chords[i])} came back as ${said(chord)}`);
             });

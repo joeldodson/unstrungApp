@@ -15,15 +15,16 @@ import {
     generateProgression, chordDisplayName, usableKeys, KEY_ROOTS
 } from '../shared/chordProgressions.mjs';
 import {
-    keyPitchClasses, isChordInKey, degreeChords, MAX_MEASURES, MAX_BEATS
+    keyPitchClasses, areFretsInKey, degreeChords, MAX_MEASURES, MAX_BEATS
 } from '../shared/keyChords.mjs';
 import {
     songFromProgression, songToAlphaTex, readSongFromScore, progressionFromSong, alphaTexError, chordIndex,
     progressionQuarterTempo, cleanScoreText, upstrokeFrets, voicingFrets, sameFrets, defaultFrets, ownFrets,
-    voicingChoices, fretsText
+    voicingChoices, fretsText, progressionProblem
 } from '../shared/songScore.mjs';
+import { tooLargeToSave, MAX_PROGRESSION_FILE_BYTES, MAX_PATTERN_FILE_BYTES } from '../shared/fileLimits.mjs';
 import {
-    everyBeatDown, formatStrummingPattern, patternsFor, namedPatternLike, parseStrummingPattern, fitPattern,
+    everyBeatDown, patternsFor, namedPatternLike, parseStrummingPattern, BEAT_UNITS, BEAT_UNIT_ERROR, slotsCanBeWritten,
     checkOwnPattern, formatPatternFile, mergeImportedPatterns, describeStrummingPattern, BUILT_IN_PATTERNS,
     FEELS, feelNote, feelApplies, fitStrokes, formatPatternText, patternMeasures, patternKey
 } from '../shared/strummingPatterns.mjs';
@@ -2622,13 +2623,21 @@ function stopAudioTrackPlayback(state) {
  */
 async function loadFullSample(midi, velocity) {
     const cacheKey = `${midi}:${velocity}:full`;
-    if (!sampleBufferCache.has(cacheKey)) {
-        const bytes = await window.unstrung.getGuitarSampleAudio(midi, velocity, undefined);
-        const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-        sampleBufferCache.set(cacheKey, await getSharedAudioContext().decodeAudioData(arrayBuffer));
+    if (sampleBufferCache.has(cacheKey)) return sampleBufferCache.get(cacheKey);
+    // Asked for again while still on its way, it is the same one. A failure is not kept.
+    if (!sampleLoads.has(cacheKey)) {
+        sampleLoads.set(cacheKey, (async () => {
+            const bytes = await window.unstrung.getGuitarSampleAudio(midi, velocity, undefined);
+            const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+            const buffer = await getSharedAudioContext().decodeAudioData(arrayBuffer);
+            sampleBufferCache.set(cacheKey, buffer);
+            return buffer;
+        })().finally(() => sampleLoads.delete(cacheKey)));
     }
-    return sampleBufferCache.get(cacheKey);
+    return sampleLoads.get(cacheKey);
 }
+
+const sampleLoads = new Map();
 // Practice tempo bounds, the same for the Metronome item: tempo.mjs.
 const AUDIO_TRACK_MIN_BPM = MIN_TEMPO;
 const AUDIO_TRACK_MAX_BPM = MAX_TEMPO;
@@ -2637,23 +2646,27 @@ const AUDIO_TRACK_MAX_BPM = MAX_TEMPO;
 // Keyed by song tab and track index, the same way the chord library is a single tab.
 const audioTrackPanels = new Map();
 
-// Timelines already derived, keyed additionally by tempo so stepping a tempo up and down is
-// instant. The parsed score is held on its tab from the moment the file opens, so neither
-// opening a song nor rebuilding a track at a new tempo ever re-reads the file on disk.
-const audioTrackCache = new Map();
+// How many of a player's timelines are kept, the ones last used, so stepping a tempo up and down is
+// instant. They are kept on the player, and go with it when its item closes: until 2026-12-24 a song's
+// were kept in a map of their own that nothing emptied. Finding 16 of
+// docs/unstrungApp-code-review-astra63.html. The parsed score is held on its tab from the moment the
+// file opens, so neither opening a song nor rebuilding a track at a new tempo re-reads the file.
+const KEPT_TIMELINES = 12;
 
 function deriveAudioTrack(state) {
-    const cache = state.cacheId ? audioTrackCache : state.trackCache;
-    const cacheKey = `${state.cacheId ?? ''}:${state.targetTempo}:${strumSpacingMs}`;
+    const cache = state.trackCache;
+    const cacheKey = `${state.targetTempo}:${strumSpacingMs}`;
     let audioTrack = cache.get(cacheKey);
     if (!audioTrack) {
         audioTrack = buildAudioTrack(state.score, state.trackIndex,
             { targetTempo: state.targetTempo * state.quarterScale, strumSpacingSeconds: strumSpacingSeconds() });
-        if (audioTrack) {
-            resolveRingLengths(audioTrack.notes, audioTrack.stops);
-            cache.set(cacheKey, audioTrack);
-        }
+        if (!audioTrack) return audioTrack;
+        resolveRingLengths(audioTrack.notes, audioTrack.stops);
     }
+    // Put back last, so the first in the map is the one longest unused.
+    cache.delete(cacheKey);
+    cache.set(cacheKey, audioTrack);
+    if (cache.size > KEPT_TIMELINES) cache.delete(cache.keys().next().value);
     return audioTrack;
 }
 
@@ -3485,22 +3498,29 @@ function toggleAudioTrackPlayback(state) {
  * headphones, loads the samples and says so while it does. The audio context is asked for here, in
  * the press itself, since a phone only lets sound start from a press and the loading runs past it.
  * A second press while loading does not start a second load.
+ *
+ * Later plays load too where the measures that play need a recording that is not here: a pattern
+ * changed while paused can strike other strings, and a download can have failed. Until 2026-12-24
+ * the first play settled it, so those notes were left out, or the track refused to play until its
+ * item was opened again. Findings 7 and 8 of docs/unstrungApp-code-review-astra63.html.
+ *
+ * `quiet` leaves the loading unsaid, for a change made while playing, where it is over in a moment.
  */
-function playAudioTrackWhenReady(state, start) {
+function playAudioTrackWhenReady(state, start, { quiet = false } = {}) {
     // At the press, so nothing plays on while the samples load.
     stopOtherActivities(state.transport);
     getSharedAudioContext();
-    if (state.ready) {
+    if (state.ready && unloadedSelectionNotes(state).length === 0) {
         if (selectionIsPlayable(state)) start();
         return;
     }
     state.pendingStart = start;
     if (state.preparing) return;
-    state.preparing = prepareAudioTrack(state).then(() => {
+    state.preparing = prepareAudioTrack(state, { quiet }).then(() => {
         state.preparing = null;
         const pending = state.pendingStart;
         state.pendingStart = null;
-        if (state.ready && pending && selectionIsPlayable(state)) pending();
+        if (state.ready && pending && selectionIsPlayable(state, { loaded: true })) pending();
     });
 }
 
@@ -4273,30 +4293,52 @@ function summarizeMeasureNumbers(measureNumbers) {
     return groups.length > 6 ? groups.slice(0, 6).join(', ') + ', and more' : groups.join(', ');
 }
 
-/** Notes in the measures that play whose sample failed to load, i.e. cannot be played. */
+/** Notes in the measures that play that no bundled recording covers. */
 function unplayableSelectionNotes(state) {
-    if (!state.failedSampleKeys || state.failedSampleKeys.size === 0) return [];
+    if (state.failedSampleKeys.size === 0) return [];
     return rangeNotesFor(state).filter(n => state.failedSampleKeys.has(`${n.midi}:${n.velocity}`));
+}
+
+/** Whether a note's recording exists but is not here: not asked for yet, or it failed to load. */
+function sampleUnloaded(state, { midi, velocity }) {
+    return !sampleBufferCache.has(`${midi}:${velocity}:full`) && !state.failedSampleKeys.has(`${midi}:${velocity}`);
+}
+
+const unloadedSelectionNotes = state => rangeNotesFor(state).filter(note => sampleUnloaded(state, note));
+
+/** The measures some notes are in, as "measure 5" or "measures 2 to 4, 6", in the numbers the item shows. */
+function measuresOfNotes(state, notes) {
+    const measures = [...new Set(notes.map(n => ownMeasureNumber(state, n.bar)))].sort((a, b) => a - b);
+    return `${measures.length === 1 ? 'measure' : 'measures'} ${summarizeMeasureNumbers(measures)}`;
 }
 
 /**
  * Whether the measures about to play can be, saying why not in the error line if they cannot.
  *
  * Playing them anyway would silently skip the notes with no sample. Before the samples are loaded
- * nothing is known to be missing, so that counts as playable.
+ * nothing is known to be missing, so that counts as playable. `loaded` is for just after loading
+ * them, when any still missing failed.
  */
-function selectionIsPlayable(state) {
+function selectionIsPlayable(state, { loaded = false } = {}) {
+    const problem = selectionProblem(state, { loaded });
+    state.ui.error.textContent = problem ?? '';
+    return problem === null;
+}
+
+/** Why the measures about to play cannot be, or null. */
+function selectionProblem(state, { loaded = false } = {}) {
     const unplayable = unplayableSelectionNotes(state);
-    if (unplayable.length === 0) {
-        state.ui.error.textContent = '';
-        return true;
+    if (unplayable.length > 0) {
+        return `Cannot play these measures: ${unplayable.length} of their notes have no guitar sample, because` +
+            ' this track goes outside the range the bundled samples cover. They are in' +
+            ` ${measuresOfNotes(state, unplayable)}. Choose other measures.`;
     }
-    const measures = [...new Set(unplayable.map(n => n.bar + 1))].sort((a, b) => a - b);
-    state.ui.error.textContent =
-        `Cannot play these measures: ${unplayable.length} of their notes have no guitar sample, because` +
-        ' this track goes outside the range the bundled samples cover. The affected measures are' +
-        ` ${summarizeMeasureNumbers(measures)}. Choose other measures.`;
-    return false;
+    const unloaded = loaded ? unloadedSelectionNotes(state) : [];
+    if (unloaded.length === 0) return null;
+    const count = new Set(unloaded.map(n => `${n.midi}:${n.velocity}`)).size;
+    return `${count} guitar ${count === 1 ? 'sample' : 'samples'} could not be loaded, for ` +
+        `${measuresOfNotes(state, unloaded)}. ` + (window.unstrung.platform === 'web'
+        ? 'Check the connection, then press Play to try again.' : 'Press Play to try again.');
 }
 
 /**
@@ -4306,34 +4348,56 @@ function selectionIsPlayable(state) {
  * only the measures being played decide whether they can play: a track whose low notes have no
  * guitar sample can still be played in the measures that avoid them.
  */
-async function prepareAudioTrack(state) {
+async function prepareAudioTrack(state, { quiet = false } = {}) {
     const { ui } = state;
-    ui.status.textContent = playerWords(state).loading;
-    await Promise.all([loadAudioTrackSamples(state), state.speechLoading]);
+    if (!quiet) ui.status.textContent = playerWords(state).loading;
+    // Again where the track was rebuilt meanwhile, as by another pattern: it may need others.
+    let track;
+    do {
+        track = state.audioTrack;
+        await Promise.all([loadAudioTrackSamples(state), state.speechLoading]);
+    } while (state.audioTrack !== track && !state.transport.closed);
 
-    // Short, since the music is about to start under it.
-    let readyText = 'Samples loaded.';
-    if (state.failedSampleKeys.size > 0) {
-        const affectedBars = [...new Set(state.audioTrack.notes
-            .filter(n => state.failedSampleKeys.has(`${n.midi}:${n.velocity}`))
-            .map(n => n.bar + 1))].sort((a, b) => a - b);
-        readyText += ` Measures ${summarizeMeasureNumbers(affectedBars)} contain notes with no guitar` +
-            ' sample and cannot be played.';
+    // Any the measures that play are missing are said in the error line, by selectionIsPlayable.
+    if (unloadedSelectionNotes(state).length > 0) {
+        ui.status.textContent = '';
+        return;
     }
-    ui.status.textContent = readyText;
+    // Short, since the music is about to start under it.
+    let readyText = quiet ? '' : 'Samples loaded.';
+    const uncovered = state.audioTrack.notes.filter(n => state.failedSampleKeys.has(`${n.midi}:${n.velocity}`));
+    if (uncovered.length > 0) {
+        readyText += ` Notes in ${measuresOfNotes(state, uncovered)} have no guitar sample, so those` +
+            ' measures cannot be played.';
+    }
+    const unloaded = state.audioTrack.notes.filter(note => sampleUnloaded(state, note));
+    if (unloaded.length > 0) {
+        readyText += ` Some samples for ${measuresOfNotes(state, unloaded)} could not be loaded, and will be` +
+            ' tried again on Play.';
+    }
+    if (readyText) ui.status.textContent = readyText.trim();
 }
 
-/** Loads the recording for every pitch and loudness the track plays, noting any that fail. */
+/**
+ * Loads the recording for every pitch and loudness the track plays and does not have yet, noting any
+ * outside the range the recordings cover. One that failed for another reason, such as a lost
+ * connection, is left to be tried again.
+ */
 async function loadAudioTrackSamples(state) {
-    const needed = [...new Set(state.audioTrack.notes.map(n => `${n.midi}:${n.velocity}`))];
+    const needed = [...new Set(state.audioTrack.notes.filter(note => sampleUnloaded(state, note))
+        .map(n => `${n.midi}:${n.velocity}`))];
     const results = await Promise.allSettled(needed.map(key => {
         const [midi, velocity] = key.split(':');
         return loadFullSample(Number(midi), velocity);
     }));
-    state.failedSampleKeys = new Set();
-    results.forEach((result, index) => {
-        if (result.status === 'rejected') state.failedSampleKeys.add(needed[index]);
-    });
+    const failed = needed.filter((_, index) => results[index].status === 'rejected');
+    if (failed.length > 0) {
+        // Not known where the list of recordings cannot be loaded either.
+        const recorded = await loadGuitarSampleNotesOnce().then(notes => new Set(notes.map(note => note.key)), () => null);
+        for (const key of failed) {
+            if (recorded && !recorded.has(Number(key.split(':')[0]))) state.failedSampleKeys.add(key);
+        }
+    }
     state.ready = true;
 }
 
@@ -4957,7 +5021,6 @@ function buildAudioTrackContent(score, track, songItemId, details) {
         // Speaking the next measure's chords, from the chords the file prints: each measure's
         // harmony, carried forward (extractScoreMetadata). Off by default for songs.
         harmonies: track.measures.map(measure => measure.harmony ?? []),
-        cacheId: `${songItemId}:${track.index}`,
         media: true
     });
     state.audioTrack = deriveAudioTrack(state);
@@ -4985,9 +5048,8 @@ function buildAudioTrackContent(score, track, songItemId, details) {
  *
  * `quarterScale` turns the tempo the player shows into alphaTab's quarters a minute: 1 for a song,
  * whose tempo is alphaTab's, and 4 / beatUnit for a progression, whose tempo counts the time
- * signature's lower number (progressionQuarterTempo). `cacheId` keys the timelines kept for each
- * tempo across the song's lifetime; without one they are kept on the state, and dropped when its
- * Score is rebuilt. `media` is whether the media keys and an interruption act on it as a track; the pattern preview's is false.
+ * signature's lower number (progressionQuarterTempo). `trackCache` keeps the timelines of the tempos
+ * last used (deriveAudioTrack), and is emptied when the Score is rebuilt. `media` is whether the media keys and an interruption act on it as a track; the pattern preview's is false.
  */
 function newTrackPlayerState(fields) {
     const state = {
@@ -4996,11 +5058,11 @@ function newTrackPlayerState(fields) {
         targetTempo: DEFAULT_TEMPO,
         defaultTempo: DEFAULT_TEMPO,
         quarterScale: 1,
-        cacheId: null,
         trackCache: new Map(),
         media: false,
         audioTrack: null,
-        // Samples loaded. The first Play loads them; see playAudioTrackWhenReady.
+        // Loading the samples has been tried. Whether the measures that play have theirs is asked at
+        // each Play; see playAudioTrackWhenReady.
         ready: false,
         preparing: null,
         pendingStart: null,
@@ -5031,7 +5093,8 @@ function newTrackPlayerState(fields) {
         anchorPass: 1,
         sections: [],
         rangeCache: null,
-        failedSampleKeys: null,
+        // Notes no bundled recording covers. One that only failed to load is not among them.
+        failedSampleKeys: new Set(),
         // Each measure's chords as [{ name, beat }], printed and carried forward. `speech` holds
         // the recordings once loaded, in the voice of the moment, and `speechPlan` when to say them.
         harmonies: [],
@@ -5078,7 +5141,7 @@ const chordPracticeLevelSelect = document.getElementById('chord-practice-level-s
 const chordPracticeKeySelect = document.getElementById('chord-practice-key-select');
 const chordPracticeBorrowingSelect = document.getElementById('chord-practice-borrowing-select');
 const chordPracticeBeatsInput = document.getElementById('chord-practice-beats-input');
-const chordPracticeBeatUnitInput = document.getElementById('chord-practice-beat-unit-input');
+const chordPracticeBeatUnitSelect = document.getElementById('chord-practice-beat-unit-select');
 const chordPracticePatternSelect = document.getElementById('chord-practice-pattern-select');
 const chordPracticeTempoInput = document.getElementById('chord-practice-tempo-input');
 const chordPracticeCountInput = document.getElementById('chord-practice-count-input');
@@ -5140,6 +5203,11 @@ function chordLibraryEntry(chord) {
         entry.root === chord.root && entry.suffix === chord.suffix) ?? null;
 }
 
+/** Whether a progression's chord is in the key, by the notes of the fingering it is played with. */
+function isChordInKey(chord, keyClasses) {
+    return areFretsInKey(chord.frets ?? defaultFrets(chordLibrary, chord), keyClasses);
+}
+
 /** The voicing to sound, preferring the shape a teacher shows first. */
 function chordPracticeVoicing(entry) {
     if (!entry) return null;
@@ -5157,11 +5225,12 @@ function chordPracticeVoicing(entry) {
  * line is read every time -- so whether a fingering is known is a fact inside, not a qualifier on
  * the name. Inside, the voicing is always said, the default included.
  *
- * `uses` is how a progression plays the chord, [{ frets, numbers }]: the frets of each voicing, null
- * for the library's default, and the measures using it. With more than one, each has its own
- * fingering inside, named by its voicing and its measures.
+ * `uses` is how a progression plays the chord, [{ frets, numbers, outsideKey }]: the frets of each
+ * voicing, null for the library's default, the measures using it, and the key its notes are outside,
+ * or null. With more than one, each has its own fingering inside, named by its voicing and its
+ * measures.
  */
-function buildChordPracticeRow(chord, uses = [{ frets: null, numbers: [] }]) {
+function buildChordPracticeRow(chord, uses = [{ frets: null, numbers: [], outsideKey: chord.outsideKey }]) {
     const item = document.createElement('li');
     const details = document.createElement('details');
     const summary = document.createElement('summary');
@@ -5170,6 +5239,9 @@ function buildChordPracticeRow(chord, uses = [{ frets: null, numbers: [] }]) {
     list.setAttribute('role', 'list');
     const entry = chordLibraryEntry(chord);
     const rows = [];
+    const outsideKeyRow = use => (use.outsideKey ? [`From outside the key of ${use.outsideKey}`] : []);
+    // One voicing can be in the key and another outside it, and then each says so for itself.
+    const outsideKeyVaries = uses.some(use => use.outsideKey !== uses[0].outsideKey);
     const words = uses.map(use => playedVoicingWords(entry, use.frets));
     summary.textContent = chordDisplayName(chord) + voicingSummaryWords(words);
 
@@ -5182,10 +5254,10 @@ function buildChordPracticeRow(chord, uses = [{ frets: null, numbers: [] }]) {
         // chord is outside the key is worth knowing when you stop to look at it, not on every pass.
         rows.push(`From outside the key: ${chord.borrowed}, ${chord.borrowedWhy}`);
         if (chord.resolvesTo) rows.push(`Points at the ${chord.resolvesTo} chord that follows it`);
-    } else if (chord.outsideKey) {
+    } else if (!outsideKeyVaries) {
         // A chord chosen by hand, or kept from a file, carries no reason the way a generated
         // borrowing does; that it is outside the key is all that can honestly be said.
-        rows.push(`From outside the key of ${chord.outsideKey}`);
+        rows.push(...outsideKeyRow(uses[0]));
     }
 
     const several = uses.length > 1;
@@ -5206,7 +5278,8 @@ function buildChordPracticeRow(chord, uses = [{ frets: null, numbers: [] }]) {
             const voicingItem = document.createElement('li');
             const voicingList = document.createElement('ul');
             voicingList.setAttribute('role', 'list');
-            appendTextItems(voicingList, playedVoicingRows(entry, use.frets));
+            appendTextItems(voicingList, [...(outsideKeyVaries ? outsideKeyRow(use) : []),
+                ...playedVoicingRows(entry, use.frets)]);
             const which = words[index] ?? 'no known voicing';
             voicingItem.append(`${which[0].toUpperCase()}${which.slice(1)}, in ${measureNumbersText(use.numbers)}:`,
                 voicingList);
@@ -5532,6 +5605,17 @@ function buildFeelParagraph(idPrefix, feel) {
     return { paragraph, select, note };
 }
 
+/** Fills a "Note value that gets one beat" list with the values a time signature can have, on 4. */
+function fillBeatUnitSelect(select) {
+    for (const unit of BEAT_UNITS) addOption(select, String(unit), String(unit));
+    // Marked as the default as well, since the Chord Practice dialog goes back to that on opening.
+    [...select.options].find(option => option.value === '4').defaultSelected = true;
+    select.value = '4';
+}
+for (const id of ['chord-practice', 'progression-editor', 'pattern']) {
+    fillBeatUnitSelect(document.getElementById(`${id}-beat-unit-select`));
+}
+
 /** A time signature number from its field, held between 1 and MAX_BEATS, 4 where nothing usable is typed. */
 const signatureNumber = input => Math.max(1, Math.min(MAX_BEATS, Number(input.value) || 4));
 
@@ -5544,22 +5628,22 @@ const signatureNumber = input => Math.max(1, Math.min(MAX_BEATS, Number(input.va
  * Written once since 2026-11-13; the two dialogs each had their own copy. Returns the two
  * functions, for a dialog to call as it opens or before it reads the lists.
  */
-function wirePatternAndFeel({ beatsInput, beatUnitInput, patternSelect, feelSelect, feelNote }) {
+function wirePatternAndFeel({ beatsInput, beatUnitSelect, patternSelect, feelSelect, feelNote }) {
     fillFeelSelect(feelSelect);
     const showFeel = () => {
         const pattern = selectedPattern(patternSelect);
         if (!pattern) return;
         showFeelNote(feelNote, feelSelect.value,
-            signatureNumber(beatsInput), signatureNumber(beatUnitInput), pattern.slotsPerBeat);
+            signatureNumber(beatsInput), signatureNumber(beatUnitSelect), pattern.slotsPerBeat);
     };
     const refreshPatterns = () => {
-        fillPatternSelect(patternSelect, signatureNumber(beatsInput), signatureNumber(beatUnitInput));
+        fillPatternSelect(patternSelect, signatureNumber(beatsInput), signatureNumber(beatUnitSelect));
         showFeel();
     };
     patternSelect.addEventListener('change', showFeel);
     feelSelect.addEventListener('change', showFeel);
     beatsInput.addEventListener('change', refreshPatterns);
-    beatUnitInput.addEventListener('change', refreshPatterns);
+    beatUnitSelect.addEventListener('change', refreshPatterns);
     return { refreshPatterns, showFeel };
 }
 
@@ -5757,16 +5841,11 @@ function rebuildProgressionScore(state) {
     const after = state.audioTrack.bars[index];
     state.anchorSeconds = after.startSeconds + fraction * (after.endSeconds - after.startSeconds);
     state.anchorContextTime = null;
-    if (!wasPlaying || !state.ready) return;
-    // A pattern can strike strings the last one did not, whose samples may not be loaded yet.
-    const missing = state.audioTrack.notes.some(n => !sampleBufferCache.has(`${n.midi}:${n.velocity}:full`));
-    if (!missing) {
-        startAudioTrackPlayback(state, state.anchorSeconds, { fresh });
-        return;
-    }
-    loadAudioTrackSamples(state).then(() => {
-        if (!state.playing) startAudioTrackPlayback(state, state.anchorSeconds, { fresh });
-    });
+    if (!wasPlaying) return;
+    // A pattern can strike strings the last one did not, whose samples may not be loaded yet. Started
+    // as a Play is, so another activity begun while they load is not stopped by this one: until
+    // 2026-12-24 it was. Finding 6 of docs/unstrungApp-code-review-astra63.html.
+    playAudioTrackWhenReady(state, () => startAudioTrackPlayback(state, state.anchorSeconds, { fresh }), { quiet: true });
 }
 
 /**
@@ -5845,7 +5924,7 @@ function buildChordPracticeTab(progression, options, file = {}) {
             const { uses } = used.get(name);
             const frets = chord.frets ?? null;
             let use = uses.find(u => (frets ? sameFrets(u.frets, frets) : !u.frets));
-            if (!use) uses.push(use = { frets, numbers: [] });
+            if (!use) uses.push(use = { frets, numbers: [], outsideKey: chord.outsideKey ?? null });
             use.numbers.push(index + 1);
         }
     }
@@ -6101,7 +6180,7 @@ function prepareProgression({
     const order = keptPlayOrder(chords, playOrder);
     if (order) prepared.playOrder = order;
     const keyClasses = keyPitchClasses(progressionModel, mode, key);
-    const outsideKey = chord => (isChordInKey(chordLibraryEntry(chord), keyClasses) ? null : `${key} ${mode}`);
+    const outsideKey = chord => (isChordInKey(chord, keyClasses) ? null : `${key} ${mode}`);
     prepared.chords = chords.map(chord => ({
         root: chord.root,
         suffix: chord.suffix,
@@ -6240,8 +6319,6 @@ function openChordPracticeTab(progression, options, file = {}) {
  */
 function replaceChordPracticeProgression(entry, progression, { dirty, writtenTempo = entry.state.writtenTempo }) {
     const old = entry.state;
-    dropAudioTransport(old.transport);
-    clearMediaSession(old);
     const changed = writtenTempo !== old.writtenTempo;
     const options = {
         tempo: changed ? writtenTempo : old.targetTempo, defaultTempo: changed ? writtenTempo : old.defaultTempo,
@@ -6252,6 +6329,9 @@ function replaceChordPracticeProgression(entry, progression, { dirty, writtenTem
     };
     const { container, state } = buildChordPracticeTab(progression, options,
         { filePath: old.filePath, fileName: old.fileName, draftName: old.draftName, dirty });
+    // Only now that the new one is built, so a failure leaves the old one playable.
+    dropAudioTransport(old.transport);
+    clearMediaSession(old);
     state.item = old.item;
     entry.state = state;
     old.item.panelEl.replaceChildren(container);
@@ -6346,7 +6426,9 @@ function progressionFeel(progression) {
  */
 function fillPatternSelect(select, beatsPerBar, beatUnit, current = null) {
     const previous = select.patterns?.[Number(select.value)]?.name;
-    const patterns = patternsFor(beatsPerBar, beatUnit, ownStrummingPatterns);
+    // Without any too fast to write in the time signature, as four strokes a beat are in 4/16.
+    const patterns = patternsFor(beatsPerBar, beatUnit, ownStrummingPatterns)
+        .filter(p => !BEAT_UNITS.includes(beatUnit) || slotsCanBeWritten(p.slotsPerBeat, beatUnit));
     let chosen = previous ? patterns.findIndex(p => p.name === previous) : 0;
     if (patternFits(current, beatsPerBar)) {
         const builtIn = namedPatternLike(current, beatsPerBar, beatUnit, ownStrummingPatterns);
@@ -6458,10 +6540,18 @@ function suggestedProgressionName(progression) {
  * System Access API both download a copy instead.
  */
 async function saveChordPractice(state, { saveAs = false } = {}) {
-    // As written: nothing chosen in Playback Settings is saved (playedProgression).
-    const text = progressionFileText(state.progression, state.writtenTempo);
+    // Pressed again while the first save is under way.
+    if (state.saving) return false;
     let result;
+    state.saving = true;
     try {
+        // As written: nothing chosen in Playback Settings is saved (playedProgression).
+        const text = progressionFileText(state.progression, state.writtenTempo);
+        const tooLarge = tooLargeToSave(text, MAX_PROGRESSION_FILE_BYTES);
+        if (tooLarge) {
+            state.announce(`Not saved: ${tooLarge}. Shorten its notes or instructions, then save again.`);
+            return false;
+        }
         result = await window.unstrung.saveProgression({
             text,
             filePath: saveAs ? null : state.filePath,
@@ -6474,9 +6564,20 @@ async function saveChordPractice(state, { saveAs = false } = {}) {
             ? 'The browser would not open its Save dialog. Press ctrl+s to save instead.'
             : `Could not save: ${error.message}`);
         return false;
+    } finally {
+        state.saving = false;
     }
     if (!result) {
         state.announce('Not saved.');
+        return false;
+    }
+    // Edited while it was being saved: the file is the progression's, and the edit is not in it.
+    const edited = chordPracticeStates.find(entry => entry.itemId === state.item?.id)?.state;
+    if (edited && edited !== state) {
+        edited.filePath = result.filePath;
+        edited.fileName = result.name;
+        refreshChordPracticeNames(edited);
+        edited.announce(`Saved as ${result.name}, without the changes made since.`);
         return false;
     }
     state.filePath = result.filePath;
@@ -6544,7 +6645,7 @@ async function generateChordPractice() {
     // The lower number is how the signature is written, not how it plays: the tempo is already
     // counted in beats, so 6/8 at 90 is ninety eighth notes a minute.
     const beatsPerBar = signatureNumber(chordPracticeBeatsInput);
-    const beatUnit = signatureNumber(chordPracticeBeatUnitInput);
+    const beatUnit = signatureNumber(chordPracticeBeatUnitSelect);
     const levelId = chordPracticeLevelSelect.value;
     const borrowingId = chordPracticeBorrowingSelect.value;
 
@@ -6627,7 +6728,7 @@ function resetChordPracticeDialog() {
 // The dialog's Strumming pattern and Feel lists, kept in step with its time signature.
 const chordPracticeFeelSelect = document.getElementById('chord-practice-feel-select');
 const chordPracticeStrumming = wirePatternAndFeel({
-    beatsInput: chordPracticeBeatsInput, beatUnitInput: chordPracticeBeatUnitInput,
+    beatsInput: chordPracticeBeatsInput, beatUnitSelect: chordPracticeBeatUnitSelect,
     patternSelect: chordPracticePatternSelect, feelSelect: chordPracticeFeelSelect,
     feelNote: document.getElementById('chord-practice-feel-note')
 });
@@ -6795,8 +6896,18 @@ async function startPatternPreview(button, pattern, beatsPerBar, { beatUnit = nu
     };
     // With a feel only where the caller gives the time signature and asks for one: the Strumming
     // Patterns item and the pattern dialog both follow the item's Feel list.
+    let score;
+    try {
+        score = progressionScore(progression, { tempo: PATTERN_PREVIEW_TEMPO, pattern, feel });
+    } catch {
+        const problem = progressionProblem({ ...progression, pattern }, { library: chordLibrary, pattern, feel });
+        stopPatternPreview();
+        announcePatternPreview(button, problem?.field === 'beatUnit' ? BEAT_UNIT_ERROR
+            : `That pattern is too fast to play in ${beatsPerBar}/${unit}.`);
+        return;
+    }
     const state = newTrackPlayerState({
-        score: progressionScore(progression, { tempo: PATTERN_PREVIEW_TEMPO, pattern, feel }),
+        score,
         targetTempo: PATTERN_PREVIEW_TEMPO,
         quarterScale: progressionQuarterTempo(1, unit),
         metronome: true,
@@ -6810,7 +6921,19 @@ async function startPatternPreview(button, pattern, beatsPerBar, { beatUnit = nu
     patternPreview.state = state;
     await loadAudioTrackSamples(state);
     if (myToken !== patternPreview.token) return;
+    const problem = selectionProblem(state, { loaded: true });
+    if (problem) {
+        stopPatternPreview();
+        announcePatternPreview(button, problem);
+        return;
+    }
     startAudioTrackPlayback(state, 0);
+}
+
+/** Says why a preview cannot play, where its Play button is: the pattern dialog, or the item. */
+function announcePatternPreview(button, message) {
+    if (button === patternPlayButton) announceLiveRegion(patternStatus, message);
+    else strummingPatternsUi?.announce(message);
 }
 
 /** Play and Pause in one button: starts the preview from this button, or stops it. */
@@ -6823,7 +6946,7 @@ function togglePatternPreview(button, pattern, beatsPerBar, options = {}) {
     return true;
 }
 
-/** Keeps the player's patterns, and refills every list that offers them. */
+/** Keeps the player's patterns, and refills every list that offers them. Throws where they cannot be kept. */
 async function saveOwnStrummingPatterns(patterns) {
     ownStrummingPatterns = await window.unstrung.saveStrummingPatterns(patterns);
     for (const { state } of chordPracticeStates) {
@@ -7046,8 +7169,13 @@ async function openStrummingPatternsItem() {
         }
         const index = strummingPatternsUi.patterns.indexOf(pattern);
         const next = strummingPatternsUi.patterns[index + 1] ?? strummingPatternsUi.patterns[index - 1];
-        await saveOwnStrummingPatterns(ownStrummingPatterns.filter(p =>
-            !(p.timeSignature === pattern.timeSignature && p.name === pattern.name)));
+        try {
+            await saveOwnStrummingPatterns(ownStrummingPatterns.filter(p =>
+                !(p.timeSignature === pattern.timeSignature && p.name === pattern.name)));
+        } catch (error) {
+            announce(`Could not delete ${pattern.name}: ${error.message}.`);
+            return;
+        }
         renderStrummingPatternList(next ? { timeSignature: next.timeSignature, name: next.name } : null);
         announce(`Deleted ${pattern.name}.`);
     });
@@ -7056,11 +7184,15 @@ async function openStrummingPatternsItem() {
             announce('You have no patterns of your own to export yet.');
             return;
         }
+        const text = formatPatternFile(ownStrummingPatterns);
+        const tooLarge = tooLargeToSave(text, MAX_PATTERN_FILE_BYTES);
+        if (tooLarge) {
+            announce(`Not exported: ${tooLarge}.`);
+            return;
+        }
         let result;
         try {
-            result = await window.unstrung.exportStrummingPatterns({
-                text: formatPatternFile(ownStrummingPatterns), suggestedName: 'unstrung strumming patterns'
-            });
+            result = await window.unstrung.exportStrummingPatterns({ text, suggestedName: 'unstrung strumming patterns' });
         } catch (error) {
             announce(`Could not export: ${error.message}`);
             return;
@@ -7079,7 +7211,12 @@ async function openStrummingPatternsItem() {
         }
         if (!file) return;
         const merged = mergeImportedPatterns(ownStrummingPatterns, file.text);
-        if (merged.added > 0) await saveOwnStrummingPatterns(merged.own);
+        try {
+            if (merged.added > 0) await saveOwnStrummingPatterns(merged.own);
+        } catch (error) {
+            announce(`Could not import: ${error.message}.`);
+            return;
+        }
         renderStrummingPatternList();
 
         const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -7108,7 +7245,7 @@ const patternDialog = document.getElementById('pattern-dialog');
 const patternDialogHeadingName = document.getElementById('pattern-dialog-heading-name');
 const patternNameInput = document.getElementById('pattern-name-input');
 const patternBeatsInput = document.getElementById('pattern-beats-input');
-const patternBeatUnitInput = document.getElementById('pattern-beat-unit-input');
+const patternBeatUnitSelect = document.getElementById('pattern-beat-unit-select');
 const patternStrokesInput = document.getElementById('pattern-strokes-input');
 const patternReadback = document.getElementById('pattern-readback');
 const patternStatus = document.getElementById('pattern-status');
@@ -7146,7 +7283,7 @@ function openPatternDialog({ editing = null, name = '', beatsPerBar = 4, beatUni
     patternDialogHeadingName.textContent = editing ? 'Edit Strumming Pattern' : 'New Strumming Pattern';
     patternNameInput.value = name;
     patternBeatsInput.value = String(beatsPerBar);
-    patternBeatUnitInput.value = String(beatUnit);
+    patternBeatUnitSelect.value = String(beatUnit);
     patternStrokesInput.value = text;
     patternStatus.textContent = '';
     updatePatternReadback();
@@ -7154,7 +7291,7 @@ function openPatternDialog({ editing = null, name = '', beatsPerBar = 4, beatUni
     patternNameInput.focus();
 }
 
-for (const input of [patternStrokesInput, patternBeatsInput, patternBeatUnitInput]) {
+for (const input of [patternStrokesInput, patternBeatsInput, patternBeatUnitSelect]) {
     input.addEventListener('input', updatePatternReadback);
 }
 
@@ -7173,25 +7310,34 @@ patternPlayButton.addEventListener('click', () => {
     }
     // With the feel the Strumming Patterns item's Feel list has, since the dialog opens from it.
     startPatternPreview(patternPlayButton, result.pattern, result.beatsPerBar,
-        { beatUnit: Number(patternBeatUnitInput.value), feel: strummingPatternsFeel });
+        { beatUnit: Number(patternBeatUnitSelect.value), feel: strummingPatternsFeel });
 });
 
 document.getElementById('pattern-save-button').addEventListener('click', async () => {
     const checked = checkOwnPattern({
         name: patternNameInput.value,
         beatsPerBar: Number(patternBeatsInput.value),
-        beatUnit: Number(patternBeatUnitInput.value),
+        beatUnit: Number(patternBeatUnitSelect.value),
         text: patternStrokesInput.value
     }, { own: ownStrummingPatterns, replacing: patternEditor.editing });
     if (checked.error) {
         announceLiveRegion(patternStatus, checked.error);
-        ({ name: patternNameInput, timeSignature: patternBeatsInput, strokes: patternStrokesInput })[checked.field]?.focus();
+        ({
+            name: patternNameInput, timeSignature: patternBeatsInput, beatUnit: patternBeatUnitSelect,
+            strokes: patternStrokesInput
+        })[checked.field]?.focus();
         return;
     }
     const kept = patternEditor.editing
         ? ownStrummingPatterns.map(p => (p === patternEditor.editing ? checked.pattern : p))
         : [...ownStrummingPatterns, checked.pattern];
-    await saveOwnStrummingPatterns(kept);
+    try {
+        await saveOwnStrummingPatterns(kept);
+    } catch (error) {
+        // The dialog stays open with everything typed, so Save can be tried again.
+        announceLiveRegion(patternStatus, `Not saved: ${error.message}. The pattern is still here, to save again.`);
+        return;
+    }
     // Back to the list, on the pattern just saved.
     patternEditor.opener = strummingPatternsUi?.list ?? patternEditor.opener;
     patternDialog.close();
@@ -7763,6 +7909,8 @@ const tuner = {
     ui: null,
     running: false,
     starting: false,
+    // Counts every start and stop, so an input that opens late knows whether it is still wanted.
+    request: 0,
     // Options, kept while unstrung is open.
     deviceId: 'default',
     mode: 'chromatic',
@@ -8104,19 +8252,22 @@ async function startTuner() {
         announceTuner('Audio input is not available here.');
         return;
     }
+    // Start, Stop, Start before the input opens makes two requests, and only the last counts.
+    const request = ++tuner.request;
     tuner.starting = true;
     setTunerStartButton();
     // Not announced: usually over in a moment, and "Listening." follows.
     setTunerReadout(TUNER_OPENING);
     try {
         const audio = await openTunerAudio();
-        if (!tuner.starting) {
+        if (request !== tuner.request) {
             closeTunerAudio(audio);
             return;
         }
         tuner.audio = audio;
         showTunerChannels();
     } catch (error) {
+        if (request !== tuner.request) return;
         tuner.starting = false;
         setTunerStartButton();
         setTunerReadout(TUNER_STOPPED);
@@ -8140,6 +8291,7 @@ async function startTuner() {
 
 function stopTuner({ quiet = false } = {}) {
     const wasOn = tuner.running || tuner.starting;
+    tuner.request++;
     tuner.starting = false;
     tuner.running = false;
     clearInterval(tuner.timer);
@@ -8174,9 +8326,21 @@ async function openTunerAudio() {
     };
     if (tuner.deviceId && tuner.deviceId !== 'default') constraints.audio.deviceId = { exact: tuner.deviceId };
     const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    const context = new AudioContext({ latencyHint: 'interactive' });
-    if (context.state === 'suspended') await context.resume().catch(() => {});
+    // From here the input is on. If the rest cannot be built nothing else would turn it off again.
+    // Finding 10 of docs/unstrungApp-code-review-astra63.html.
+    let context = null;
+    try {
+        context = new AudioContext({ latencyHint: 'interactive' });
+        if (context.state === 'suspended') await context.resume().catch(() => {});
+        return buildTunerGraph(stream, context);
+    } catch (error) {
+        closeTunerAudio({ stream, context });
+        throw error;
+    }
+}
 
+/** The analysis and feedback graph on an open input. */
+function buildTunerGraph(stream, context) {
     // Input: each channel through two low-pass stages into an analyser.
     const source = context.createMediaStreamSource(stream);
     const splitter = context.createChannelSplitter(2);
@@ -8229,7 +8393,7 @@ async function openTunerAudio() {
 
 function closeTunerAudio(audio) {
     for (const track of audio.stream.getTracks()) track.stop();
-    audio.context.close().catch(() => {});
+    audio.context?.close().catch(() => {});
 }
 
 /** Opens the input again, after the device or echo cancellation changes, if the tuner is on. */
@@ -8594,6 +8758,10 @@ function buildProgressionTreeItems(nodes, container, skipped) {
         item.tabIndex = -1;
         item.dataset.path = node.path;
 
+        if (node.error && node.type === 'folder') {
+            skipped.push(`${node.path} - ${node.error}`);
+            continue;
+        }
         if (node.type === 'folder') {
             item.dataset.kind = 'folder';
             // Named by its label alone. Left to its content, a folder's name would take in every
@@ -8839,7 +9007,10 @@ async function openProgressionOpenDialog({ opener = document.activeElement, opti
         clearTimeout(reading);
     }
     progressionOpenFolderText.textContent = listing.denied
-        ? `Permission to use the folder ${listing.directory} was not given, so nothing can be listed.`
+        ? `Permission to use the folder ${listing.directory} was not given, so nothing can be listed. ` +
+            'Choose Open Saved Progression from the menu to be asked again, or choose another folder in Settings.'
+        : listing.problem
+        ? `The folder ${listing.directory} ${listing.problem}. Choose another folder in Settings, or try again.`
         : listing.directory
             ? `From the folder ${listing.directory}.` + (listing.incomplete
                 ? ' It holds too much to read in full, so only part of it is listed. ' +
@@ -8852,7 +9023,10 @@ async function openProgressionOpenDialog({ opener = document.activeElement, opti
     const count = buildProgressionTreeItems(listing.tree, progressionOpenTree, skipped);
     const hasItems = progressionOpenTree.children.length > 0;
     progressionOpenTree.hidden = !hasItems;
-    progressionOpenEmpty.hidden = count > 0;
+    // Only where the whole folder was read and nothing was left out. Otherwise work that is there
+    // would be said not to be. Finding 12 of docs/unstrungApp-code-review-astra63.html.
+    const readInFull = listing.directory && !listing.denied && !listing.problem && !listing.incomplete && skipped.length === 0;
+    progressionOpenEmpty.hidden = count > 0 || !readInFull;
 
     progressionOpenSkipped.hidden = skipped.length === 0;
     progressionOpenSkippedSummary.textContent = skipped.length === 1
@@ -8863,8 +9037,10 @@ async function openProgressionOpenDialog({ opener = document.activeElement, opti
 
     // With nothing to arrow through, the dialog itself takes focus and reads why. A folder listed
     // only in part says so as the dialog opens, since focus goes past that line to the tree.
-    if (!hasItems) progressionOpenDialog.setAttribute('aria-describedby', 'progression-open-empty');
-    else if (listing.incomplete) progressionOpenDialog.setAttribute('aria-describedby', 'progression-open-folder');
+    if (!hasItems) {
+        progressionOpenDialog.setAttribute('aria-describedby', readInFull ? 'progression-open-empty'
+            : `progression-open-folder${skipped.length > 0 ? ' progression-open-skipped-summary' : ''}`);
+    } else if (listing.incomplete) progressionOpenDialog.setAttribute('aria-describedby', 'progression-open-folder');
     else progressionOpenDialog.removeAttribute('aria-describedby');
 
     progressionOpenDialog.showModal();
@@ -8983,7 +9159,7 @@ const editorDialog = document.getElementById('progression-editor-dialog');
 const editorHeading = document.getElementById('progression-editor-heading-name');
 const editorKeySelect = document.getElementById('progression-editor-key-select');
 const editorBeatsInput = document.getElementById('progression-editor-beats-input');
-const editorBeatUnitInput = document.getElementById('progression-editor-beat-unit-input');
+const editorBeatUnitSelect = document.getElementById('progression-editor-beat-unit-select');
 const editorPatternSelect = document.getElementById('progression-editor-pattern-select');
 // The tempo saved with the progression, labelled and ranged as Playback Settings' Tempo is.
 const editorTempoInput = document.getElementById('progression-editor-tempo-input');
@@ -8994,7 +9170,7 @@ editorTempoInput.max = String(AUDIO_TRACK_MAX_BPM);
 // The editor's Strumming pattern and Feel lists, kept in step with its time signature.
 const editorFeelSelect = document.getElementById('progression-editor-feel-select');
 const editorStrumming = wirePatternAndFeel({
-    beatsInput: editorBeatsInput, beatUnitInput: editorBeatUnitInput,
+    beatsInput: editorBeatsInput, beatUnitSelect: editorBeatUnitSelect,
     patternSelect: editorPatternSelect, feelSelect: editorFeelSelect,
     feelNote: document.getElementById('progression-editor-feel-note')
 });
@@ -9056,7 +9232,7 @@ function editorKey() {
 
 function editorSnapshot() {
     const keys = list => list.map(pattern => (pattern ? patternKey(pattern) : null));
-    return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitInput.value,
+    return JSON.stringify([editorKeySelect.value, editorBeatsInput.value, editorBeatUnitSelect.value,
         editorTempoInput.value, editor.measures.map(measure => (measure
             ? [formatMeasureChords(measure), ...measure.map(chord => (chord.frets ? fretsText(chord.frets) : ''))] : null)),
         editorPatternSelect.value, editorFeelSelect.value, editor.sections,
@@ -9091,7 +9267,7 @@ function editorKeyClasses() {
 function editorMeasureLabel(measure, keyClasses, section = null, strumming = '') {
     const prefix = section ? `${section}: ` : '';
     if (!measure) return `${prefix}no chord${strumming}`;
-    const outside = measure.filter(chord => !isChordInKey(chordLibraryEntry(chord), keyClasses));
+    const outside = measure.filter(chord => !isChordInKey(chord, keyClasses));
     const text = prefix + formatMeasureChords(measure) + editorVoicingWords(measure);
     if (outside.length === 0) return text + strumming;
     if (measure.length === 1) return `${text}, outside the key${strumming}`;
@@ -9114,7 +9290,7 @@ function editorVoicingWords(measure) {
 /** What strummingLayers.mjs needs to word the editor's measures, worked out once for a pass. */
 const editorLayers = () => ({
     chords: editorLayerChords(), base: editorBasePattern(),
-    beatsPerBar: editorBeatsPerBar(), beatUnit: signatureNumber(editorBeatUnitInput)
+    beatsPerBar: editorBeatsPerBar(), beatUnit: signatureNumber(editorBeatUnitSelect)
 });
 
 /** The label of measure `index` in the list. */
@@ -9693,7 +9869,7 @@ function openEditorSectionSuggestions(highlight) {
 
 /**
  * Gives the current measure the section name in the field, or takes its section start away where
- * the field is empty. Said only where something changed. With `returnToList`, focus goes back to
+ * the field is empty. Returns whether it could. Said only where something changed. With `returnToList`, focus goes back to
  * the measure, whose option then says the name.
  */
 function commitEditorSection({ returnToList = false } = {}) {
@@ -9707,7 +9883,7 @@ function commitEditorSection({ returnToList = false } = {}) {
     if (other >= 0) {
         editorAnnounce(`${editor.sections[other]} is already used, at measure ${other + 1}.`);
         editorSectionInput.focus();
-        return;
+        return false;
     }
     editorSectionInput.value = name ?? '';
     // What plays, measure by measure, to tell whether ending a section changed it.
@@ -9730,7 +9906,7 @@ function commitEditorSection({ returnToList = false } = {}) {
         renderEditorPlayOrder();
     }
     if (returnToList) focusEditorMeasure(index);
-    if (name === before) return;
+    if (name === before) return true;
     if (name) {
         // Starting a section inside an entry played more than once plays each part that many times
         // in turn, so the measures play in another order; then the new play order is said too
@@ -9739,7 +9915,7 @@ function commitEditorSection({ returnToList = false } = {}) {
         const order = editorPlayedMeasures() !== playedBefore ? editorPlayOrderSentence() : '';
         const text = [returnToList ? '' : `${name} starts at measure ${index + 1}.`, order].filter(Boolean).join(' ');
         if (text) editorAnnounce(text);
-        return;
+        return true;
     }
     const joined = sectionOfMeasure(editor.sections, index);
     // Ending a section can change what plays, where the play order played it apart from the
@@ -9748,6 +9924,7 @@ function commitEditorSection({ returnToList = false } = {}) {
     editorAnnounce(`Measure ${index + 1} no longer starts a section. ` +
         (joined ? `It is part of ${joined}.` : 'It is before the first section.') +
         (editorPlayedMeasures() !== playedBefore ? ` ${editorPlayOrderSentence()}` : ''));
+    return true;
 }
 
 /** The measures the play order plays, in turn, as text to compare. */
@@ -10168,7 +10345,7 @@ leftOutDialog.addEventListener('close', () => {
  */
 function fillLayerPatternSelect(select, current) {
     const beatsPerBar = editorBeatsPerBar();
-    const beatUnit = signatureNumber(editorBeatUnitInput);
+    const beatUnit = signatureNumber(editorBeatUnitSelect);
     const patterns = patternsFor(beatsPerBar, beatUnit, ownStrummingPatterns).map(p => ({ ...p }));
     for (const pattern of [editorBasePattern(), ...editor.sectionPatterns, ...editor.measurePatterns]) {
         if (!patternFits(pattern, beatsPerBar) || patterns.some(p => samePattern(p, pattern))) continue;
@@ -10215,7 +10392,7 @@ function syncEditorMeasureStrumming() {
 
 /** A pattern's name, or its strokes, in the editor's time signature. */
 function editorPatternName(pattern) {
-    return patternName(pattern, editorBeatsPerBar(), signatureNumber(editorBeatUnitInput), ownStrummingPatterns);
+    return patternName(pattern, editorBeatsPerBar(), signatureNumber(editorBeatUnitSelect), ownStrummingPatterns);
 }
 
 /**
@@ -10300,7 +10477,7 @@ document.getElementById('progression-editor-measure-pattern-button').addEventLis
 // The progression's pattern decides which measures and sections differ from it, and the time
 // signature which patterns are offered. Registered after wirePatternAndFeel's own listeners, so
 // the Strumming pattern list is refilled first.
-for (const control of [editorPatternSelect, editorBeatsInput, editorBeatUnitInput]) {
+for (const control of [editorPatternSelect, editorBeatsInput, editorBeatUnitSelect]) {
     control.addEventListener('change', () => {
         refreshEditorMeasureOptions();
         syncEditorSectionPatternSelect();
@@ -10341,7 +10518,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
         const progression = state.progression;
         editorKeySelect.value = `${progression.key}|${progression.mode}`;
         editorBeatsInput.value = String(progression.beatsPerBar);
-        editorBeatUnitInput.value = String(progression.beatUnit);
+        editorBeatUnitSelect.value = String(progression.beatUnit);
         editor.measures = progression.chords.map(measure => chordsInMeasure(measure)
             .map(chord => ({
                 root: chord.root, suffix: chord.suffix, beat: chord.beat, ...(chord.frets ? { frets: chord.frets } : {})
@@ -10360,7 +10537,7 @@ async function openProgressionEditor({ state = null, opener = document.activeEle
     } else {
         editorKeySelect.value = 'C|major';
         editorBeatsInput.value = '4';
-        editorBeatUnitInput.value = '4';
+        editorBeatUnitSelect.value = '4';
         editor.measures = [null];
         editor.sections = [null];
         editor.sectionPatterns = [null];
@@ -10412,8 +10589,11 @@ function applyProgressionEditor({ leftOutConfirmed = false } = {}) {
         editorChordInput.focus();
         return null;
     }
-    // Likewise a section name typed and not yet taken.
-    if (editorSectionDiffers()) commitEditorSection();
+    // Likewise a section name typed and not yet taken. Refused, it has said why, with focus on it.
+    if (editorSectionDiffers()) {
+        editorSectionInput.closest('details').open = true;
+        if (!commitEditorSection()) return null;
+    }
     const verb = editor.entry ? 'applied' : 'created';
     const empty = editor.measures.findIndex(chord => !chord);
     if (empty >= 0) {
@@ -10423,13 +10603,17 @@ function applyProgressionEditor({ leftOutConfirmed = false } = {}) {
         return null;
     }
     const beatsPerBar = Number(editorBeatsInput.value);
-    const beatUnit = Number(editorBeatUnitInput.value);
-    for (const [input, value] of [[editorBeatsInput, beatsPerBar], [editorBeatUnitInput, beatUnit]]) {
-        if (!Number.isInteger(value) || value < 1 || value > MAX_BEATS) {
-            input.focus();
-            editorAnnounce(`The time signature needs whole numbers from 1 to ${MAX_BEATS}.`);
-            return null;
-        }
+    const beatUnit = Number(editorBeatUnitSelect.value);
+    if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1 || beatsPerBar > MAX_BEATS) {
+        editorBeatsInput.focus();
+        editorAnnounce(`Beats per measure needs a whole number from 1 to ${MAX_BEATS}.`);
+        return null;
+    }
+    // Nothing is chosen when the progression came from a file with a note value not in the list.
+    if (!BEAT_UNITS.includes(beatUnit)) {
+        editorBeatUnitSelect.focus();
+        editorAnnounce(BEAT_UNIT_ERROR);
+        return null;
     }
     const tempo = Number(editorTempoInput.value);
     if (!Number.isInteger(tempo) || tempo < AUDIO_TRACK_MIN_BPM || tempo > AUDIO_TRACK_MAX_BPM) {
@@ -10497,6 +10681,16 @@ function applyProgressionEditor({ leftOutConfirmed = false } = {}) {
         playOrder: editor.playOrder
     });
     const droppedNote = droppedPatternsNote(dropped, beatsPerBar, beatUnit);
+    // Asked while the dialog is still open, so nothing typed is lost (progressionProblem).
+    const problem = progressionProblem(progression, {
+        library: chordLibrary, tempo, pattern: progressionPattern(progression), feel: progression.feel ?? null
+    });
+    if (problem) {
+        if (problem.field === 'pattern' && !slotsCanBeWritten(base.slotsPerBeat, beatUnit)) editorPatternSelect.focus();
+        else focusEditorMeasure(problem.measure - 1);
+        editorAnnounce(problem.reason);
+        return null;
+    }
 
     // Focus goes to the tab, not back to whatever opened the dialog.
     editor.opener = null;

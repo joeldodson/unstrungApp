@@ -83,8 +83,8 @@ async function generate({ beats = 4, unit = 4, tempo = 240, count = 2 } = {}) {
     await wait(1200);
     await page.fill('#chord-practice-beats-input', String(beats));
     await page.dispatchEvent('#chord-practice-beats-input', 'change');
-    await page.fill('#chord-practice-beat-unit-input', String(unit));
-    await page.dispatchEvent('#chord-practice-beat-unit-input', 'change');
+    await page.selectOption('#chord-practice-beat-unit-select', String(unit));
+    await page.dispatchEvent('#chord-practice-beat-unit-select', 'change');
     await page.fill('#chord-practice-tempo-input', String(tempo));
     await page.fill('#chord-practice-count-input', String(count));
     await page.uncheck('#chord-practice-speak-checkbox');

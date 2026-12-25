@@ -96,7 +96,7 @@ const DEFAULT_PLAYBACK_SETTINGS = { strumSpacingMs: 20 };
 
 function readStrumSpacingMs(value, fallback) {
     const number = Number(value);
-    if (value === null || value === '' || !Number.isFinite(number)) return fallback;
+    if (value === null || String(value).trim() === '' || !Number.isFinite(number)) return fallback;
     return Math.max(0, Math.min(50, Math.round(number)));
 }
 
@@ -263,15 +263,25 @@ ipcMain.handle('settings:save-chord-voice', async (_event, settings) => {
 
 /** The player's whole list of strumming patterns, replacing what was kept. */
 ipcMain.handle('settings:save-strumming-patterns', async (_event, patterns) => {
-    appState.strummingPatterns = readStrummingPatterns(patterns);
-    await saveAppState();
-    return appState.strummingPatterns;
+    const before = appState.strummingPatterns;
+    const wanted = readStrummingPatterns(patterns);
+    appState.strummingPatterns = wanted;
+    try {
+        await saveAppState();
+    } catch (error) {
+        // Not on disk, so not kept here either: the page says it was not saved.
+        if (appState.strummingPatterns === wanted) appState.strummingPatterns = before;
+        throw error;
+    }
+    return wanted;
 });
 
 // Exporting and importing strumming patterns: one plain text file, chosen in the system dialogs.
 // Settings are out of reach in File Explorer, so this is how patterns are backed up and shared.
 const PATTERN_FILE_FILTERS = [{ name: 'Text files', extensions: ['txt'] }, { name: 'All files', extensions: ['*'] }];
-const MAX_PATTERN_FILE_BYTES = 1024 * 1024;
+// Shared with the web version and the page, which checks before it saves. Loaded with import(): it is
+// an ES module and this file is CommonJS.
+const fileLimits = import('../shared/fileLimits.mjs');
 
 ipcMain.handle('patterns:export', async (event, { text, suggestedName }) => {
     const window = BrowserWindow.fromWebContents(event.sender);
@@ -297,7 +307,7 @@ ipcMain.handle('patterns:import', async event => {
     if (result.canceled || !result.filePaths?.[0]) return null;
     const filePath = result.filePaths[0];
     const { size } = await fs.stat(filePath);
-    if (size > MAX_PATTERN_FILE_BYTES) throw new Error('it is too large to be a file of strumming patterns');
+    if (size > (await fileLimits).MAX_PATTERN_FILE_BYTES) throw new Error('it is too large to be a file of strumming patterns');
     return { name: path.basename(filePath), text: await fs.readFile(filePath, 'utf8') };
 });
 
@@ -361,7 +371,6 @@ ipcMain.handle('settings:validate-and-save-directory', async (_event, dirPath) =
 // machine whose Documents folder moves still finds it.
 
 const PROGRESSION_EXTENSION = '.atex';
-const MAX_PROGRESSION_FILE_BYTES = 1024 * 1024;
 const MAX_PROGRESSION_FOLDER_DEPTH = 12;
 // Files and folders looked at in one listing, at most. Far more than a folder of progressions
 // holds; a folder that holds more is listed in part and the dialog says so.
@@ -421,14 +430,13 @@ function isInside(root, candidate) {
  * Every progression file's text comes back with it, so the renderer can check each one against
  * the chord library and say which it had to skip. They are small, and reading them now is what
  * lets the open dialog list only the ones that will actually open.
+ *
+ * Throws where the folder itself cannot be read. A sub-folder that cannot is listed with `error`:
+ * until 2026-12-24 either one looked empty.
  */
 async function scanProgressionFolder(root, relative, depth, budget) {
-    let entries;
-    try {
-        entries = await fs.readdir(path.join(root, relative), { withFileTypes: true });
-    } catch {
-        return [];
-    }
+    const { MAX_PROGRESSION_FILE_BYTES } = await fileLimits;
+    const entries = await fs.readdir(path.join(root, relative), { withFileTypes: true });
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     entries.sort((a, b) => collator.compare(a.name, b.name));
 
@@ -448,11 +456,17 @@ async function scanProgressionFolder(root, relative, depth, budget) {
         const entryRelative = relative ? path.join(relative, entry.name) : entry.name;
 
         if (entry.isDirectory()) {
-            if (depth >= MAX_PROGRESSION_FOLDER_DEPTH) continue;
-            folders.push({
-                type: 'folder', name: entry.name, path: entryRelative,
-                children: await scanProgressionFolder(root, entryRelative, depth + 1, budget)
-            });
+            if (depth >= MAX_PROGRESSION_FOLDER_DEPTH) {
+                budget.cut = true;
+                continue;
+            }
+            const node = { type: 'folder', name: entry.name, path: entryRelative, children: [] };
+            try {
+                node.children = await scanProgressionFolder(root, entryRelative, depth + 1, budget);
+            } catch (error) {
+                node.error = `the folder could not be read: ${error.message}`;
+            }
+            folders.push(node);
         } else if (entry.isFile() && path.extname(entry.name).toLowerCase() === PROGRESSION_EXTENSION) {
             const file = {
                 type: 'file', name: path.basename(entry.name, path.extname(entry.name)), path: entryRelative
@@ -475,8 +489,15 @@ ipcMain.handle('progressions:list', async () => {
     const directory = progressionsDirectory();
     const exists = await isExistingDirectory(directory);
     const budget = { left: MAX_PROGRESSION_FOLDER_ENTRIES, cut: false };
-    const tree = exists ? await scanProgressionFolder(directory, '', 0, budget) : [];
-    return { directory, exists, tree, incomplete: budget.cut };
+    // The default folder is made by the first save, so until then it is only empty. One that was
+    // chosen and is no longer there is a problem to say.
+    if (!exists) return { directory, exists, tree: [], ...(appState.progressionsDirectory ? { problem: 'was not found' } : {}) };
+    try {
+        const tree = await scanProgressionFolder(directory, '', 0, budget);
+        return { directory, exists, tree, incomplete: budget.cut };
+    } catch (error) {
+        return { directory, exists, tree: [], problem: `could not be read: ${error.message}` };
+    }
 });
 
 /** One file from the folder, read again at the moment it is opened so it is never stale. */
@@ -484,6 +505,9 @@ ipcMain.handle('progressions:read', async (_event, relativePath) => {
     const root = progressionsDirectory();
     const filePath = path.resolve(root, String(relativePath ?? ''));
     if (!isInside(root, filePath)) throw new Error('That file is not in the progressions folder.');
+    // Checked again, since it may have changed after the folder was listed.
+    const { size } = await fs.stat(filePath);
+    if (size > (await fileLimits).MAX_PROGRESSION_FILE_BYTES) throw new Error('it is too large to be a saved progression');
     const text = await fs.readFile(filePath, 'utf8');
     knownProgressionFiles.add(recentFileKey(filePath));
     return { filePath, name: path.basename(filePath, path.extname(filePath)), text };
@@ -500,10 +524,46 @@ function safeFileName(name) {
     return cleaned || 'Chord progression';
 }
 
-async function writeFileAtomically(filePath, text) {
-    const temporaryPath = `${filePath}.tmp`;
-    await fs.writeFile(temporaryPath, text, 'utf8');
-    await fs.rename(temporaryPath, filePath);
+// Writes to one file go one after another, so the last one asked for is the one left, and each has a
+// temporary file of its own, removed if it fails. Until 2026-12-24 every write to a file shared one
+// temporary file, so two at once could mix. Finding 5 of docs/unstrungApp-code-review-astra63.html.
+const fileWrites = new Map();
+let temporaryFileNumber = 0;
+
+async function replaceFile(filePath, text) {
+    const temporaryPath = `${filePath}.${process.pid}-${++temporaryFileNumber}.tmp`;
+    try {
+        await fs.writeFile(temporaryPath, text, 'utf8');
+        await fs.rename(temporaryPath, filePath);
+    } catch (error) {
+        await fs.rm(temporaryPath, { force: true }).catch(() => {});
+        throw error;
+    }
+}
+
+function writeFileAtomically(filePath, text) {
+    const key = recentFileKey(filePath);
+    const write = (fileWrites.get(key) ?? Promise.resolve()).then(() => replaceFile(filePath, text));
+    // The next write waits for this one whether or not it fails.
+    const settled = write.catch(() => {}).then(() => {
+        if (fileWrites.get(key) === settled) fileWrites.delete(key);
+    });
+    fileWrites.set(key, settled);
+    return write;
+}
+
+/** Asks before replacing a file the Save dialog did not ask about. */
+async function confirmReplace(window, filePath) {
+    const { response } = await dialog.showMessageBox(window, {
+        type: 'warning',
+        title: 'Save chord progression',
+        message: `${path.basename(filePath)} already exists. Replace it?`,
+        buttons: ['Replace', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+    });
+    return response === 0;
 }
 
 /**
@@ -533,7 +593,11 @@ ipcMain.handle('progressions:save', async (event, { text, filePath, suggestedNam
         });
         if (result.canceled || !result.filePath) return null;
         target = result.filePath;
-        if (path.extname(target).toLowerCase() !== PROGRESSION_EXTENSION) target += PROGRESSION_EXTENSION;
+        if (path.extname(target).toLowerCase() !== PROGRESSION_EXTENSION) {
+            // The dialog asked about the name as typed, not the one with the extension.
+            target += PROGRESSION_EXTENSION;
+            if (await pathExists(target) && !await confirmReplace(window, target)) return null;
+        }
     }
 
     await writeFileAtomically(target, String(text));

@@ -116,7 +116,7 @@ await page.waitForTimeout(400);
 console.log('\n=== Generating opens a tab ===');
 await page.selectOption('#chord-practice-key-select', 'C|major');
 await page.fill('#chord-practice-beats-input', '4');
-    await page.fill('#chord-practice-beat-unit-input', '4');
+    await page.selectOption('#chord-practice-beat-unit-select', '4');
 await page.fill('#chord-practice-tempo-input', '70');
 await page.fill('#chord-practice-count-input', '8');
 await page.setChecked('#chord-practice-speak-checkbox', true).catch(() => {});
@@ -589,7 +589,7 @@ const readDialog = () => page.evaluate(() => ({
     firstKey: document.getElementById('chord-practice-key-select').options[0]?.value,
     borrowing: document.getElementById('chord-practice-borrowing-select').value,
     beats: document.getElementById('chord-practice-beats-input').value,
-    beatUnit: document.getElementById('chord-practice-beat-unit-input').value,
+    beatUnit: document.getElementById('chord-practice-beat-unit-select').value,
     tempo: document.getElementById('chord-practice-tempo-input').value,
     count: document.getElementById('chord-practice-count-input').value,
     repeat: document.getElementById('chord-practice-repeat-input').value,
@@ -607,7 +607,7 @@ await page.waitForTimeout(300);
 await page.selectOption('#chord-practice-borrowing-select', 'frequent');
 await page.selectOption('#chord-practice-key-select', 'F#|minor');
 await page.fill('#chord-practice-beats-input', '3');
-await page.fill('#chord-practice-beat-unit-input', '8');
+await page.selectOption('#chord-practice-beat-unit-select', '8');
 await page.fill('#chord-practice-tempo-input', '150');
 await page.fill('#chord-practice-count-input', '32');
 await page.fill('#chord-practice-repeat-input', '4');

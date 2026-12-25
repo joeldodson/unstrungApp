@@ -176,6 +176,37 @@ try {
     check('its F is described on four strings', !!bippF && bippF.groups.length === 0 && /not played|muted|do not play|Mute/i.test(bippF.text)
         && !/barred at fret 1/.test(bippF.text), `${opened}: ${bippF?.text}`);
     console.log(`        ${bippF?.text}`);
+    console.log('\n=== A chord outside the key in one voicing only ===');
+    {
+        await runMenuCommand(page, 'new-progression');
+        await page.waitForSelector('#progression-editor-dialog[open]');
+        await page.selectOption('#progression-editor-key-select', 'C|major');
+        state = await typeChords('B7sus4');
+        check('B7sus4 is in C major in its default voicing, which has no F#', state.options[0] === 'B7sus4', state.options[0]);
+        await page.selectOption('#progression-editor-voicing-0', '1');
+        await wait(100);
+        state = await editor();
+        check('and outside it in the second, which has', state.options[0] === 'B7sus4, voicing 2, outside the key', state.options[0]);
+        await page.click('#progression-editor-insert-button');
+        await typeChords('B7sus4');
+        await page.click('#progression-editor-apply-button');
+        await wait(800);
+        const inside = await page.evaluate(selector => {
+            const section = document.querySelector(selector);
+            return {
+                rows: [...section.querySelectorAll('ul.chords-used > li > details > ul > li')].map(li => ({
+                    text: li.firstChild.textContent, inside: [...li.querySelectorAll('li')].map(inner => inner.textContent)
+                })),
+                count: [...section.querySelectorAll('li')].map(li => li.textContent).find(t => t.startsWith('Chords from outside the key'))
+            };
+        }, VISIBLE_PANEL);
+        const outside = 'From outside the key of C major';
+        check('the metadata counts only that one', inside.count === 'Chords from outside the key - 1', inside.count);
+        check('and Chords Used says it under that voicing only', !inside.rows.some(row => row.text === outside) &&
+            inside.rows.filter(row => row.inside.includes(outside)).map(row => row.text).join() === 'Voicing 2, in measure 1:',
+            JSON.stringify(inside.rows));
+    }
+
     check('no errors on the page', errors.length === 0, errors.join('; '));
 } catch (error) {
     failures++;

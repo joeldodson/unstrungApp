@@ -91,9 +91,12 @@ eyesunstrung.vip.
 - `eyesunstrung-review-astra63-assessment.md` -- ChatGPT Astra's review of eyesunstrung.vip and the web
   app, checked on 2026-12-24 and sorted: what to fix, what might be fixed, and its suggestions for
   engaging blind players. The running list of what is done.
-- `removing-musicfiles.md` -- which scripts and documents depend on the ignored `musicfiles`
-  folder, and a way to point them at a song folder outside the repository. Notes from 2026-11-11,
-  nothing changed.
+- `unstrungApp-code-review-astra63-assessment.md` -- Astra's code review of 0.13.0, checked against the
+  code on 2026-12-24: which of its 21 findings were fixed, which were not and why, and what Joel
+  decided. The review itself is `unstrungApp-code-review-astra63.html`.
+- `removing-musicfiles.md` -- an environment variable for where song files are, in place of the ignored
+  `musicfiles` folder: which scripts need song files, a suggested design, questions for Joel and the
+  order of work. The brief for a session of its own, brought up to date 2026-12-24, nothing built.
 - `checks.md` -- `npm test` and `npm run test:songs`, which run the Node checks, and the app and
   browser drivers they leave out. Added 2026-11-11.
 - `one-player.md` -- moving chord practice onto the audio track player, decided 2026-10-14 and

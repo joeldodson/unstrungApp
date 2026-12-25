@@ -3,20 +3,10 @@
 // Kept free of the DOM and of Node, like chordProgressions.mjs, so the checks can run it directly.
 
 import { KEY_ROOTS, transpose } from './chordProgressions.mjs';
+import { STANDARD_TUNING_MIDI } from './musicTheory.mjs';
 
 export const MAX_MEASURES = 256;
 export const MAX_BEATS = 16;
-
-const LETTER_PITCH_CLASSES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-
-/** "Bb" -> 10, "F#" -> 6, "Cb" -> 11. Null for anything that is not a note name. */
-export function notePitchClass(name) {
-    const match = /^([A-G])([#b]*)$/.exec(String(name ?? '').trim());
-    if (!match) return null;
-    let pitchClass = LETTER_PITCH_CLASSES[match[1]];
-    for (const accidental of match[2]) pitchClass += accidental === '#' ? 1 : -1;
-    return ((pitchClass % 12) + 12) % 12;
-}
 
 // The three notes of each triad quality a degree can have, in semitones above its root.
 const TRIAD_INTERVALS = { major: [0, 4, 7], minor: [0, 3, 7], dim: [0, 3, 6], aug: [0, 4, 8] };
@@ -39,21 +29,17 @@ export function keyPitchClasses(model, mode, key) {
     return pitchClasses;
 }
 
-/** The notes of a library chord as pitch classes, from its first fingering or its stated notes. */
-export function chordEntryPitchClasses(entry) {
-    const names = entry?.voicings?.[0]?.notes ?? entry?.notes ?? [];
-    return names.map(notePitchClass).filter(value => value !== null);
-}
-
 /**
- * Whether every note of a chord is in the key.
+ * Whether every note a fingering sounds is in the key. `frets` is [{ string, fret }].
  *
  * By notes rather than by name, so G7 counts as belonging to C major -- every one of its notes is
- * in the key -- where a list of the seven triads would call it foreign.
+ * in the key -- where a list of the seven triads would call it foreign. By the fingering played, so
+ * a chord can be in the key in one and outside it in another: one B7sus4 leaves out its F#, and one
+ * has it. Until 2026-12-24 the library's first fingering answered for them all. Joel's decision, in
+ * docs/unstrungApp-code-review-astra63-assessment.md, finding 14.
  */
-export function isChordInKey(entry, keyClasses) {
-    const classes = chordEntryPitchClasses(entry);
-    return classes.length > 0 && classes.every(value => keyClasses.has(value));
+export function areFretsInKey(frets, keyClasses) {
+    return !!frets?.length && frets.every(({ string, fret }) => keyClasses.has((STANDARD_TUNING_MIDI[string] + fret) % 12));
 }
 
 /**
