@@ -10,6 +10,48 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.13.1 - Saving, Samples and Tuner Fixes
+
+Published 2026-12-25.
+
+0.13.1 fixes faults found in a review of unstrung's code, mostly in what happens when a file can't be saved, a sample can't be downloaded or the microphone can't be opened.
+
+### Saving
+
+- The progression editor stays open when a progression can't be written, says why, and moves to what to change. Before, it closed and the progression was lost.
+- The note value that gets one beat is now a list of 1, 2, 4, 8 and 16, wherever a time signature is asked for.
+- A strumming pattern that couldn't be saved, deleted or imported is no longer said to have been. unstrung says it failed, and the dialog stays open.
+- A progression too large to be opened again is refused, with its size, where it was saved and couldn't be opened.
+- Apply in the progression editor stops at a section name that isn't accepted.
+- In the desktop app, a name typed in the Save dialog with another extension gets .atex added, and unstrung now asks before replacing a file that already has that name.
+- Open Saved Progression says when a folder is missing, can't be read, or isn't listed completely. Before, it said the folder was empty.
+
+### Playing
+
+- When some guitar samples can't be downloaded, unstrung says so, and pressing Play again tries just those.
+- Changing the strumming pattern while paused no longer leaves out notes when you press Play.
+- A progression still waiting for its samples no longer starts over the metronome or whatever else you've started since.
+- A chord that starts on a missed stroke after a muted one keeps its place when the progression is saved and opened again.
+- Working out the timing of a very long song is faster, and closing a song frees the memory it used.
+
+### Chords Outside the Key
+
+Whether a chord is outside the key now goes by the notes of the voicing played. In C major, B7sus4 is in the key in its default voicing, and outside it in voicing 2, which adds an F#.
+
+### Tuner
+
+The tuner lets go of the microphone when it can't start. Pressing Start, Stop and Start quickly uses only the last request for it.
+
+### Web Version
+
+- When the browser won't keep the guitar samples, they're downloaded instead. Before, nothing played.
+- On a narrow screen, a submenu opens under the item it belongs to, not off the edge of the page. The keys are the same.
+- With a Windows contrast theme, the menu item that has focus can be seen.
+
+### In the Repository
+
+The checks that open songs now use songs made up for the purpose, which are in the repository, so anyone who clones it can run them.
+
 ## unstrung 0.13.0 - Chord Voicings, One Activity at a Time
 
 Published 2026-12-24.
