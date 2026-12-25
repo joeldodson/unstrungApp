@@ -1,5 +1,5 @@
 // What lands in a measure heading versus what lands inside a beat description.
-// Run: node scripts/gp-experiment/heading-vs-beat.mjs "musicfiles/<file>.gp" "<track>"
+// Run: node scripts/gp-experiment/heading-vs-beat.mjs "<file>.gp" "<track>"
 import * as fs from 'node:fs';
 import * as alphaTab from '@coderline/alphatab';
 import { extractScoreMetadata } from '../../src/shared/scoreMetadata.mjs';

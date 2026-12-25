@@ -6,15 +6,16 @@
 // a guitar, its place in the list and its place in the file differ.
 //
 // Run: node scripts/songs/verify-guitar-bass-tracks.mjs [song file]
-// The song defaults to musicfiles/Grateful Dead-Ripple-12-20-2025.gp, whose mandolin is left out.
-// A file with vocals and keyboards before its guitars tests more.
+// The song defaults to the test song with drums, a piano and singers before its guitars, which are
+// left out.
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { launchApp, openSongFile, APP_DIR, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { testSongPath } from '../lib/test-songs.mjs';
 
-const song = process.argv[2] ?? path.join(APP_DIR, 'musicfiles', 'Grateful Dead-Ripple-12-20-2025.gp');
+const song = process.argv[2] ?? testSongPath('Band Song.gp');
 const bytes = new Uint8Array(await readFile(song));
 
 const require = createRequire(path.join(APP_DIR, 'package.json'));

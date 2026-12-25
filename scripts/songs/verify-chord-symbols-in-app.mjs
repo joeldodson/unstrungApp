@@ -4,8 +4,8 @@
 // metadata built here from the same file, no Anomalies region is left, and no beat is named as a
 // power chord.
 //
-// For musicfiles/Grateful Dead-Ripple-12-20-2025.gp, the default, also the case chord forms
-// started with: measure 2 of the lead track used to call open strings 3 and 4 "G5/D". Its beats,
+// For the long test song, the default, also the case chord forms started with: open strings 3 and 4
+// inside a held chord used to be called "G5/D", and measure 2 of its lead track has them. Its beats,
 // headings and Chord Symbols are checked too.
 //
 // Run: node scripts/songs/verify-chord-symbols-in-app.mjs [song file]
@@ -14,10 +14,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { launchApp, openSongFile, APP_DIR, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { LONG_SONG, testSongPath } from '../lib/test-songs.mjs';
 import { extractScoreMetadata } from '../../src/shared/scoreMetadata.mjs';
 
-const ripple = path.join(APP_DIR, 'musicfiles', 'Grateful Dead-Ripple-12-20-2025.gp');
-const song = process.argv[2] ?? ripple;
+const longSong = testSongPath();
+const song = process.argv[2] ?? longSong;
 const bytes = new Uint8Array(await readFile(song));
 const require = createRequire(path.join(APP_DIR, 'package.json'));
 const alphaTab = require('@coderline/alphatab');
@@ -113,7 +114,7 @@ meta.tracks.forEach((expected, t) => {
     check('  no beat is named as a power chord', power.length === 0, power[0]);
 });
 
-if (song !== ripple) {
+if (song !== longSong) {
     console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
     await close();
     process.exit(failures === 0 ? 0 : 1);
@@ -129,25 +130,28 @@ for (const m of capoMeasures.slice(0, 4)) console.log(`  ${m.text}`);
 check('the lead prints no chord over its first measure, so names none', leadMeasures[0].text === 'Measure 1 - Intro', leadMeasures[0].text);
 check('a printed chord at beat 1 is "chord C"', capoMeasures[1].text === 'Measure 2 - chord C', capoMeasures[1].text);
 check('a measure printing none continues it', capoMeasures[2].text === 'Measure 3 - continues C', capoMeasures[2].text);
-// Measure 85 prints F and the Outro prints nothing until C at 102.
-for (const m of capoMeasures.slice(84, 88)) console.log(`  ${m.text}`);
-check('a chord stops at a section', capoMeasures[85].text === 'Measure 86 - Outro', capoMeasures[85].text);
+// The Outro prints nothing until C at the last measure.
+const outro = LONG_SONG.sections.at(-1).measure;
+const last = LONG_SONG.measures;
+for (const m of capoMeasures.slice(outro - 2, outro + 2)) console.log(`  ${m.text}`);
+check('a chord is in force before the Outro', /chord|continues/.test(capoMeasures[outro - 2].text), capoMeasures[outro - 2].text);
+check('a chord stops at a section', capoMeasures[outro - 1].text === `Measure ${outro} - Outro`, capoMeasures[outro - 1].text);
 check('and the section names none until it prints one',
-    capoMeasures.slice(86, 101).every(m => !/chord|continues/.test(m.text)) && capoMeasures[101].text === 'Measure 102 - chord C',
-    capoMeasures[101].text);
+    capoMeasures.slice(outro, last - 1).every(m => !/chord|continues/.test(m.text)) && capoMeasures[last - 1].text === `Measure ${last} - chord C`,
+    capoMeasures[last - 1].text);
 
 console.log('\n=== Beats ===');
 const second = leadMeasures[1].beats;
 for (const beat of second) console.log(`  ${beat}`);
-check('open strings 3 and 4 are listed, not called G5/D', second.includes('eighth note, string 3, open; string 4, open'), second[2]);
-check('the full chord still names itself', second.includes('quarter note, G/B, strings 1 through 5'), second[1]);
+check('open strings 3 and 4 are listed, not called G5/D', second.includes('eighth note, string 3, open; string 4, open'), second[3]);
+check('the full chord still names itself', second.includes('quarter note, C/G, strings 1 through 6'), second[0]);
 
 console.log('\n=== Chord Symbols ===');
 const capoChords = region(capo, /^Chord Symbols/).rows;
 console.log(`  ${capoChords.map(r => r.summary).join(' | ')}`);
-check('the capo track lists what it prints, in order', capoChords.map(r => r.summary).join(' ') === 'C F G Dm G7');
+check('the capo track lists what it prints, in order', capoChords.map(r => r.summary).join(' ') === LONG_SONG.capoChords.join(' '));
 console.log(`  C: ${capoChords[0]?.facts.join(' | ')}`);
-check('each says how often it is printed', capoChords[0]?.facts.at(-1) === 'Printed 15 times in this track', capoChords[0]?.facts.at(-1));
+check('each says how often it is printed', /^Printed \d+ times in this track$/.test(capoChords[0]?.facts.at(-1)), capoChords[0]?.facts.at(-1));
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 await close();

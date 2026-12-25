@@ -94,9 +94,11 @@ eyesunstrung.vip.
 - `unstrungApp-code-review-astra63-assessment.md` -- Astra's code review of 0.13.0, checked against the
   code on 2026-12-24: which of its 21 findings were fixed, which were not and why, and what Joel
   decided. The review itself is `unstrungApp-code-review-astra63.html`.
-- `removing-musicfiles.md` -- an environment variable for where song files are, in place of the ignored
-  `musicfiles` folder: which scripts need song files, a suggested design, questions for Joel and the
-  order of work. The brief for a session of its own, brought up to date 2026-12-24, nothing built.
+- `test-songs.md` -- the made-up songs in `scripts/test-songs/` that the checks open in place of licensed
+  ones: why nothing in them may come from a real song, what each is for, how to add a case, and what they
+  do not cover. Built 2026-12-24 and 2026-12-25.
+- `removing-musicfiles.md` -- doing without the ignored `musicfiles` folder: what was planned, what was
+  built instead, and the thirteen investigation scripts deleted along with it. Finished 2026-12-25.
 - `checks.md` -- `npm test` and `npm run test:songs`, which run the Node checks, and the app and
   browser drivers they leave out. Added 2026-11-11.
 - `one-player.md` -- moving chord practice onto the audio track player, decided 2026-10-14 and

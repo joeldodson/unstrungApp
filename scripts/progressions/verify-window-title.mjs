@@ -4,13 +4,12 @@
 // songs open the title has to say which one is in front. Read from the Electron window itself
 // rather than from document.title, since that is what the operating system hands the reader.
 
-const APP_DIR = `${import.meta.dirname}/../..`.split('\\').join('/');
 const SONGS = [
-    'Grateful Dead-Ripple-12-20-2025.gp',
-    'Ripple.gp5'
+    'Long Song.gp',
+    'Three Formats.gp5'
 ];
-import { launchApp } from '../lib/app-ui.mjs';
-const { readFile } = await import('node:fs/promises');
+import { launchApp, openSongFile } from '../lib/app-ui.mjs';
+import { readTestSong } from '../lib/test-songs.mjs';
 
 let failures = 0;
 const check = (label, condition, detail = '') => {
@@ -30,12 +29,8 @@ console.log(`  title: ${JSON.stringify(empty)}`);
 check('the plain application name', empty === 'unstrung', empty);
 
 for (const fileName of SONGS) {
-    const bytes = [...new Uint8Array(await readFile(`${APP_DIR}/musicfiles/${fileName}`))];
-    await app.evaluate(({ BrowserWindow }, payload) => {
-        BrowserWindow.getAllWindows()[0].webContents.send('files:opened', {
-            fileName: payload.fileName, data: new Uint8Array(payload.bytes)
-        });
-    }, { fileName, bytes });
+    const song = await readTestSong(fileName);
+    await openSongFile(app, song.fileName, song.bytes);
     await page.waitForTimeout(6000);
 }
 

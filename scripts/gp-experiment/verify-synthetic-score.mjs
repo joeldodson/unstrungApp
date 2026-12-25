@@ -1,9 +1,9 @@
-// Checks on scoreMetadata for things no file in this repository contains.
+// Checks on scoreMetadata with scores made of plain objects.
 //
-// Sections and other instruments are both absent from musicfiles/ -- Ripple has neither -- and the
-// files that do carry them are licensed to one person and cannot be committed. scoreMetadata.mjs
-// takes plain objects and imports no alphaTab, which was done so it could run standalone; this is
-// that. The shapes below mirror what alphaTab hands it, drawn from real files.
+// Written when no song file could be committed. scripts/test-songs/ now covers much of the same
+// ground from real files; see docs/test-songs.md. scoreMetadata.mjs takes plain objects and imports
+// no alphaTab, which was done so it could run standalone; this is that. The shapes below mirror what
+// alphaTab hands it, drawn from real files.
 //
 // Run: node scripts/gp-experiment/verify-synthetic-score.mjs
 

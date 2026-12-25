@@ -13,6 +13,7 @@
     "start": "npm run build:renderer && electron .",
     "build:web-audio": "node scripts/build-web-audio.mjs",
     "start:web-audio": "npm run build:renderer && electron . --web-audio",
+    "build:test-songs": "node scripts/build-test-songs.mjs",
     "build:web": "node scripts/build-web-audio.mjs && node scripts/build-web.mjs",
     "serve:web": "node scripts/serve-web.mjs",
     "postinstall": "npm run build:renderer",

@@ -16,9 +16,10 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { testSongPath } from '../lib/test-songs.mjs';
 
 const APP_DIR = `${import.meta.dirname}/../..`.replace(/\\/g, '/');
-const SONG = path.join(APP_DIR, 'musicfiles', 'Ripple.gp5');
+const SONG = testSongPath('Three Formats.gp5');
 const { _electron } = await import(`file:///${APP_DIR}/node_modules/playwright-core/index.mjs`);
 
 let failures = 0;
@@ -37,7 +38,7 @@ await page.waitForTimeout(1000);
 const menu = id => page.evaluate(item => document.getElementById(item).click(), id);
 
 try {
-    // A song, through the Open File dialog answered with a file from musicfiles/.
+    // A song, through the Open File dialog answered with a Guitar Pro 5 file.
     await app.evaluate(({ dialog }, file) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
     }, SONG);

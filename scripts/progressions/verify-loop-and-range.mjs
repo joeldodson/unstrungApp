@@ -9,9 +9,8 @@
 // scheduler looks right in a short test and is wrong the moment a repeat has been scheduled but
 // not yet heard.
 
-const APP_DIR = `${import.meta.dirname}/../..`.replace(/\\/g, '/');
-import { launchApp, runMenuCommand } from '../lib/app-ui.mjs';
-const { readFile } = await import('node:fs/promises');
+import { launchApp, openSongFile, runMenuCommand } from '../lib/app-ui.mjs';
+import { LONG_SONG, readTestSong } from '../lib/test-songs.mjs';
 
 let failures = 0;
 const check = (label, ok, detail = '') => {
@@ -78,12 +77,8 @@ await page.keyboard.press(' ');
 
 // --- 3: audio track with a measure subset --------------------------------------------
 console.log('\n=== Audio track B with a measure range selected ===');
-const songBytes = [...new Uint8Array(await readFile(
-    `${APP_DIR}/musicfiles/Grateful Dead-Ripple-12-20-2025.gp`))];
-await app.evaluate(({ BrowserWindow }, bytes) =>
-    BrowserWindow.getAllWindows()[0].webContents.send('files:opened', {
-        fileName: 'Ripple.gp', data: new Uint8Array(bytes)
-    }), songBytes);
+const song = await readTestSong();
+await openSongFile(app, song.fileName, song.bytes);
 await page.waitForTimeout(5000);
 // Each track ends with a Measures and Playback region; expanding it builds that track's controls.
 await page.evaluate(() => { document.querySelector('#item-panels > section:not([hidden]) details.track-region').open = true; });
@@ -124,7 +119,7 @@ const said = await page.evaluate(() => {
 console.log(`  B with 7 through 21 selected: ${said}`);
 check('B reports against the selection, not the whole song',
     /of measures 7 through 21/.test(said), said);
-check('B does not say "of 102"', !/of 102/.test(said), said);
+check(`B does not say "of ${LONG_SONG.measures}"`, !said.includes(`of ${LONG_SONG.measures}`), said);
 
 console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`}`);
 await close();

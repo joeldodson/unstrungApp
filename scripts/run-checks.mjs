@@ -1,9 +1,9 @@
 // Runs the Node checks: every scripts/**/check-*.mjs and scripts/gp-experiment/verify-synthetic-score.mjs.
-// None of them starts the app or a browser, and without folders none reads a song file.
+// None of them starts the app or a browser.
 //
-//   npm test                          the checks that need no song files
-//   npm run test:songs -- <folder>    all of them, the song checks reading every Guitar Pro file
-//                                     under the folders given
+//   npm test                          the song checks read the made-up songs in scripts/test-songs
+//   npm run test:songs -- <folder>    they read every Guitar Pro file under the folders given too
+//   npm run test:songs                the same, with the folder in the UNSTRUNG_SONGS variable
 //
 // Prints one line per script and a total, with the FAIL lines of any script that failed, and exits
 // non-zero if any failed. The checks that drive the app or a browser are listed in docs/checks.md.
@@ -15,25 +15,25 @@ import * as path from 'node:path';
 
 const root = path.join(import.meta.dirname, '..');
 
-// Checks that read song files from folders given as arguments. The first group still checks
-// something without them; the second has nothing to check without them and is skipped.
+// Checks that read every song file under the folders given as arguments.
 const TAKES_FOLDERS = new Set([
+    'scripts/gp-experiment/check-section-promotion.mjs',
+    'scripts/progressions/check-first-sounding-bar.mjs',
     'scripts/songs/check-key-names.mjs',
     'scripts/songs/check-pickup-clicks.mjs',
     'scripts/songs/check-plays-as-written.mjs',
     'scripts/songs/check-track-listing.mjs',
     'scripts/songs/check-triplet-feel.mjs',
 ]);
-const NEEDS_FOLDERS = new Set([
-    'scripts/gp-experiment/check-section-promotion.mjs',
-    'scripts/progressions/check-first-sounding-bar.mjs',
-]);
 
 const args = process.argv.slice(2);
 const songsMode = args.includes('--songs');
-const folders = args.filter(arg => arg !== '--songs').map(folder => path.resolve(folder));
+const given = args.filter(arg => arg !== '--songs');
+if (songsMode && given.length === 0 && process.env.UNSTRUNG_SONGS) given.push(process.env.UNSTRUNG_SONGS);
+const folders = given.map(folder => path.resolve(folder));
 if (songsMode && folders.length === 0) {
     console.error('Give one or more folders of song files: npm run test:songs -- <folder>');
+    console.error('Or set the UNSTRUNG_SONGS environment variable to one. npm test needs neither.');
     process.exit(2);
 }
 for (const folder of folders) {
@@ -42,6 +42,7 @@ for (const folder of folders) {
         process.exit(2);
     }
 }
+folders.unshift(path.join(root, 'scripts', 'test-songs'));
 
 function findChecks(dir, out = []) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -84,17 +85,10 @@ const done = scripts.map(() => {
     return { promise, settle };
 });
 
-function plan(script) {
-    const withFolders = TAKES_FOLDERS.has(script) || NEEDS_FOLDERS.has(script);
-    if (NEEDS_FOLDERS.has(script) && folders.length === 0) return null;
-    return withFolders ? folders : [];
-}
-
 async function worker() {
     while (next < scripts.length) {
         const index = next++;
-        const scriptArgs = plan(scripts[index]);
-        results[index] = scriptArgs === null ? { skipped: true } : await run(scripts[index], scriptArgs);
+        results[index] = await run(scripts[index], TAKES_FOLDERS.has(scripts[index]) ? folders : []);
         done[index].settle();
     }
 }
@@ -104,15 +98,9 @@ const workers = Array.from({ length: limit }, worker);
 
 let passed = 0;
 let failed = 0;
-let skipped = 0;
 for (const [index, script] of scripts.entries()) {
     await done[index].promise;
     const result = results[index];
-    if (result.skipped) {
-        skipped++;
-        console.log(`skip  ${script}  (needs song files: npm run test:songs -- <folder>)`);
-        continue;
-    }
     const time = `${result.seconds.toFixed(1)}s`;
     if (result.code === 0) {
         passed++;
@@ -130,7 +118,5 @@ for (const [index, script] of scripts.entries()) {
 await Promise.all(workers);
 
 const seconds = ((performance.now() - started) / 1000).toFixed(1);
-const parts = [`${passed} passed`, `${failed} failed`];
-if (skipped > 0) parts.push(`${skipped} skipped`);
-console.log(`\n${scripts.length} scripts: ${parts.join(', ')}, in ${seconds}s.`);
+console.log(`\n${scripts.length} scripts: ${passed} passed, ${failed} failed, in ${seconds}s.`);
 process.exitCode = failed === 0 ? 0 : 1;

@@ -5,7 +5,9 @@ up stroke, high-to-low a down stroke, and a chord name is a down stroke — is
 not supported by any of the four files in `musicfiles/`. The friend's doubt is
 correct, and the evidence is not marginal.
 
-Reproduce with:
+The four files are Joel's copies of Ripple, which are not in the repository.
+The scripts that read them were deleted on 2026-12-25, this one's and the ones
+named further on. The commit before that, `27d28c1`, has them:
 
     node scripts/gp-experiment/dump-strokes.mjs
     node scripts/gp-experiment/compare-orders.mjs
@@ -131,8 +133,8 @@ independent of the stroke question and needs fixing either way.
 
 # What changed as a result
 
-`node scripts/gp-experiment/verify-descriptions.mjs` and
-`node scripts/gp-experiment/verify-sweep.mjs` check the outcome.
+`node scripts/songs/check-test-songs.mjs` checks the outcome, on the made-up songs
+in `scripts/test-songs/`.
 
 ## Direction now comes only from the file
 
@@ -197,8 +199,8 @@ reports the capo.
 
 # What alphaTab's own MIDI generation does
 
-`node scripts/gp-experiment/alphatab-midi-spread.mjs` runs alphaTab's
-`MidiFileGenerator` over our files and measures, per beat, how many distinct
+`scripts/gp-experiment/alphatab-midi-spread.mjs`, since deleted, ran alphaTab's
+`MidiFileGenerator` over our files and measured, per beat, how many distinct
 ticks that beat's note-ons land on.
 
 | track | multi-note beats at one tick | beats with any spread |
@@ -275,8 +277,8 @@ reader having to notice that a position has appeared:
     Measure 2 - chord symbols C at beat 1, G at beat 3
 
 Nothing in these formats stops an author writing a chord change on every beat.
-None of our files does, so that case is covered by attaching a second symbol to
-a beat of Ripple's bar 2 in verify-descriptions.mjs.
+None of the four files does, so that case is covered by `Chord Symbols.gp` in
+`scripts/test-songs/`.
 
 Position counts beats of the time signature, not notes played: a bar of eight
 eighth notes still has four beats. A symbol landing between beats is placed by

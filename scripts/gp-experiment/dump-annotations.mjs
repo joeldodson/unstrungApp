@@ -1,6 +1,6 @@
 // Every place a .gp file can put free text, dumped side by side, so it is
 // visible which channel a given word arrived on.
-// Run: node scripts/gp-experiment/dump-annotations.mjs "musicfiles/<file>.gp"
+// Run: node scripts/gp-experiment/dump-annotations.mjs "<file>.gp"
 import * as fs from 'node:fs';
 import * as alphaTab from '@coderline/alphatab';
 

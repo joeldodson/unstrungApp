@@ -1,16 +1,14 @@
-// Exercises the audio track's transport against a real song.
+// Exercises the audio track's transport against a long song.
 //
 // It has never had a driver script, which was fine while nothing touched it. The scheduler is
 // about to be shared with chord practice, so this exists to prove the refactor changed nothing:
 // run it before and after and compare.
 //
-// Ripple is used deliberately -- over a hundred measures, which is the file that forced the
+// The long test song is used deliberately: over a hundred measures, the length that forced the
 // scheduler to be rewritten in the first place.
 
-const APP_DIR = `${import.meta.dirname}/../..`.replace(/\\/g, '/');
-const SONG = `${APP_DIR}/musicfiles/Grateful Dead-Ripple-12-20-2025.gp`;
-import { launchApp } from '../lib/app-ui.mjs';
-const { readFile } = await import('node:fs/promises');
+import { launchApp, openSongFile } from '../lib/app-ui.mjs';
+import { readTestSong } from '../lib/test-songs.mjs';
 
 let failures = 0;
 const check = (label, condition, detail = '') => {
@@ -21,12 +19,8 @@ const check = (label, condition, detail = '') => {
 // On a scratch profile, so nothing here reaches the real settings or recent files.
 const { app, page, close } = await launchApp();
 
-const songBytes = [...new Uint8Array(await readFile(SONG))];
-await app.evaluate(({ BrowserWindow }, { fileName, bytes }) => {
-    BrowserWindow.getAllWindows()[0].webContents.send('files:opened', {
-        fileName, data: new Uint8Array(bytes)
-    });
-}, { fileName: 'Grateful Dead-Ripple-12-20-2025.gp', bytes: songBytes });
+const song = await readTestSong();
+await openSongFile(app, song.fileName, song.bytes);
 await page.waitForTimeout(5000);
 
 console.log('=== Playing the lead part ===');

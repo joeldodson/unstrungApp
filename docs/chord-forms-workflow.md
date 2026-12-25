@@ -36,8 +36,7 @@ rules aim at, and he decides each one. He wants decisions put to him one questio
 - The songs: `C:\Users\joeld\OneDrive\Guitar`, in `songsterr\<artist>\` and
   `totallyGuitars\<artist>\<song>\`. They are licensed to Joel, so they stay outside the
   repository, and nothing that reproduces them is committed: no tab, no file of headings.
-  `musicfiles\` in the repository holds local, ignored copies of the Ripple files, which some
-  check scripts use.
+  The checks use made-up songs instead; see `test-songs.md`.
 - The record: `C:\Users\joeld\OneDrive\Guitar\unstrung-chord-forms-record.json`, what the app says
   about every song, measure by measure, as last accepted. It is what a change is compared against.
 
@@ -84,7 +83,7 @@ reading here only.
   Needs `npm run build:renderer` first.
 - Also run after a change: `scripts/progressions/verify-track-chords.mjs`,
   `scripts/progressions/verify-section-headings.mjs`, `scripts/songs/verify-guitar-bass-tracks.mjs`,
-  `scripts/gp-experiment/verify-synthetic-score.mjs`, `scripts/gp-experiment/verify-descriptions.mjs`.
+  `scripts/gp-experiment/verify-synthetic-score.mjs`, `scripts/songs/check-test-songs.mjs`.
 
 ## How the forms are found
 

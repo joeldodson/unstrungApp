@@ -7,18 +7,23 @@ Added on 2026-11-11, after the November review's findings were fixed, so that th
 
 `npm test` runs `scripts/run-checks.mjs`.
 It runs every `scripts/**/check-*.mjs` and `scripts/gp-experiment/verify-synthetic-score.mjs` with Node, several at once.
-None of them starts the app or a browser, and none reads a song file.
-It prints one line per script, ok, FAIL or skip, with its time, then a total, and exits with 1 if any failed.
+None of them starts the app or a browser.
+The songs they read are the made-up ones in `scripts/test-songs/`, so it needs nothing that is not in the repository.
+It prints one line per script, ok or FAIL, with its time, then a total, and exits with 1 if any failed.
 Under a script that failed it prints that script's FAIL lines, or its last lines when it printed none.
 A new `check-*.mjs` anywhere under `scripts/` is picked up without changing the runner.
 
-On 2026-11-11 it ran 13 scripts and skipped 2, all passing, in 5.5 seconds.
-`check-no-held-chords.mjs` is most of that time.
+On 2026-12-25 it ran 34 scripts, all passing, in 17.7 seconds.
+`check-tuner-speech.mjs` and `check-no-held-chords.mjs` take the longest.
 
 ## Song files
 
-The song files are licensed and are kept outside the repository, so no check names one.
-Seven checks read every Guitar Pro file under folders given to them:
+The songs in `scripts/test-songs/` were written for the checks and are in the repository.
+`test-songs.md` says what is in them, how to add to them, and why nothing in them may come from a real song.
+`scripts/songs/check-test-songs.mjs` checks what unstrung says of them against what was written beside each measure.
+
+Real song files are licensed and are kept outside the repository, so no check names one.
+Seven checks read every Guitar Pro file under the folders given to them:
 
 - `scripts/songs/check-key-names.mjs`
 - `scripts/songs/check-pickup-clicks.mjs`
@@ -28,16 +33,26 @@ Seven checks read every Guitar Pro file under folders given to them:
 - `scripts/gp-experiment/check-section-promotion.mjs`
 - `scripts/progressions/check-first-sounding-bar.mjs`
 
-The first five check scores built in the script as well, and `npm test` runs them without folders.
-The last two have nothing to check without song files, so `npm test` skips them.
+`npm test` gives them the test songs alone.
 `check-section-promotion.mjs` is a report: it lists what it did and fails only if it cannot read a file.
 
-`npm run test:songs -- <folder> [more folders]` runs every check, giving the folders to all seven.
-Over the `musicfiles` folder on 2026-11-11 all 15 passed in 6.9 seconds.
+`npm run test:songs -- <folder> [more folders]` runs every check, giving those seven the folders as well, subfolders included.
+With no folder it uses the one in the `UNSTRUNG_SONGS` environment variable, so that the path need not be typed each time.
+To set that for your Windows account, in PowerShell with your own folder in place of the words in angle brackets:
+
+`[Environment]::SetEnvironmentVariable('UNSTRUNG_SONGS', '<folder>', 'User')`
+
+Programs already running see it only after a restart.
+Only `scripts/run-checks.mjs` reads it, and the app does not.
+It is worth running over real files before a release, since they are written by programs that the test songs are not.
+
+On 2026-12-25 all 34 passed over the 40 files in Joel's Guitar folder, in 29.8 seconds.
 
 ## Not in npm test
 
-These drive the Electron app with Playwright, so they need a display, take longer, and some need a song file or the packaged app.
+These drive the Electron app with Playwright, so they need a display, take longer, and one needs the packaged app.
+The ones that open a song open a test song.
+Four take another as an argument: `verify-count-in-beats.mjs`, `verify-chord-symbols-in-app.mjs`, `verify-guitar-bass-tracks.mjs` and `verify-measure-practice.mjs`.
 Run each with `node <script>`; the comment at the top of each says what it takes.
 
 Run `verify-media-session.mjs` with no other driver beside it.
@@ -118,8 +133,4 @@ These are Node only but are reports rather than checks, so `npm test` does not r
 - `scripts/audio/report-progression-levels.mjs`, how loud a progression is on the audio track player against chord practice's player, from the bundled guitar samples
 - `scripts/progressions/report-rebuild-time.mjs`, how long a 256-measure progression takes to rebuild when its pattern changes
 
-These are Node only but read particular files from the `musicfiles` folder, which is not in the repository, so they cannot run anywhere else:
-
-- `scripts/gp-experiment/verify-brush-timing.mjs`
-- `scripts/gp-experiment/verify-descriptions.mjs`
-- `scripts/gp-experiment/verify-sweep.mjs`
+`scripts/songs/survey-features.mjs <folder>` is a report too: which features the song files in a folder have, and which of those no test song has.

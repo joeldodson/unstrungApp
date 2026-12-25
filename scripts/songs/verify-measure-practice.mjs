@@ -1,7 +1,7 @@
 // Checks a track's Measures and Playback region and practising measure by measure, as the app
 // shows them. See docs/measure-practice.md.
 //
-// Drives the Electron app with musicfiles/Grateful Dead-Ripple-12-20-2025.gp, or the song given:
+// Drives the Electron app with the long test song, or the song given:
 // the song's headings, Chord Symbols in the track's details, the region's headings and buttons, the
 // settings, the measure buttons and their Stop, the l and ? keys, what is said on going from a
 // measure back to the track, the Section dropdown, and the Playback Keys dialog's link to Features. Judged from the DOM, ARIA state and the announcement lines, never pixels.
@@ -12,9 +12,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { launchApp, openSongFile, currentItemName, APP_DIR, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { testSongPath } from '../lib/test-songs.mjs';
 import { extractScoreMetadata } from '../../src/shared/scoreMetadata.mjs';
 
-const song = process.argv[2] ?? path.join(APP_DIR, 'musicfiles', 'Grateful Dead-Ripple-12-20-2025.gp');
+const song = process.argv[2] ?? testSongPath();
 const bytes = new Uint8Array(await readFile(song));
 const require = createRequire(path.join(APP_DIR, 'package.json'));
 const alphaTab = require('@coderline/alphatab');

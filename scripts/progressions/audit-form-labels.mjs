@@ -5,10 +5,8 @@
 // page built with fixed ids leaves the later controls unlabelled while the earlier ones collect
 // two labels. This walks the whole document and reports what each control actually resolves to.
 
-const APP_DIR = `${import.meta.dirname}/../..`.split('\\').join('/');
-const SONG = 'Grateful Dead-Ripple-12-20-2025.gp';
-import { launchApp, runMenuCommand } from '../lib/app-ui.mjs';
-const { readFile } = await import('node:fs/promises');
+import { launchApp, openSongFile, runMenuCommand } from '../lib/app-ui.mjs';
+import { readTestSong } from '../lib/test-songs.mjs';
 
 // On a scratch profile, so nothing here reaches the real settings or recent files.
 const { app, page, close } = await launchApp();
@@ -107,12 +105,8 @@ const report = async where => {
 let problems = 0;
 
 // --- A song, then the Measures and Playback region of two different tracks of it ---
-const bytes = [...new Uint8Array(await readFile(`${APP_DIR}/musicfiles/${SONG}`))];
-await app.evaluate(({ BrowserWindow }, payload) => {
-    BrowserWindow.getAllWindows()[0].webContents.send('files:opened', {
-        fileName: payload.fileName, data: new Uint8Array(payload.bytes)
-    });
-}, { fileName: SONG, bytes });
+const song = await readTestSong();
+await openSongFile(app, song.fileName, song.bytes);
 await page.waitForTimeout(6000);
 
 const trackCount = await page.evaluate(() =>

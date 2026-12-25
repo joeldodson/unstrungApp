@@ -11,9 +11,10 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { launchApp, openSongFile, runMenuCommand, APP_DIR, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { launchApp, openSongFile, runMenuCommand, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { testSongPath } from '../lib/test-songs.mjs';
 
-const song = process.argv[2] ?? path.join(APP_DIR, 'musicfiles', 'Grateful Dead-Ripple-12-20-2025.gp');
+const song = process.argv[2] ?? testSongPath();
 
 let failures = 0;
 const check = (label, condition, detail = '') => {

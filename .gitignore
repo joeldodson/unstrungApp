@@ -145,7 +145,6 @@ vite.config.ts.timestamp-*
 ##
 # Joel's own stuff..
 src/renderer/bundle.js
-musicfiles/
 .claude/settings.local.json
 
 # electron-builder packaged output (release artifacts, not source)

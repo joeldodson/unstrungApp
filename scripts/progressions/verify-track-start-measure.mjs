@@ -1,14 +1,10 @@
 // Checks that the Track summary on the audio track page says where the part comes in.
 //
-// Ripple carries both cases: the Acoustic Lead plays from the first measure, so the note count
-// stands alone, and the Acoustic Capo VII does not come in until measure 2, so it is named. The
-// Mandolin, which came in at measure 19, was the late case until only guitar and bass tracks were
-// listed.
+// The long test song has both cases: its lead plays from the first measure, so the note count stands
+// alone, and its capo part does not come in until measure 2, so the measure is named.
 
-const APP_DIR = `${import.meta.dirname}/../..`.split('\\').join('/');
-const SONG = 'Grateful Dead-Ripple-12-20-2025.gp';
-import { launchApp } from '../lib/app-ui.mjs';
-const { readFile } = await import('node:fs/promises');
+import { launchApp, openSongFile } from '../lib/app-ui.mjs';
+import { LONG_SONG, readTestSong } from '../lib/test-songs.mjs';
 
 let failures = 0;
 const check = (label, condition, detail = '') => {
@@ -19,18 +15,14 @@ const check = (label, condition, detail = '') => {
 // On a scratch profile, so nothing here reaches the real settings or recent files.
 const { app, page, close } = await launchApp();
 
-const bytes = [...new Uint8Array(await readFile(`${APP_DIR}/musicfiles/${SONG}`))];
-await app.evaluate(({ BrowserWindow }, payload) => {
-    BrowserWindow.getAllWindows()[0].webContents.send('files:opened', {
-        fileName: payload.fileName, data: new Uint8Array(payload.bytes)
-    });
-}, { fileName: SONG, bytes });
+const song = await readTestSong();
+await openSongFile(app, song.fileName, song.bytes);
 await page.waitForTimeout(6000);
 
 // Track 1 plays from the top; track 2 comes in late.
 const cases = [
-    { index: 0, name: 'Acoustic Lead', expect: /^Notes - \d+$/ },
-    { index: 1, name: 'Acoustic Capo VII', expect: /^Notes - \d+, starting at measure 2$/ }
+    { index: 0, name: LONG_SONG.lead, expect: /^Notes - \d+$/ },
+    { index: 1, name: LONG_SONG.capo, expect: new RegExp(`^Notes - \\d+, starting at measure ${LONG_SONG.capoStarts}$`) }
 ];
 
 for (const testCase of cases) {

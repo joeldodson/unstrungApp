@@ -11,10 +11,10 @@
 // are registered and to call the ones Windows has no command for: seekforward, seekbackward, stop.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 
 const APP_DIR = `${import.meta.dirname}/../..`.replace(/\\/g, '/');
-import { launchApp } from '../lib/app-ui.mjs';
+import { launchApp, openSongFile } from '../lib/app-ui.mjs';
+import { LONG_SONG, readTestSong } from '../lib/test-songs.mjs';
 
 let failures = 0;
 const check = (label, condition, detail = '') => {
@@ -383,11 +383,8 @@ await page.waitForTimeout(500);
 // The same keys on a song's audio track. The progression above is left open and paused, so this
 // also shows the keys moving to whatever played last.
 console.log('\n=== An audio track ===');
-const SONG_NAME = 'Grateful Dead-Ripple-12-20-2025.gp';
-const songBytes = [...readFileSync(`${APP_DIR}/musicfiles/${SONG_NAME}`)];
-await app.evaluate(({ BrowserWindow }, { fileName, bytes }) =>
-    BrowserWindow.getAllWindows()[0].webContents.send('files:opened',
-        { fileName, data: new Uint8Array(bytes) }), { fileName: SONG_NAME, bytes: songBytes });
+const song = await readTestSong();
+await openSongFile(app, song.fileName, song.bytes);
 await page.waitForTimeout(3000);
 
 const trackState = () => page.evaluate(() => {
@@ -441,7 +438,7 @@ await page.waitForTimeout(1500);
 track = await trackState();
 check('spaceBar plays the track', track.playLabel === 'Pause', track.playLabel);
 check('the title is the song and the track',
-    / - /.test(track.title ?? '') && track.title.endsWith(' - Acoustic Lead'),
+    / - /.test(track.title ?? '') && track.title.endsWith(` - ${LONG_SONG.lead}`),
     track.title);
 session = windowsSession();
 check('Windows lists the track as playing, and sends the keys to it',
@@ -481,7 +478,7 @@ track = await trackState();
 check('and the context coming back starts it again', track.playLabel === 'Pause', track.playLabel);
 
 // Collapsing stops the track, and closing the song removes it.
-await page.click(`button[aria-label="Close ${SONG_NAME}"]`);
+await page.click(`button[aria-label="Close ${song.fileName}"]`);
 await page.waitForTimeout(800);
 session = windowsSession();
 check('closing the song ends the session', session === null, JSON.stringify(session));

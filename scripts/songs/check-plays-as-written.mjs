@@ -119,16 +119,14 @@ if (folders.length > 0) {
         score.tracks.forEach((track, index) => {
             if (!isGuitarOrBass(track)) return;
             tracks++;
-            const staff = track.staves[0];
-            const strings = staff.tuning.length;
-
-            // Every note the track writes and would strike: not a tie's continuation, not muted.
+            // Every note the track writes and would strike, on every staff: not a tie's continuation,
+            // not muted.
             const written = [];
-            for (const bar of staff.bars) for (const voice of bar.voices) for (const beat of voice.beats) {
+            for (const staff of track.staves) for (const bar of staff.bars) for (const voice of bar.voices) for (const beat of voice.beats) {
                 if (beat.isRest) continue;
                 for (const note of beat.notes) {
                     if (note.isTieDestination || note.isDead || typeof note.realValue !== 'number') continue;
-                    written.push(`${bar.index}:${strings - note.string + 1}:${note.fret}:${note.realValue}`);
+                    written.push(`${bar.index}:${staff.tuning.length - note.string + 1}:${note.fret}:${note.realValue}`);
                 }
             }
             const played = buildAudioTrack(score, index).notes.map(n => `${n.bar}:${n.string}:${n.fret}:${n.midi}`);

@@ -13,9 +13,8 @@
 // the play-through under way finishes, and playback stops. scripts/songs/verify-times-and-loop.mjs
 // checks the rest.
 
-const APP_DIR = `${import.meta.dirname}/../..`.replace(/\\/g, '/');
-import { launchApp, runMenuCommand } from '../lib/app-ui.mjs';
-const { readFile } = await import('node:fs/promises');
+import { launchApp, openSongFile, runMenuCommand } from '../lib/app-ui.mjs';
+import { readTestSong } from '../lib/test-songs.mjs';
 
 let failures = 0;
 const check = (label, ok, detail = '') => {
@@ -88,12 +87,8 @@ check('stopped after the three plays', !(await isPlaying()), await announcement(
 
 // --- Audio track ---------------------------------------------------------------------
 console.log('\n=== Audio track ===');
-const songBytes = [...new Uint8Array(await readFile(
-    `${APP_DIR}/musicfiles/Grateful Dead-Ripple-12-20-2025.gp`))];
-await app.evaluate(({ BrowserWindow }, bytes) =>
-    BrowserWindow.getAllWindows()[0].webContents.send('files:opened', {
-        fileName: 'Ripple.gp', data: new Uint8Array(bytes)
-    }), songBytes);
+const song = await readTestSong();
+await openSongFile(app, song.fileName, song.bytes);
 await page.waitForTimeout(5000);
 // Each track ends with an Audio Track disclosure; expanding it builds that track's controls.
 await page.evaluate(() => { document.querySelector('#item-panels > section:not([hidden]) details.track-region').open = true; });
