@@ -30,10 +30,12 @@ const read = name => fs.readFileSync(path.join(USER_DOCS, `${name}.md`), 'utf8')
 
 // Each document opens as an item in the list of open items. The item's own h1 is the document's
 // title, and renderer.js repeats it as an h1 at the start of the document in the main area, so the
-// body starts at h2 beneath both. The About dialog is titled with an h1 too.
+// body starts at h2 beneath both. The About dialog is titled with an h1 too. Headings are marked with
+// their ids on the site, so a link such as /unstrung/docs/features/#chord-recall opens the document
+// at that heading in the app as well.
 const documents = HELP_DOCUMENTS.map(({ id }) => {
     const markdown = read(id);
-    return { id, title: documentTitle(markdown, id), html: markdownBodyToHtml(markdown, { startLevel: 2 }) };
+    return { id, title: documentTitle(markdown, id), html: markdownBodyToHtml(markdown, { startLevel: 2, markHeadings: true }) };
 });
 const aboutMarkdown = read(ABOUT_DOCUMENT);
 const aboutHtml = markdownBodyToHtml(aboutMarkdown, { startLevel: 2 });
@@ -45,6 +47,17 @@ const allMarkdown = [...HELP_DOCUMENTS.map(({ id }) => read(id)), aboutMarkdown]
 const urls = [...new Set(
     [...allMarkdown.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map(match => match[1])
 )].sort();
+
+// A link to a heading of a Help document has to name one that is there. Renaming a heading is enough
+// to break one, and in the app it would open the document at its start and say nothing.
+const brokenLinks = urls.filter(url => {
+    const [, id, heading] = /^https:\/\/eyesunstrung\.vip\/unstrung\/docs\/([^/#]+)\/?#(.+)$/.exec(url) ?? [];
+    return id && !documents.find(doc => doc.id === id)?.html.includes(` data-heading-id="${heading}"`);
+});
+if (brokenLinks.length > 0) {
+    console.error(`Links in user-docs to a heading that is not there:\n  ${brokenLinks.join('\n  ')}`);
+    process.exit(1);
+}
 
 // No build date. This file is committed, and a timestamp would make it differ from its own
 // regenerated output every day, which both creates pointless diffs and makes a staleness check
@@ -65,7 +78,7 @@ console.log('=== help content build ===');
 console.log(`output:   ${path.relative(process.cwd(), OUT_PATH)} ` +
     `(${(fs.statSync(OUT_PATH).size / 1024).toFixed(0)} KB)`);
 for (const { id, title, html } of [...documents, { id: ABOUT_DOCUMENT, title: 'About dialog', html: aboutHtml }]) {
-    console.log(`\n${id}: "${title}", ${(html.match(/<h\d>/g) ?? []).length} headings, ` +
+    console.log(`\n${id}: "${title}", ${(html.match(/<h\d\b/g) ?? []).length} headings, ` +
         `${(html.match(/<p>/g) ?? []).length} paragraphs, ${(html.match(/<a /g) ?? []).length} links`);
 }
 console.log(`\nlinks allowed through to the browser (${urls.length}):`);

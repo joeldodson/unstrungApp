@@ -141,8 +141,35 @@ That's not technically part of the unstrung app, but if you're using the web-hos
 
 I said at the beginning there would be no assumptions about a musical background.
 Then I throw around terms like "key" and "timing" and "chord."
-I plan to write (by that I mean prompt Claude) articles on the very basics of Western music that explain those terms.
-I also plan articles going into greater depth to satisfy my own curiosity, and hopefully yours as well.
+I've written (by that I mean prompted Claude) articles on the very basics of Western music that explain those terms.
+[Introducing Keys](/articles/introducing-keys/), [Beat and Rhythm](/articles/beat-and-rhythm/) and [Introducing Chords](/articles/introducing-chords/) are the ones to read for those three.
+There are also articles going into greater depth, such as [Physics, Math, and Music](/articles/physics-math-and-music/), to satisfy my own curiosity, and hopefully yours as well.
+
+## Hands-on Exercises
+
+Sitting around reading a bunch of music theory is not going to make you a decent guitarist.
+In fact, in the beginning at least, you're likely better off memorizing a few chords and practicing those.
+[Introducing Chords](/articles/introducing-chords/) describes the most common ones and how to move between them.
+You do need some basic knowledge of the guitar, of course, and the introductory articles, starting with [Meet the Acoustic Guitar](/articles/meet-the-acoustic-guitar/), are good for that.
+Once you have some basic chords down and a decent understanding of notes, how the fretboard works, and scales, you mostly need to be hands-on.
+
+I'm writing this section after developing the first exercise, Chord Recall.
+It's ear training: you learn to recognize chords by their sound.
+It strums a chord and says its name, gives you a measure of silence to play it, then strums it again so you can compare.
+Out of the box, it uses only five chords, G, C, D, Am and Em, so you don't need to know much to get started.
+It is very configurable, with other keys and harder chords for when you improve.
+Eventually you should turn off speaking the chord's name before your turn, and work out the chord by ear.
+
+There will be many more exercises, and hopefully there are already as you read this.
+The [features document](/unstrung/docs/features/#exercises) describes each exercise in its Exercises section.
+
+The core idea behind any exercise is to get your hands on the guitar with as little resistance as possible.
+If you have to spend 5 minutes setting up an exercise, maybe you'll just skip it for today.
+Okay, maybe that's just me.
+But let's all be honest, the path of least resistance is a fundamental concept in nature.
+
+If you're using an exercise and think of a way it could be more effective and more efficient, I'd love to hear your feedback.
+There is a link in the footer of every page on eyesunstrung.vip with how to get in touch.
 
 ## Should You Use unstrung?
 
@@ -171,6 +198,9 @@ Try generating a practice chord progression.
 Read through the content it generates.
 Hopefully you will find the structure intuitive and usable.
 You can save chord progressions and get back to them quickly.
+
+If you know a few chords, try [Chord Recall](/unstrung/docs/features/#chord-recall), in the Exercises submenu.
+Press Create Exercise, pick up your guitar, then press Play.
 
 If you have a .gp file, try opening it and read through the content it generates.
 [Resources](/unstrung/docs/resources/) says where I've found them.

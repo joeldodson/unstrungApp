@@ -64,6 +64,7 @@ All five passed on their own.
 - `scripts/accessibility/verify-list-roles.mjs`
 - `scripts/audio/verify-note-timing.mjs`
 - `scripts/exercises/verify-chord-recall.mjs`
+- `scripts/help/verify-help-links.mjs`
 - `scripts/metronome/verify-one-at-a-time.mjs`
 - `scripts/progressions/verify-audio-track.mjs`
 - `scripts/progressions/verify-big-progressions-folder.mjs`

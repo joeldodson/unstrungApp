@@ -395,9 +395,10 @@ function collapseDisclosures(panelEl) {
  * `focusContent` puts focus on the panel itself, which is what a screen reader needs to drop into
  * its document-reading mode with the cursor at the top of the content: landing on a non-form
  * control inside a document does that across screen readers, with nothing vendor-specific. Without
- * it, focus goes to the item's button in the list.
+ * it, focus goes to the item's button in the list. `focusHeading` is a heading in the panel to put
+ * it on instead, for a link to part of a document.
  */
-function showItem(id, { focusContent = false } = {}) {
+function showItem(id, { focusContent = false, focusHeading = null } = {}) {
     const item = openItems.find(i => i.id === id);
     if (!item) return;
 
@@ -420,7 +421,10 @@ function showItem(id, { focusContent = false } = {}) {
     }
     currentItemId = id;
     updateWindowTitle();
-    if (focusContent) item.panelEl.focus();
+    if (focusHeading) {
+        focusHeading.tabIndex = -1;
+        focusHeading.focus();
+    } else if (focusContent) item.panelEl.focus();
     else item.buttonEl.focus();
 }
 
@@ -624,24 +628,34 @@ function helpDocumentForLink(href) {
 
 /**
  * Follows a link in a Help document or the About dialog. A link to another Help document opens it
- * here, as the Help menu would, in both the desktop app and the web version. A link whose text says
- * "(opens in new tab)" asked for the browser, and goes there like every other link.
+ * here, as the Help menu would, in both the desktop app and the web version, and at the heading the
+ * link names if it names one. A link whose text says "(opens in new tab)" asked for the browser, and
+ * goes there like every other link.
  */
 function followHelpLink(link, href = link.href) {
     const target = /\(opens in (a )?new tab\)/i.test(link.textContent) ? null : helpDocumentForLink(href);
     if (target === 'about') {
         window.unstrung.getAppVersion().then(version => openAboutDialog({ version }));
     } else if (target) {
-        openHelpDocument(target);
+        openHelpDocument(target, { headingId: new URL(href).hash.slice(1) });
     } else {
         window.unstrung.openExternalLink(href);
     }
 }
 
-function openHelpDocument(id) {
-    const existingId = helpDocumentItemIds.get(id);
-    if (existingId !== undefined && openItems.some(item => item.id === existingId)) {
-        showItem(existingId, { focusContent: true });
+/**
+ * Opens a Help document, or goes to it if it is open. `headingId` is a heading's id on
+ * eyesunstrung.vip, to start there rather than at the start of the document; build-help.mjs marks the
+ * headings with them.
+ */
+function openHelpDocument(id, { headingId = '' } = {}) {
+    const headingIn = panel => (headingId
+        ? [...panel.querySelectorAll('[data-heading-id]')].find(heading => heading.dataset.headingId === headingId)
+        : null);
+
+    const existing = openItems.find(item => item.id === helpDocumentItemIds.get(id));
+    if (existing) {
+        showItem(existing.id, { focusContent: true, focusHeading: headingIn(existing.panelEl) });
         return;
     }
 
@@ -673,7 +687,7 @@ function openHelpDocument(id) {
         onClose: () => helpDocumentItemIds.delete(id)
     });
     helpDocumentItemIds.set(id, item.id);
-    showItem(item.id, { focusContent: true });
+    showItem(item.id, { focusContent: true, focusHeading: headingIn(content) });
     setStatus(`Opened "${doc.title}".`);
 }
 

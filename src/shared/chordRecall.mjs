@@ -1,5 +1,6 @@
 // Chord Recall, the first of unstrung's exercises: a chord is played, the player plays it back, and
-// then it is played again and named. The design, and why, is in docs/exercises-and-chord-recall.md.
+// then it is played again and named. It is ear training, for learning the sounds of the chords. The
+// design, and why, is in docs/exercises-and-chord-recall.md.
 //
 // Like the rest of src/shared, no DOM and no audio. This chooses the chords, writes the exercise as
 // a progression for the track player, and says what is spoken when; renderer.js does the rest.

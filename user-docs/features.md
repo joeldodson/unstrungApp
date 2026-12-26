@@ -1086,7 +1086,10 @@ Chord Recall is the first.
 
 ### Chord Recall
 
-Chord Recall is for finding a chord on the guitar without having to stop and think about it.
+Chord Recall is ear training: it's for learning the sounds of different chords, so you recognize a chord when you hear it.
+You hear a chord, play it yourself, then hear it again to compare.
+It also helps with finding a chord quickly on the guitar, but playing along with a chord progression is better practice for that, as described under Chord Progressions.
+
 For each chord:
 
 1. The chord is strummed for one measure, once on every beat, and its name is said on the last beat.
@@ -1107,7 +1110,9 @@ It opens the way you last left it, so another exercise is a matter of pressing C
 - **Chords from outside the key:** stay in the key, occasional or frequent.
   With occasional, about one chord in six is from outside the key, and with frequent, more than one in three.
 - **Say the chord's name before your turn,** checked by default.
-  Unchecked, the name is said only with the answer, so you have to work out the chord by ear, which is much harder.
+  Checked, you learn which sound goes with which name.
+  Unchecked, the name is said only with the answer, so you have to work out the chord by ear.
+  That's much harder, and it's what to work toward as you get to know the sounds.
 - **Set the length in** minutes or number of chords.
   The field after it takes the number: 1 to 30 minutes, 5 by default, or 1 to 200 chords, 20 by default.
   An exercise always finishes on a whole chord.
@@ -1561,6 +1566,7 @@ Turn it off to keep a progression playing while you look something up in another
 ## Help
 
 The Help submenu opens each help document as an item in the list of open items: Introduction, What Is unstrung?, Screen Reader Users, Features (this document), Resources and Third Party Components.
+A link in one document to another opens it the same way, and a link to a section moves you to that section's heading.
 The last entry, About unstrung, opens a dialog with the version, the file formats unstrung reads, and where its source code is.
 
 ## The Desktop App and the Web Version

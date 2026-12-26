@@ -275,6 +275,12 @@ Decided with Joel on 2026-10-06, when the documentation was reorganised into `us
   works, and the site reads the files unchanged. In the app, a link to /unstrung/docs/<name>/
   opens that document as an item, and /unstrung/docs/ opens About unstrung, in both versions,
   unless the link's text says "(opens in new tab)", which goes to the browser as before.
+- **Links to a heading (2026-12-25).** A link such as /unstrung/docs/features/#chord-recall opened
+  the document at its start in the app. Now focus goes to that heading, in a document already open
+  too. `build-help.mjs` marks each heading with the id the site gives it, as `data-heading-id`
+  rather than an id, which could match one of the app's own. The rule is `headingId` in
+  `src/shared/markdown.mjs` and has to stay the same as the site's, which is Eleventy's slugify
+  filter. The build stops on a link to a heading that is not there.
 
 ## The videos, removed 2026-11-16
 

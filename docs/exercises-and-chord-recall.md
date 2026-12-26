@@ -20,6 +20,16 @@ Joel chose Chord Recall first. The others suggested, none designed:
 - **Major or Minor:** A or A minor is played, the player plays the one they heard.
 - **Find the Note:** "string 5, C" is said, and the player finds it.
 
+## What Chord Recall is for
+
+**Ear training: learning the sounds of the different chords.** Joel said so on 2026-12-25, after
+reading the Features document, which had it as finding a chord without stopping to think. Finding a
+chord quickly and playing it is what chord progressions are for. Chord Recall helps with that, but it
+is not the core benefit. Descriptions of it lead with the sounds, and so should changes to it.
+
+The name said before the turn is how a beginner learns which sound goes with which name. Turning it
+off, to work the chord out by ear, is where a player should be heading.
+
 ## Joel's design for Chord Recall
 
 - An Exercises item in the unstrung menu, with a submenu holding one item for each exercise. Chord
@@ -40,7 +50,7 @@ The defaults and the timing of the names are his too:
 - **One measure for the player's turn,** not the two suggested. At 60 in 4/4, two would be eight
   seconds, which he thinks will feel too long.
 - **The name is said before the turn by default,** on the last beat of the intro. It can be turned
-  off, which makes it ear training, and much harder.
+  off, so that the chord has to be worked out by ear, which is much harder.
 - **In the answer the name is said on the first beat,** always.
 
 ## Suggested in reply, and agreed

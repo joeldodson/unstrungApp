@@ -63,6 +63,19 @@ function indentOf(line) {
     return (/^(\s*)/.exec(line)[1] ?? '').replace(/\t/g, '    ').length;
 }
 
+const HTML_UNESCAPES = Object.fromEntries(Object.entries(HTML_ESCAPES).map(([character, entity]) => [entity, character]));
+
+/**
+ * The id a heading has on eyesunstrung.vip, made from its text: lowercase, accents and apostrophes
+ * dropped, "&" as "and", and every other run of spaces or punctuation one hyphen. The rule is under
+ * Heading ids in the eyesunstrung repository's docs/article-instructions.md.
+ */
+export function headingId(text) {
+    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/['\u2019]/g, '').replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
+}
+
 /**
  * @param markdown  the document source
  * @param headingOffset  levels to push headings down by. The default of 1 turns the source's
@@ -70,14 +83,28 @@ function indentOf(line) {
  *   than competing with it.
  * @param minLevel  the shallowest heading allowed; any above it is written at this level. A
  *   progression's notes and instructions sit under an h4, so theirs start at 5.
+ * @param markHeadings  gives each heading a data-heading-id, its id on eyesunstrung.vip, so a link
+ *   to a heading can find it. Not a real id, which could match one of the app's own, or one in
+ *   another document open at the same time.
  */
-export function markdownToHtml(markdown, { headingOffset = 1, minLevel = 1 } = {}) {
+export function markdownToHtml(markdown, { headingOffset = 1, minLevel = 1, markHeadings = false } = {}) {
     const lines = markdown.replace(/\r\n/g, '\n').split('\n');
     const out = [];
 
     let paragraph = [];
     // A stack, so a bulleted list nested under a numbered item closes in the right order.
     const listStack = [];
+
+    // The second heading with the same text gets -2 after its id, the third -3, as on the site.
+    const usedIds = new Set();
+    const headingMark = html => {
+        if (!markHeadings) return '';
+        const base = headingId(html.replace(/<[^>]+>/g, '').replace(/&(?:amp|lt|gt|quot|#39);/g, entity => HTML_UNESCAPES[entity]));
+        let id = base;
+        for (let n = 2; usedIds.has(id); n++) id = `${base}-${n}`;
+        usedIds.add(id);
+        return ` data-heading-id="${id}"`;
+    };
 
     const flushParagraph = () => {
         if (paragraph.length === 0) return;
@@ -107,7 +134,8 @@ export function markdownToHtml(markdown, { headingOffset = 1, minLevel = 1 } = {
         if (heading) {
             closeEverything();
             const level = Math.max(minLevel, Math.min(heading[1].length + headingOffset, 6));
-            out.push(`<h${level}>${renderInline(heading[2].trim())}</h${level}>`);
+            const html = renderInline(heading[2].trim());
+            out.push(`<h${level}${headingMark(html)}>${html}</h${level}>`);
             continue;
         }
 
@@ -168,8 +196,9 @@ export function markdownToHtml(markdown, { headingOffset = 1, minLevel = 1 } = {
  *
  * @param options.startLevel  the level the outermost remaining heading should become. A dialog
  *   titled with an h2 wants 3; a panel titled with an h1 wants 2.
+ * @param options.markHeadings  as for markdownToHtml.
  */
-export function markdownBodyToHtml(markdown, { startLevel = 2 } = {}) {
+export function markdownBodyToHtml(markdown, { startLevel = 2, markHeadings = false } = {}) {
     const lines = markdown.replace(/\r\n/g, '\n').split('\n');
 
     let start = 0;
@@ -180,5 +209,5 @@ export function markdownBodyToHtml(markdown, { startLevel = 2 } = {}) {
     const levels = body.map(line => HEADING.exec(line)).filter(Boolean).map(match => match[1].length);
     const shallowest = levels.length > 0 ? Math.min(...levels) : startLevel;
 
-    return markdownToHtml(body.join('\n').trim(), { headingOffset: startLevel - shallowest });
+    return markdownToHtml(body.join('\n').trim(), { headingOffset: startLevel - shallowest, markHeadings });
 }
