@@ -10,6 +10,37 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.14.0 - Chord Recall, the First Exercise
+
+Published 2026-12-25.
+
+0.14.0 adds exercises: practice with your hands on the guitar. The first is Chord Recall, which is ear training for the sounds of chords.
+
+### Exercises
+
+Exercises is a new submenu in the unstrung menu. An exercise plays something, leaves you a silence to answer in on your guitar, then plays the answer. It all happens in time, so your hands can stay on the guitar. unstrung doesn't listen to you play. You compare what you played with what you hear.
+
+### Chord Recall
+
+Chord Recall is for learning the sounds of different chords, so you recognize a chord when you hear it. Each chord is strummed for a measure and named, then you have a measure of silence to play it, then it's strummed again with its name. unstrung says "next chord", and two beats later the next one starts.
+
+- It starts on Beginner in G major, with five chords: G, C, D, Am and Em. You can choose another level or key, and chords from outside the key.
+- The chords are dealt like a shuffled deck of cards. Every chord in the key comes up once, in random order, before any of them comes up again.
+- Say the chord's name before your turn is checked by default, so you learn which sound goes with which name. Uncheck it to work out the chord by ear.
+- Set the length in minutes, 5 by default, or in number of chords.
+- The time signature, the tempo, how many measures you get to play in, and whether the metronome clicks are under Timing and Metronome. You can also change them in the exercise's Playback Settings, while it plays.
+- The dialog opens the way you last left it.
+
+An exercise opens as an item in the list of open items, laid out like a chord progression. It doesn't start until you press Play. Chords Used has the fingering of every chord, so you can look them over first.
+
+The playback keys work as they do for a progression, moving by chord instead of by measure. "Next track" on headphones goes back to the start of the current chord, so you can hear it again without putting down the guitar.
+
+### Help
+
+- What Is unstrung? has a new section, Hands-on Exercises, and links to the articles that explain key, timing and chords.
+- Features describes exercises and Chord Recall.
+- A link in a help document to a section of another now opens it at that section's heading. Before, it opened at the start.
+
 ## unstrung 0.13.1 - Saving, Samples and Tuner Fixes
 
 Published 2026-12-25.
