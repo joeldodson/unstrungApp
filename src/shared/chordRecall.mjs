@@ -13,7 +13,6 @@
 //            the last
 
 import { chordPool, chordDisplayName, makeRandom } from './chordProgressions.mjs';
-import { BIPP_VOICINGS } from './practiceProgressions.mjs';
 import { everyBeatDown } from './strummingPatterns.mjs';
 import { spokenChordName } from './spokenPhrases.mjs';
 import { MIN_TEMPO, MAX_TEMPO } from './tempo.mjs';
@@ -28,6 +27,13 @@ export const SPOKEN_NEXT_CHORD = 'next chord';
 export const RECALL_GAP_BEATS = 2;
 
 export const RECALL_TIME_SIGNATURES = ['2/4', '3/4', '4/4', '5/4', '6/8'];
+
+/**
+ * How many different chords from outside the key an exercise has, by the level of borrowing: `least`
+ * however short it is, and one for every `chordsEach` chords it deals. Joel's choice of 2026-12-27:
+ * two or three in five minutes, which is 22 chords, and more in ten.
+ */
+const OUTSIDE_CHORDS = { occasional: { least: 2, chordsEach: 11 }, frequent: { least: 3, chordsEach: 7 } };
 
 /** The least and most of each number in the settings. */
 export const RECALL_LIMITS = {
@@ -100,16 +106,7 @@ export function recallLengthText(settings, count = recallChordCount(settings)) {
 
 /** The chords the settings allow, { inKey, outside }, each with `frets` where it is not the default voicing. */
 export function recallPool(model, library, settings) {
-    const pool = chordPool(model, { ...settings, library });
-    // A chord the level allows although its library fingering is too hard is played in the small shape
-    // everyone starts with: F on four strings, as the built-in practice progressions have it.
-    const level = model.levels.find(entry => entry.id === settings.levelId) ?? model.levels[0];
-    const shaped = chord => {
-        const small = (level.alsoAllow ?? []).some(c => c.root === chord.root && c.suffix === chord.suffix)
-            ? BIPP_VOICINGS[chordDisplayName(chord)] : null;
-        return small ? { ...chord, frets: small } : chord;
-    };
-    return { inKey: pool.inKey.map(shaped), outside: pool.outside.map(shaped) };
+    return chordPool(model, { ...settings, library, anyOrder: true });
 }
 
 function shuffled(list, random) {
@@ -145,45 +142,54 @@ function shuffleApart(chords, random, lastRoot) {
     return out;
 }
 
-/**
- * How many chords from outside the key go into each time through the deck, so that the share of them
- * is about the one the level of borrowing asks for, however many the key allows. Never more than
- * there are.
- */
-export function outsidePerRound(model, borrowingId, { inKey, outside }) {
-    const share = model.borrowing.tiers.find(tier => tier.id === borrowingId)?.probability ?? 0;
-    return Math.min(outside.length, Math.round(inKey.length * share / (1 - share)));
+/** How many of `chords` have each root. */
+function rootCounts(chords) {
+    const counts = new Map();
+    for (const { root } of chords) counts.set(root, (counts.get(root) ?? 0) + 1);
+    return counts;
 }
 
 /**
- * Deals `count` chords. The deck is every chord in the key, shuffled, and shuffled again once it has
- * all been dealt, so each comes up as often as the others (Joel, 2026-12-25). Each time through, a few
- * chords from outside the key are shuffled in, taken in turn from a deck of their own.
+ * How many different chords from outside the key an exercise of `count` chords has. The number grows
+ * with the exercise, and with the chords in the key, so that a level with many of those still has
+ * about the share from outside that the level of borrowing asks for.
  *
- * One that would give more than half the deck a single root waits for a later time through: E, Em and
- * E7 among five chords could only be dealt with two of them side by side. That is B minor for
- * Beginner with Frequent, the one place it comes up.
+ * Never more than there are, nor so many of one root that they would make up more than half the deck
+ * and have to be dealt side by side: E, Em and E7 among five chords.
  */
-export function dealRecallChords(pool, perRound, count, random) {
-    const dealt = [];
-    let outsideDeck = [];
-    while (dealt.length < count) {
-        const guests = [];
-        const most = Math.floor((pool.inKey.length + perRound) / 2);
-        const fits = guest => [...pool.inKey, ...guests].filter(chord => chord.root === guest.root).length < most;
-        while (guests.length < perRound) {
-            let index = outsideDeck.findIndex(fits);
-            if (index === -1) {
-                // None twice in one time through the deck, nor waiting twice.
-                outsideDeck.push(...shuffled(pool.outside, random)
-                    .filter(chord => !guests.includes(chord) && !outsideDeck.includes(chord)));
-                index = outsideDeck.findIndex(fits);
-                if (index === -1) break;
-            }
-            guests.push(...outsideDeck.splice(index, 1));
-        }
-        dealt.push(...shuffleApart([...pool.inKey, ...guests], random, dealt[dealt.length - 1]?.root));
+export function outsideChordCount(model, borrowingId, { inKey, outside }, count) {
+    const share = model.borrowing.tiers.find(tier => tier.id === borrowingId)?.probability ?? 0;
+    const rule = OUTSIDE_CHORDS[borrowingId];
+    if (!rule || share <= 0) return 0;
+    let wanted = Math.min(outside.length, Math.max(rule.least,
+        Math.round(inKey.length * share / (1 - share)), Math.round(count / rule.chordsEach)));
+    const inside = rootCounts(inKey);
+    const fits = () => {
+        const most = Math.floor((inKey.length + wanted) / 2);
+        const room = [...rootCounts(outside)].reduce((sum, [root, there]) =>
+            sum + Math.max(0, Math.min(there, most - (inside.get(root) ?? 0))), 0);
+        return room >= wanted;
+    };
+    while (wanted > 0 && !fits()) wanted--;
+    return wanted;
+}
+
+/**
+ * Deals `count` chords. The deck is every chord in the key and `outsideCount` from outside it,
+ * shuffled, and shuffled again once it has all been dealt, so each comes up as often as the others,
+ * give or take one (Joel, 2026-12-25). The chords from outside are chosen once and stay for the whole
+ * exercise. Until 2026-12-27 they changed each time through the deck, so each was heard once in five
+ * minutes, which is too little to learn its sound.
+ */
+export function dealRecallChords(pool, outsideCount, count, random) {
+    const deck = [...pool.inKey];
+    const size = pool.inKey.length + outsideCount;
+    for (const chord of shuffled(pool.outside, random)) {
+        if (deck.length === size) break;
+        if ((rootCounts(deck).get(chord.root) ?? 0) < Math.floor(size / 2)) deck.push(chord);
     }
+    const dealt = [];
+    while (dealt.length < count) dealt.push(...shuffleApart(deck, random, dealt[dealt.length - 1]?.root));
     return dealt.slice(0, count);
 }
 
@@ -196,8 +202,8 @@ export function dealRecallChords(pool, perRound, count, random) {
  */
 export function makeRecallExercise(model, library, settings, { seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
     const pool = recallPool(model, library, settings);
-    const turns = dealRecallChords(pool, outsidePerRound(model, settings.borrowingId, pool),
-        recallChordCount(settings), makeRandom(seed));
+    const count = recallChordCount(settings);
+    const turns = dealRecallChords(pool, outsideChordCount(model, settings.borrowingId, pool, count), count, makeRandom(seed));
     const deck = [...new Map(turns.map(chord => [chordDisplayName(chord), chord])).entries()]
         .sort(([a], [b]) => (a < b ? -1 : 1)).map(([, chord]) => chord);
     return { settings, turns, deck };

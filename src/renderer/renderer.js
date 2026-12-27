@@ -72,7 +72,7 @@ import {
     builtInPracticeProgressions, practiceProgression, practiceProgressionLabel, durationText, BIPP_TEMPO
 } from '../shared/practiceProgressions.mjs';
 import {
-    makeRecallExercise, readRecallSettings, recallLengthText, recallPlace, recallPool, recallProgression,
+    makeRecallExercise, outsideChordCount, readRecallSettings, recallChordCount, recallLengthText, recallPlace, recallPool, recallProgression,
     recallSpeech, recallTurnStart, recallWhere, setRecallGaps, RECALL_LIMITS, RECALL_TIME_SIGNATURES
 } from '../shared/chordRecall.mjs';
 import { createMenuButton } from './menu.js';
@@ -11144,8 +11144,9 @@ function refreshRecallDialog() {
     recallControl('chords-paragraph').hidden = recallLengthSelect.value !== 'chords';
     const settings = recallDialogSettings();
     const pool = recallPool(progressionModel, chordLibrary, settings);
+    const outside = outsideChordCount(progressionModel, settings.borrowingId, pool, recallChordCount(settings));
     recallControl('length').textContent = `${recallLengthText(settings)}, chosen from ${pool.inKey.length} in the key` +
-        (pool.outside.length > 0 ? ` and ${pool.outside.length} outside it.` : '.');
+        (outside > 0 ? ` and ${outside} outside it.` : '.');
 }
 
 /** Opens the dialog as it was last left, so a second exercise is a matter of pressing Create Exercise. */
@@ -11235,8 +11236,8 @@ function refreshRecallMetadata(state) {
  * metronome are left out, as they are for a progression: Playback Settings shows how they stand.
  */
 function recallMetadataRows(state) {
-    const { settings, turns } = state.recall;
-    const outside = turns.filter(chord => chord.borrowed).length;
+    const { settings, turns, deck } = state.recall;
+    const outside = deck.filter(chord => chord.borrowed).length;
     const borrowing = progressionModel.borrowing.tiers.find(tier => tier.id === settings.borrowingId);
     const yours = settings.recallMeasures === 1 ? 'one measure' : `${settings.recallMeasures} measures`;
     return [

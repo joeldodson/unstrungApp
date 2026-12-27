@@ -533,6 +533,7 @@ The Chord Practice dialog asks for these.
 
 - **Experience level.**
   Beginner uses open chords only, the chords played near the headstock with some strings left open.
+  The exception is F, which is played as the small F on four strings, not the full barre.
   Intermediate adds barre chords, where one finger presses several strings at once, and seventh chords.
   Advanced adds extended chords and chords borrowed from other keys.
 - **Key,** the set of notes and chords a song is built around, named after its home note, such as C major.
@@ -1107,7 +1108,8 @@ For each chord:
 4. unstrung says "next chord", and two beats later the next one starts.
 
 unstrung chooses the chords.
-They're dealt like a shuffled deck of cards: every chord in the key comes up once, in random order, before any of them comes up again.
+They're dealt like a shuffled deck of cards: every chord in the exercise comes up once, in random order, before any of them comes up again.
+So you hear each one about as often as the others, whether it's in the key or from outside it.
 Two chords with the same root never come one after the other, so G7 never follows G.
 
 Choose Chord Recall from the Exercises submenu to open its dialog.
@@ -1117,7 +1119,9 @@ It opens the way you last left it, so another exercise is a matter of pressing C
   They start on Beginner and G major.
   At the Beginner level, F is played on the four thinnest strings, not as a full barre chord.
 - **Chords from outside the key:** stay in the key, occasional or frequent.
-  With occasional, about one chord in six is from outside the key, and with frequent, more than one in three.
+  Occasional adds at least two different chords, and frequent at least three where the key has that many to offer.
+  Longer exercises have more: at Beginner, ten minutes with occasional has four.
+  They're chosen when you create the exercise, so the next exercise may have different ones.
 - **Say the chord's name before your turn,** checked by default.
   Checked, you learn which sound goes with which name.
   Unchecked, the name is said only with the answer, so you have to work out the chord by ear.
@@ -1133,7 +1137,7 @@ It opens the way you last left it, so another exercise is a matter of pressing C
   - **Metronome,** checked by default.
     The clicks keep the beat for you during the silence.
 
-After the settings, a line says how many chords that makes, about how long it lasts, and how many different chords there are to choose from.
+After the settings, a line says how many chords that makes, about how long it lasts, and how many different chords it has, in the key and outside it.
 Your screen reader says it when you reach Create Exercise as well.
 
 #### Playing an Exercise
@@ -1581,7 +1585,7 @@ Turn it off to keep a progression playing while you look something up in another
 
 ## Help
 
-The Help submenu opens each help document as an item in the list of open items: Introduction, What Is unstrung?, Screen Reader Users, Features (this document), Resources and Third Party Components.
+The Help submenu opens each help document as an item in the list of open items: Introduction, What Is unstrung?, Screen Reader Users, Features (this document), Release History, Resources and Third Party Components.
 A link in one document to another opens it the same way, and a link to a section moves you to that section's heading.
 After the documents is Listen to Guitar Samples.
 The last entry, About unstrung, opens a dialog with the version, the file formats unstrung reads, and where its source code is.

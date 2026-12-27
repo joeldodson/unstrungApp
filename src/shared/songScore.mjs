@@ -21,7 +21,7 @@
 // what would be heard. A measure that passes is "plain" or "patterned"; one that does not is
 // "written out", with the reason. See docs/strumming-patterns-and-metronome.md.
 
-import { chordDisplayName } from './chordProgressions.mjs';
+import { chordDisplayName, defaultVoicing } from './chordProgressions.mjs';
 import {
     identifyChordFromNotes, spellChordNotes, IDENTIFY_SUFFIXES, PITCH_CLASS_NAMES, PITCH_CLASSES,
     STANDARD_TUNING_MIDI
@@ -101,9 +101,7 @@ export function upstrokeFrets(frets) {
 /** The fingering a chord is written with: the library's preferred voicing, open and fretted strings. */
 export function libraryFrets(library, chord) {
     const entry = (library?.chords ?? []).find(e => e.root === chord.root && e.suffix === chord.suffix);
-    const voicings = entry?.voicings ?? [];
-    const voicing = voicings.find(v => v.confidence === 'canonical')
-        ?? voicings.find(v => v.confidence === 'common') ?? voicings[0];
+    const voicing = defaultVoicing(entry);
     if (!voicing) return null;
     return voicingFrets(voicing);
 }

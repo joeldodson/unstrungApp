@@ -7,8 +7,10 @@
 
 import { readFile } from 'node:fs/promises';
 import {
-    generateProgression, chordDisplayName, buildPlayability, transpose, usableKeys, KEY_ROOTS
+    generateProgression, chordDisplayName, buildPlayability, defaultVoicing, transpose, usableKeys, KEY_ROOTS
 } from '../../src/shared/chordProgressions.mjs';
+import { BIPP_VOICINGS } from '../../src/shared/practiceProgressions.mjs';
+import { sameFrets } from '../../src/shared/songScore.mjs';
 
 const APP_DIR = `${import.meta.dirname}/../..`.replace(/\\/g, '/');
 const model = JSON.parse(await readFile(`${APP_DIR}/src/assets/progressions/progression-model.json`, 'utf8'));
@@ -55,6 +57,32 @@ for (const levelId of ['beginner', 'intermediate']) {
     }
     check(`${levelId}: all ${checked} chords across 12 keys satisfy "${level.playability}"`,
         bad.length === 0, bad.slice(0, 5).join(', '));
+}
+
+{
+    // The fingering played, not one further down the library's list.
+    const barred = chord => !chord.frets && (defaultVoicing(library.chords.find(entry =>
+        entry.root === chord.root && entry.suffix === chord.suffix))?.barres ?? []).length > 0;
+    const wrong = new Set();
+    let smallF = 0;
+    for (const key of KEY_ROOTS) {
+        for (const mode of ['major', 'minor']) {
+            for (let seed = 0; seed < 40; seed++) {
+                for (const chord of generateProgression(model,
+                    { key, mode, levelId: 'beginner', chordCount: 8, seed, library, borrowingId: 'frequent' }).chords) {
+                    if (barred(chord)) wrong.add(`${chordDisplayName(chord)} in ${key} ${mode}`);
+                    if (chordDisplayName(chord) !== 'F') continue;
+                    if (sameFrets(chord.frets, BIPP_VOICINGS.F)) smallF++;
+                    else wrong.add(`another F in ${key} ${mode}`);
+                }
+            }
+        }
+    }
+    check(`beginner never plays a barre, and F is the small F, ${smallF} times`, smallF > 0 && wrong.size === 0,
+        [...wrong].join(', '));
+    const fuller = Array.from({ length: 40 }, (_, seed) => generateProgression(model,
+        { key: 'C', levelId: 'intermediate', chordCount: 8, seed, library }).chords).flat().filter(c => chordDisplayName(c) === 'F');
+    check('intermediate keeps the full F', fuller.length > 0 && fuller.every(c => !c.frets));
 }
 
 console.log('\n=== Every progression ends on a cadence ===');
@@ -124,6 +152,8 @@ console.log('\n=== Levels differ in the way they claim to ===');
             for (let seed = 0; seed < 60; seed++) {
                 for (const chord of generateProgression(model,
                     { key, mode: 'major', levelId, chordCount: 8, seed, library }).chords) {
+                    // B7 is the five chord of E major for Beginner, since B is a barre.
+                    if (levelId === 'beginner' && key === 'E' && chordDisplayName(chord) === 'B7') continue;
                     found.add(chord.suffix);
                 }
             }
@@ -136,7 +166,7 @@ console.log('\n=== Levels differ in the way they claim to ===');
     console.log(`  beginner suffixes    : ${[...beginner].join(', ')}`);
     console.log(`  intermediate suffixes: ${[...intermediate].join(', ')}`);
     console.log(`  advanced suffixes    : ${[...advanced].join(', ')}`);
-    check('beginner sticks to plain triads',
+    check('beginner sticks to plain triads, B7 in E major aside',
         [...beginner].every(s => s === 'major' || s === 'minor'), [...beginner].join(','));
     check('intermediate adds sevenths', intermediate.has('7') || intermediate.has('m7'));
     check('advanced goes further still', advanced.size > intermediate.size,

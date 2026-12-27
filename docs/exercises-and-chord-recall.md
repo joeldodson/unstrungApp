@@ -68,9 +68,10 @@ The defaults and the timing of the names are his too:
   answers away, and Where Am I names a chord only once the exercise has said its name.
 - **The start of a measure becomes the start of a chord.** The headphones' next track, and
   downArrow, go back to the intro of the current chord, so it can be retried without the keyboard.
-- **Beginner uses the small F** on four strings, `BIPP_VOICINGS` in
-  `src/shared/practiceProgressions.mjs`. A generated Beginner progression still plays the library's
-  default, the full barre; whether it should is open.
+- **Beginner uses the small F** on four strings, as the built-in practice progressions do. A generated
+  Beginner progression played the library's default, the full barre, until Joel chose the small F for
+  it as well on 2026-12-27. The fingering is with the level's `alsoAllow` in
+  `src/assets/progressions/progression-model.json`, and both take it from there.
 - **Five minutes by default.** It finishes on a whole chord.
 
 A chord takes 12 seconds with the defaults, and two more before the next, so five minutes is 22 chords.
@@ -138,7 +139,27 @@ chord held over:
 
 ### Outside chords in the deck
 
-One deck of everything allowed would make Occasional mean mostly. Beginner in G major has 5 chords
+**Changed by Joel on 2026-12-27: at least two outside chords, more in a longer exercise, each dealt as
+often as the chords in the key.** He ran 22 chords and heard G7, Dm and B7 once each, where he expected
+every chord about as often as the others. Under the first rule, kept after this for the record, the
+outside chord changed each time through the deck, so in five minutes each was heard once or not at all.
+That is too little to learn a sound by, which is what the exercise is for.
+
+- **They are chosen once,** when the exercise is created, and join the deck for all of it.
+- **How many:** one for every 11 chords dealt with Occasional and never fewer than two, one for every 7
+  with Frequent and never fewer than three. At Beginner in C major that is 2 and 3 in five minutes, and
+  4 and 5 in ten. `OUTSIDE_CHORDS` in `src/shared/chordRecall.mjs` has the numbers.
+- **It goes by the chords dealt, not the minutes,** since a slow ten minutes has no more chords to
+  spread them over than a quick five.
+- **A level with many chords in the key has more,** so that the share from outside is still about what
+  the generator's is: 7 for Intermediate in G major with Frequent, however short.
+- **An outside chord need not have a chord to lead to.** The generator offers D7 in D minor only where
+  Gm can be played, since D7 leads there. Dealt at random it leads nowhere, and with the rule some
+  Beginner keys had one outside chord.
+- **Where a deck is longer than the exercise,** as at Advanced with Frequent in five minutes, not every
+  chord comes up.
+
+The first rule, of 2026-12-25: one deck of everything allowed would make Occasional mean mostly. Beginner in G major has 5 chords
 in the key, and Occasional allows 7 from outside it: A7, B7, Cm, Dm, E7, F and G7. The generator
 keeps them occasional by chance, 18 percent, and 38 percent for Frequent.
 
@@ -149,6 +170,22 @@ for Occasional and 3 for Frequent, which are 17 and 38 percent.
 An outside chord that would give one root more than half the deck waits for a later time through,
 since that root would have to come twice running. The check found this in B minor at Beginner with
 Frequent: E7 with Em and E in a deck of five.
+
+### No barre chords at Beginner
+
+Joel reported barre chords at Beginner on 2026-12-27, and there were six: Cm, C#m, Eb, Ebm, Fm and Gm.
+A chord was let in if any fingering in the library was an open one, and then its default was played,
+the barre. Now the default is what is judged, in `buildPlayability` in
+`src/shared/chordProgressions.mjs`, so Generate Practice Progression is put right as well.
+
+- **Beginner has fewer keys:** C, D, E, F, G and A major, and D, E, A and B minor. Eb and Bb major, and C, F,
+  F#, G and Ab minor, had been offered on the strength of those barres.
+- **E major has B7 for its five chord at Beginner,** since B is a barre. Without it there were two
+  chords, too few for the key to be offered.
+- **He also remembers Bm at Beginner, and the key as C major.** Neither could be reproduced. Every
+  chord Beginner allowed in every key was listed, before the fix, and Bm was not among them. The eight
+  chords he heard, G, C, D, Am, Em, Dm, G7 and B7, could be dealt in G major with Occasional and in no
+  C major exercise. If either comes up again, note the exercise's heading and its Metadata.
 
 ### How big the deck is
 

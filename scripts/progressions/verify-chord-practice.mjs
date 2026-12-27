@@ -178,14 +178,16 @@ check('the progression lists all eight measures', tab.chordCount === 8, `${tab.c
 // shape four times to get through eight measures.
 check('the progression is names only, with nothing to expand',
     tab.progressionHasDetails === 0, `${tab.progressionHasDetails} disclosures`);
+// Beginner's F is the small F, which Chords Used names as a voicing.
+const listedAs = name => (name === 'F' ? 'F, voicing 3' : name);
 check('every distinct chord in the progression appears in Chords Used',
-    [...new Set(tab.progressionNames)].every(name => tab.summaries.includes(name)),
+    [...new Set(tab.progressionNames)].every(name => tab.summaries.includes(listedAs(name))),
     `${[...new Set(tab.progressionNames)].join(', ')} against ${tab.summaries.join(', ')}`);
 check('Chords Used lists each chord once', tab.summaries.length === new Set(tab.summaries).size,
     tab.summaries.join(', '));
 check('every chord is collapsed', tab.allCollapsed);
-check('a summary is the chord name and nothing else',
-    tab.summaries.every(s => /^[A-G](#|b)?[^\s]*$/.test(s)), tab.summaries.join(', '));
+check('a summary is the chord name and nothing else, but for the small F',
+    tab.summaries.every(s => s === listedAs('F') || (s !== 'F' && /^[A-G](#|b)?[^\s]*$/.test(s))), tab.summaries.join(', '));
 console.log(`  first chord details: ${tab.firstDetailRows.join(' | ')}`);
 check('the details carry the fingering or say it is missing',
     tab.firstDetailRows.some(r => r.startsWith('String ')) ||

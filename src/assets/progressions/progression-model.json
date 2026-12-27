@@ -116,7 +116,13 @@
       "degrees": { "major": ["I", "ii", "IV", "V", "vi"], "minor": ["i", "iv", "v", "VI", "VII"] },
       "playability": "open",
       "alsoAllow": [
-        { "root": "F", "suffix": "major", "why": "the three and four string cheats are how everyone first plays it" }
+        { "root": "F", "suffix": "major", "frets": [
+            { "string": 4, "fret": 3 },
+            { "string": 3, "fret": 2 },
+            { "string": 2, "fret": 1 },
+            { "string": 1, "fret": 1 }
+          ],
+          "why": "the three and four string cheats are how everyone first plays it" }
       ],
       "repeatProbability": 0.12,
       "upgrades": []

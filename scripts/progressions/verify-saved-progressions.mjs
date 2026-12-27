@@ -200,8 +200,10 @@ try {
     console.log(`  measures: ${editorOpen.options.join(' | ')}`);
     check('the editor opens titled for editing',
         editorOpen.open && editorOpen.heading === 'Editing Chord Progression Dialog Box', editorOpen.heading);
+    // Beginner's F is the small F, which the editor names as a voicing.
     check('one option per measure, named by its chord',
-        editorOpen.options.map(o => o.replace(', outside the key', '')).join(' ') === generatedChords.join(' '),
+        editorOpen.options.map(o => o.replace(', outside the key', '')).join(' ') ===
+            generatedChords.map(name => (name === 'F' ? 'F, voicing 3' : name)).join(' '),
         editorOpen.options.join(' | '));
     check('focus starts on the first measure', editorOpen.focusedRole === 'option' &&
         bare(editorOpen.focusedText) === generatedChords[0], `${editorOpen.focusedRole}: ${editorOpen.focusedText}`);

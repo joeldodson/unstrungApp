@@ -85,8 +85,19 @@ function voicingSatisfies(voicing, rule) {
     return true;
 }
 
+/** The library voicing a chord is played with when none is chosen, or null where it has none. */
+export function defaultVoicing(entry) {
+    const voicings = entry?.voicings ?? [];
+    return voicings.find(v => v.confidence === 'canonical')
+        ?? voicings.find(v => v.confidence === 'common') ?? voicings[0] ?? null;
+}
+
 /**
  * Builds a lookup of which chords are acceptable at a given level.
+ *
+ * A chord is judged by its default voicing, since that is the one played and shown. Until 2026-12-27
+ * any voicing would do, so Beginner had Cm, C#m, Eb, Ebm, Fm and Gm for an easier shape further down
+ * their lists, and then played the barre.
  *
  * Returns a function of (root, suffix). Passing no library at all makes everything acceptable,
  * which is what the "any" rule means and also lets the generator be tested without the library.
@@ -96,7 +107,8 @@ export function buildPlayability(library, rule, alsoAllow = []) {
 
     const acceptable = new Set();
     for (const chord of library?.chords ?? []) {
-        if ((chord.voicings ?? []).some(voicing => voicingSatisfies(voicing, rule))) {
+        const voicing = defaultVoicing(chord);
+        if (voicing && voicingSatisfies(voicing, rule)) {
             acceptable.add(`${chord.root}|${chord.suffix}`);
         }
     }
@@ -107,6 +119,15 @@ export function buildPlayability(library, rule, alsoAllow = []) {
     for (const chord of alsoAllow) acceptable.add(`${chord.root}|${chord.suffix}`);
 
     return (root, suffix) => acceptable.has(`${root}|${suffix}`);
+}
+
+/**
+ * `chord` as a level plays it: with `frets` where the level admits it only in a simpler shape than
+ * the library's default. That is F for Beginner, the small F on four strings.
+ */
+function asPlayedAt(level, chord) {
+    const { frets } = (level.alsoAllow ?? []).find(c => c.root === chord.root && c.suffix === chord.suffix) ?? {};
+    return frets ? { ...chord, frets } : chord;
 }
 
 // Below this many playable degrees a key is not worth generating in. Two chords produce a run that
@@ -130,11 +151,18 @@ export function usableKeys(model, mode, levelId, library) {
     });
 }
 
-/** The chord a degree names in a key, before any upgrade is applied. */
-function chordForDegree(model, mode, keyRoot, degree) {
+/**
+ * The chord a degree names in a key, before any upgrade is applied.
+ *
+ * The five chord is its seventh where only that can be played at the level. That is E major for
+ * Beginner: B is a barre and B7 is an open chord.
+ */
+function chordForDegree(model, mode, keyRoot, degree, isPlayable) {
     const spec = model.modes[mode].degrees[degree];
     if (!spec) return null;
-    return { degree, root: transpose(keyRoot, spec.semitones), suffix: spec.suffix };
+    const root = transpose(keyRoot, spec.semitones);
+    const asSeventh = degree === 'V' && !isPlayable(root, spec.suffix) && isPlayable(root, '7');
+    return { degree, root, suffix: asSeventh ? '7' : spec.suffix };
 }
 
 /**
@@ -147,7 +175,7 @@ function chordForDegree(model, mode, keyRoot, degree) {
 function usableDegrees(model, mode, keyRoot, level, isPlayable) {
     return (level.degrees[mode] ?? Object.keys(model.modes[mode].degrees))
         .filter(degree => {
-            const chord = chordForDegree(model, mode, keyRoot, degree);
+            const chord = chordForDegree(model, mode, keyRoot, degree, isPlayable);
             return chord && isPlayable(chord.root, chord.suffix);
         });
 }
@@ -440,7 +468,7 @@ export function generateProgression(model, {
             continue;
         }
 
-        let chord = chordForDegree(model, mode, key, degree);
+        let chord = chordForDegree(model, mode, key, degree, isPlayable);
         if (!chord) continue;
         chord = upgradeChord({ ...chord, position }, level, isPlayable, random);
 
@@ -448,7 +476,7 @@ export function generateProgression(model, {
     }
 
     const buildChord = (degree, position) =>
-        upgradeChord({ ...chordForDegree(model, mode, key, degree), position }, level, isPlayable, random);
+        upgradeChord({ ...chordForDegree(model, mode, key, degree, isPlayable), position }, level, isPlayable, random);
     breakLongRuns(chords, allowed, buildChord, random);
 
     applyBorrowing(model, mode, key, tier, chords, isPlayable, random, noHeldChords);
@@ -457,7 +485,7 @@ export function generateProgression(model, {
         key, mode, levelId, level: level.name,
         borrowingId, borrowing: tier ? tier.name : null,
         borrowedCount: chords.filter(chord => chord.borrowed).length,
-        cadence, skeleton, chords,
+        cadence, skeleton, chords: chords.map(chord => asPlayedAt(level, chord)),
         excludedDegrees: (level.degrees[mode] ?? []).filter(degree => !allowed.includes(degree))
     };
 }
@@ -470,8 +498,12 @@ export function generateProgression(model, {
  * the D7 of G major. `outside` is what the tier `borrowingId` allows from outside the key, where the
  * degree the chord points at or stands in for is one of those usable, each with `borrowed` and
  * `borrowedWhy` as a generated chord has them. No chord is listed twice.
+ *
+ * With `anyOrder` the degree need not be usable. The rule is there so that a chord in a progression
+ * has somewhere to lead, and an exercise dealt at random leads nowhere: D7 is a chord to know in
+ * D minor although a beginner has no Gm for it to go to.
  */
-export function chordPool(model, { key, mode, levelId, borrowingId = 'none', library = null }) {
+export function chordPool(model, { key, mode, levelId, borrowingId = 'none', library = null, anyOrder = false }) {
     const level = model.levels.find(entry => entry.id === levelId) ?? model.levels[0];
     const tier = (model.borrowing?.tiers ?? []).find(entry => entry.id === borrowingId) ?? null;
     const isPlayable = buildPlayability(library, model.playabilityRules[level.playability], level.alsoAllow);
@@ -485,20 +517,21 @@ export function chordPool(model, { key, mode, levelId, borrowingId = 'none', lib
         return true;
     };
     const plain = degrees.map(degree => {
-        const { root, suffix } = chordForDegree(model, mode, key, degree);
+        const { root, suffix } = chordForDegree(model, mode, key, degree, isPlayable);
         return { root, suffix };
     }).filter(isNew);
     const upgrades = (level.upgrades ?? []).flatMap(upgrade => upgrade.degrees
         .filter(degree => degrees.includes(degree))
-        .map(degree => ({ root: chordForDegree(model, mode, key, degree).root, suffix: upgrade.suffix }))).filter(isNew);
+        .map(degree => ({ root: chordForDegree(model, mode, key, degree, isPlayable).root, suffix: upgrade.suffix }))).filter(isNew);
     const outside = !tier || tier.probability <= 0 ? [] : (model.borrowing.chords[mode] ?? [])
         .filter(borrowed => borrowed.circleSteps <= tier.maxCircleSteps &&
-            degrees.includes(borrowed.beforeDegree ?? borrowed.replacesDegree))
+            (anyOrder || degrees.includes(borrowed.beforeDegree ?? borrowed.replacesDegree)))
         .map(borrowed => ({
             root: transpose(key, borrowed.semitones), suffix: borrowed.suffix,
             borrowed: borrowed.label, borrowedWhy: borrowed.why
         })).filter(isNew);
-    return { inKey: [...plain, ...upgrades], outside };
+    const asPlayed = chord => asPlayedAt(level, chord);
+    return { inKey: [...plain, ...upgrades].map(asPlayed), outside: outside.map(asPlayed) };
 }
 
 /** The written name of a generated chord: "C", "Am7", "F#m7b5". */

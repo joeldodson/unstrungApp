@@ -7,10 +7,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chordDisplayName, generateProgression, makeRandom, usableKeys } from '../../src/shared/chordProgressions.mjs';
+import { chordDisplayName, defaultVoicing, generateProgression, makeRandom, usableKeys } from '../../src/shared/chordProgressions.mjs';
 import {
     RECALL_DEFAULTS, RECALL_GAP_BEATS, RECALL_LIMITS, RECALL_TIME_SIGNATURES, SPOKEN_NEXT_CHORD, dealRecallChords, makeRecallExercise,
-    outsidePerRound, readRecallSettings, recallChordCount, recallLengthText, recallPlace, recallPool, recallProgression,
+    outsideChordCount, readRecallSettings, recallChordCount, recallLengthText, recallPlace, recallPool, recallProgression,
     recallSeconds, recallSpeech, recallTurnStart, recallWhere, setRecallGaps
 } from '../../src/shared/chordRecall.mjs';
 import { songFromProgression, songToAlphaTex, progressionQuarterTempo } from '../../src/shared/songScore.mjs';
@@ -37,10 +37,11 @@ const everyKey = ['beginner', 'intermediate', 'advanced'].flatMap(levelId => ['m
 
 console.log('=== Which chords ===');
 check('G major, Beginner', names(poolFor({}).inKey) === 'Am C D Em G' && poolFor({}).outside.length === 0);
-check('G major, Beginner, Occasional adds seven from outside',
-    names(poolFor({ borrowingId: 'occasional' }).outside) === 'A7 B7 Cm Dm E7 F G7', names(poolFor({ borrowingId: 'occasional' }).outside));
+check('G major, Beginner, Occasional can add six from outside',
+    names(poolFor({ borrowingId: 'occasional' }).outside) === 'A7 B7 Dm E7 F G7', names(poolFor({ borrowingId: 'occasional' }).outside));
 {
-    // Everything the generator gives in a key can come up in the exercise, and nothing else.
+    // Everything the generator gives in a key can come up in the exercise. All it can have besides is
+    // chords from outside the key that the generator leaves out for having no chord to lead to.
     const wrong = [];
     for (const [key, mode, levelId, borrowingId] of [
         ['G', 'major', 'beginner', 'frequent'], ['A', 'minor', 'beginner', 'frequent'],
@@ -52,9 +53,10 @@ check('G major, Beginner, Occasional adds seven from outside',
             for (const chord of chords) generated.add(chordDisplayName(chord));
         }
         const pool = poolFor({ key, mode, levelId, borrowingId });
-        const ours = names([...pool.inKey, ...pool.outside]);
-        const theirs = [...generated].sort().join(' ');
-        if (ours !== theirs) wrong.push(`${key} ${mode} ${levelId}: ${ours} / ${theirs}`);
+        const ours = new Set([...pool.inKey, ...pool.outside].map(chordDisplayName));
+        const missing = [...generated].filter(name => !ours.has(name));
+        const never = pool.inKey.map(chordDisplayName).filter(name => !generated.has(name));
+        if (missing.length + never.length > 0) wrong.push(`${key} ${mode} ${levelId}: ${missing.join(' ')} / ${never.join(' ')}`);
     }
     check('the same chords as Generate Practice Progression can choose', wrong.length === 0, wrong.join('; '));
 }
@@ -65,38 +67,75 @@ check('G major, Beginner, Occasional adds seven from outside',
     check('Beginner plays F on four strings', written(beginner) === 'x x 3 2 1 1', written(beginner));
     check('Intermediate plays the full F', !intermediate.frets);
 }
+{
+    // By the fingering that is played: another one in the library being easy does not help.
+    const barred = chord => !chord.frets && (defaultVoicing(library.chords.find(entry =>
+        entry.root === chord.root && entry.suffix === chord.suffix))?.barres ?? []).length > 0;
+    const wrong = new Set();
+    let looked = 0;
+    for (const { levelId, mode, key } of everyKey.filter(k => k.levelId === 'beginner')) {
+        const { inKey, outside } = poolFor({ levelId, mode, key, borrowingId: 'frequent' });
+        for (const chord of [...inKey, ...outside]) {
+            looked++;
+            if (barred(chord)) wrong.add(`${chordDisplayName(chord)} in ${key} ${mode}`);
+        }
+    }
+    check(`Beginner never plays a barre chord, ${looked} looked at in every key`, looked > 0 && wrong.size === 0, [...wrong].join(', '));
+    check('E major, Beginner, has B7 for its five chord, since B is a barre', names(poolFor({ key: 'E' }).inKey) === 'A B7 E',
+        names(poolFor({ key: 'E' }).inKey));
+}
 
 console.log('=== The deck ===');
 {
-    let rounds = 0;
+    let decks = 0;
     let sameRoot = 0;
-    let outsideWrong = 0;
     const uneven = new Set();
+    const outsideWrong = new Set();
     for (const { levelId, mode, key } of everyKey) {
         for (const borrowingId of ['none', 'occasional', 'frequent']) {
-            const pool = poolFor({ levelId, mode, key, borrowingId });
-            const per = outsidePerRound(model, borrowingId, pool);
-            const size = pool.inKey.length + per;
-            const turns = dealRecallChords(pool, per, size * 12, makeRandom(size * 7 + rounds));
-            for (let i = 1; i < turns.length; i++) if (turns[i].root === turns[i - 1].root) sameRoot++;
-            for (let r = 0; r < 12; r++) {
-                rounds++;
-                const round = turns.slice(r * size, (r + 1) * size);
-                if (new Set(round.map(chordDisplayName)).size !== size) uneven.add(`${key} ${mode} ${levelId}`);
-                if (round.filter(c => c.borrowed).length !== per) outsideWrong++;
+            for (const count of [22, 43]) {
+                const where = `${key} ${mode} ${levelId} ${borrowingId} ${count}`;
+                const pool = poolFor({ levelId, mode, key, borrowingId });
+                const outside = outsideChordCount(model, borrowingId, pool, count);
+                const size = pool.inKey.length + outside;
+                const turns = dealRecallChords(pool, outside, Math.max(count, size), makeRandom(size * 7 + decks));
+                decks++;
+                for (let i = 1; i < turns.length; i++) if (turns[i].root === turns[i - 1].root) sameRoot++;
+                const times = new Map();
+                for (const chord of turns) times.set(chordDisplayName(chord), (times.get(chordDisplayName(chord)) ?? 0) + 1);
+                if (times.size !== size || Math.max(...times.values()) - Math.min(...times.values()) > 1) uneven.add(where);
+                if (new Set(turns.filter(c => c.borrowed).map(chordDisplayName)).size !== outside) outsideWrong.add(where);
+                const least = { none: 0, occasional: 2, frequent: 3 }[borrowingId];
+                if (outside < Math.min(least, pool.outside.length)) outsideWrong.add(`${where}: ${outside}`);
+                if (levelId === 'beginner' && borrowingId !== 'none' && outside < 2) outsideWrong.add(`${where}: ${outside}`);
             }
         }
     }
-    check(`every chord once in each time through the deck, ${rounds} times through`, uneven.size === 0, [...uneven].join(', '));
+    check(`every chord as often as the others, give or take one, in ${decks} exercises`, uneven.size === 0, [...uneven].slice(0, 6).join(', '));
     check('never the same root twice running, reshuffles included', sameRoot === 0, `${sameRoot} times`);
-    check('as many outside chords in each time through as in any other', outsideWrong === 0, `${outsideWrong}`);
+    check('two or more from outside the key for Occasional, three for Frequent where there are that many',
+        outsideWrong.size === 0, [...outsideWrong].slice(0, 6).join(', '));
 }
-check('five chords in the key: none, 1 or 3 from outside each time, for the three choices',
-    ['none', 'occasional', 'frequent'].map(id => outsidePerRound(model, id, poolFor({ borrowingId: id }))).join() === '0,1,3');
 {
-    const pool = poolFor({ borrowingId: 'occasional' });
-    const guests = dealRecallChords(pool, 1, 6 * 7, makeRandom(3)).filter(c => c.borrowed).map(chordDisplayName);
-    check('every outside chord is dealt before one comes again', guests.length === 7 && new Set(guests).size === 7, guests.join(' '));
+    const counts = key => ['none', 'occasional', 'frequent'].map(borrowingId => [5, 10].map(minutes => {
+        const settings = withSettings({ key, borrowingId, minutes });
+        return outsideChordCount(model, borrowingId, poolFor({ key, borrowingId }), recallChordCount(settings));
+    }).join('-')).join(' ');
+    check('Beginner, five and then ten minutes: none, two then four, three then more',
+        counts('C') === '0-0 2-4 3-5' && counts('G') === '0-0 2-4 3-6', `${counts('C')} / ${counts('G')}`);
+}
+{
+    // What Joel ran: 22 chords, Beginner, with some from outside the key.
+    const settings = withSettings({ key: 'C', borrowingId: 'occasional' });
+    const wrong = [];
+    for (let seed = 0; seed < 500; seed++) {
+        const times = new Map();
+        for (const chord of makeRecallExercise(model, library, settings, { seed }).turns) {
+            times.set(chordDisplayName(chord), (times.get(chordDisplayName(chord)) ?? 0) + 1);
+        }
+        if (times.size !== 7 || Math.min(...times.values()) < 3) wrong.push(`${seed}: ${JSON.stringify([...times])}`);
+    }
+    check('five minutes in C major, Occasional: seven chords, each three or four times', wrong.length === 0, wrong[0]);
 }
 {
     const pool = poolFor({});

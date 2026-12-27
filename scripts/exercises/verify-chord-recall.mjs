@@ -107,8 +107,16 @@ try {
     check('and Create Exercise is described by it',
         await page.getAttribute('#chord-recall-create-button', 'aria-describedby') === 'chord-recall-length');
     await setField('borrowing-select', 'occasional');
-    check('chords from outside the key are counted', await lengthLine() === '22 chords, about 5 minutes, chosen from 5 in the key and 7 outside it.',
+    check('chords from outside the key are counted', await lengthLine() === '22 chords, about 5 minutes, chosen from 5 in the key and 2 outside it.',
         await lengthLine());
+    await setField('minutes-input', '10');
+    check('and a longer exercise has more of them', await lengthLine() === '43 chords, about 10 minutes, chosen from 5 in the key and 4 outside it.',
+        await lengthLine());
+    await setField('minutes-input', '5');
+    await setField('key-select', 'C|major');
+    check('the key chosen is the one counted', await lengthLine() === '22 chords, about 5 minutes, chosen from 5 in the key and 2 outside it.' &&
+        (await dialogControls()).Key === 'C major', await lengthLine());
+    await setField('key-select', 'G|major');
     await setField('measures-input', '9');
     check('a number out of range is put within it', await page.inputValue('#chord-recall-measures-input') === '4');
     await setField('level-select', 'intermediate');
@@ -346,6 +354,7 @@ try {
     check('the dialog opens as it was last left', controls['Number of chords, 1 to 200'] === '10' && controls['Tempo in beats per minute, 15 to 300'] === '240',
         JSON.stringify(controls));
     await setField('borrowing-select', 'frequent');
+    await setField('key-select', 'C|major');
     await setField('measures-input', '2');
     await page.focus('#chord-recall-create-button');
     await key('Enter');
@@ -356,8 +365,10 @@ try {
     rows = await metadata();
     const outsideRows = await page.evaluate(selector => [...document.querySelectorAll(`${selector} .chords-used li`)]
         .filter(li => li.textContent.startsWith('From outside the key')).map(li => li.textContent), VISIBLE_PANEL);
+    check('it is in the key chosen, heading and metadata alike', rows[0] === 'Key - C major' &&
+        await page.evaluate(selector => document.querySelector(`${selector} h2`).textContent, VISIBLE_PANEL) === 'Chord Recall - C major', rows[0]);
     check('its metadata counts the chords from outside the key and gives the longer turn',
-        /^Chords from outside the key - Frequent chords from outside the key, [1-9] used$/.test(rows[2]) &&
+        rows[2] === `Chords from outside the key - Frequent chords from outside the key, ${outsideRows.length} used` &&
         rows[5].includes('2 measures for you to play it'), rows.join(' | '));
     check('and Chords Used says why each is there', outsideRows.length > 0 && outsideRows.every(row => !row.includes('undefined')), outsideRows.join(' | '));
     const state = JSON.parse(await readFile(statePath, 'utf8'));
