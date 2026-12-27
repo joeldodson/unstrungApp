@@ -54,6 +54,8 @@ These drive the Electron app with Playwright, so they need a display, take longe
 The ones that open a song open a test song.
 Four take another as an argument: `verify-count-in-beats.mjs`, `verify-chord-symbols-in-app.mjs`, `verify-guitar-bass-tracks.mjs` and `verify-measure-practice.mjs`.
 Run each with `node <script>`; the comment at the top of each says what it takes.
+The app plays the Opus copies in `dist-web/audio`, so run `npm run build:web-audio` first where they have not been built, or `npm start`, which does.
+`--packaged` drives `release/win-unpacked`, which `npm run dist` makes, or `npx electron-builder --win dir` without touching the installers.
 
 Run `verify-media-session.mjs` with no other driver beside it.
 It sends play and pause through Windows to whichever copy of the app Windows lists, so on 2026-12-24 it failed, and stopped `verify-progression-player.mjs` and `verify-progression-switching.mjs` partway, when five drivers ran at once.
@@ -94,7 +96,7 @@ All five passed on their own.
 - `scripts/progressions/verify-progression-sections.mjs`
 - `scripts/progressions/verify-progression-switching.mjs`
 - `scripts/progressions/verify-repeat-count-reset.mjs`
-- `scripts/progressions/verify-sample-range.mjs`
+- `scripts/progressions/verify-sample-range.mjs`, which measures the octave and tuning of every recording, in the packaged app too with `--packaged`
 - `scripts/progressions/verify-save-failures.mjs`, with writes held back and failed in the main process
 - `scripts/progressions/verify-saved-progressions.mjs`
 - `scripts/progressions/verify-section-headings.mjs`
@@ -119,7 +121,7 @@ All five passed on their own.
 - `scripts/songs/verify-transports.mjs`
 - `scripts/songs/verify-where-am-i.mjs`
 - `scripts/speech/verify-chord-voice-settings.mjs`
-- `scripts/speech/verify-prerendered-speech.mjs`, against the packaged app
+- `scripts/speech/verify-prerendered-speech.mjs`, against the packaged app with `--packaged`
 - `scripts/tuner/verify-tuner.mjs`, with Chromium's fake input device playing generated recordings
 
 These drive the web version in Edge, after `npm run build:web` and `npm run serve:web`.

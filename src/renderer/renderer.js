@@ -799,9 +799,9 @@ function stopGuitarSamplePlayback() {
 }
 
 /** Never rejects: a failed note is reported so one bad sample can't abort the sequence. */
-async function loadGuitarSampleBuffer(key, velocity, seconds) {
+async function loadGuitarSampleBuffer(key, velocity) {
     try {
-        const bytes = await window.unstrung.getGuitarSampleAudio(key, velocity, seconds);
+        const bytes = await window.unstrung.getGuitarSampleAudio(key, velocity);
         const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
         return { buffer: await getGuitarSamplesContext().decodeAudioData(arrayBuffer) };
     } catch (error) {
@@ -852,9 +852,7 @@ async function playGuitarSamples() {
     // One entry per note per round-robin take; each fetch picks its own random take.
     const sequence = notes.flatMap(note => Array.from({ length: roundRobinCount }, () => note));
 
-    // Fetch a little more audio than the ring needs so a note never ends on the slice point.
-    const requestSeconds = ringSeconds + 0.15;
-    let pending = loadGuitarSampleBuffer(sequence[0].key, velocity, requestSeconds);
+    let pending = loadGuitarSampleBuffer(sequence[0].key, velocity);
     let onset = context.currentTime + 0.1;
 
     for (let i = 0; i < sequence.length; i++) {
@@ -864,7 +862,7 @@ async function playGuitarSamples() {
 
         // Start loading the next note now, so it is ready while this one is still ringing.
         if (i + 1 < sequence.length) {
-            pending = loadGuitarSampleBuffer(sequence[i + 1].key, velocity, requestSeconds);
+            pending = loadGuitarSampleBuffer(sequence[i + 1].key, velocity);
         }
 
         if (error) {
@@ -2645,7 +2643,7 @@ async function loadFullSample(midi, velocity) {
     // Asked for again while still on its way, it is the same one. A failure is not kept.
     if (!sampleLoads.has(cacheKey)) {
         sampleLoads.set(cacheKey, (async () => {
-            const bytes = await window.unstrung.getGuitarSampleAudio(midi, velocity, undefined);
+            const bytes = await window.unstrung.getGuitarSampleAudio(midi, velocity);
             const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
             const buffer = await getSharedAudioContext().decodeAudioData(arrayBuffer);
             sampleBufferCache.set(cacheKey, buffer);

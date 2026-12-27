@@ -2,9 +2,8 @@
  * Which recording plays for each note, loudness and round robin, read from the sample packs' .sfz
  * maps.
  *
- * Shared so the two builds agree. The desktop app reads the maps at run time, in the main process;
- * the web build reads them once, at build time, and ships the result as JSON, since a browser
- * cannot read the sample folders. Text in, plain objects out: no file access here.
+ * Read once, by scripts/build-web-audio.mjs, which ships the result as JSON for the desktop app and
+ * the web version to play from. Text in, plain objects out: no file access here.
  */
 
 // Velocity tiers, confirmed directly against the sample filenames of both packs, which agree on

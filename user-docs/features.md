@@ -1058,6 +1058,7 @@ In a tuning other than standard, unstrung still names the chord from its notes, 
 ### Listen to Guitar Samples
 
 Every note unstrung plays is a real recording, called a sample.
+Some were slightly out of tune as they were recorded, so unstrung corrects them.
 Listen to Guitar Samples, in the Chords submenu, opens the Guitar Samples dialog, which plays them in order from lowest to highest.
 From E2 up the notes are a green Gretsch guitar; from B0 to D#2 they're a bass guitar.
 E2 is the lowest note of a guitar in standard tuning, its open sixth string.

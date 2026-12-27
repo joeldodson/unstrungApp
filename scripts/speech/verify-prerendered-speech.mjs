@@ -3,19 +3,12 @@
 // Run against the PACKAGED app, not the source tree. The source build could never catch the fault
 // this replaces: it was the one build where the PowerShell path always worked.
 
-const APP_DIR = `${import.meta.dirname}/../..`.replace(/\\/g, '/');
-const { _electron } = await import(`file:///${APP_DIR}/node_modules/playwright-core/index.mjs`);
+import { launchApp } from '../lib/app-ui.mjs';
 
 let failures = 0;
 const check = (l, ok, d = '') => { if (!ok) failures++; console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${l}${d ? `  -- ${d}` : ''}`); };
 
-const packagedExe = `${APP_DIR}/release/win-unpacked/Unstrung.exe`;
-const usePackaged = process.argv.includes('--packaged');
-const app = await _electron.launch(usePackaged
-    ? { executablePath: packagedExe, args: [] }
-    : { args: ['.'], cwd: APP_DIR });
-const page = await app.firstWindow();
-await page.waitForLoadState('domcontentloaded');
+const { app, page, close } = await launchApp({ packaged: process.argv.includes('--packaged') });
 
 const where = await app.evaluate(({ app: a }) => ({ packaged: a.isPackaged, version: a.getVersion() }));
 console.log(`  driving ${where.packaged ? 'the packaged app' : 'the source tree'}, version ${where.version}`);
@@ -45,5 +38,5 @@ for (const voice of voices.voices) {
 // Where the voice is chosen, and that choosing one reaches playback, is verify-chord-voice-settings.
 
 console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`}`);
-await app.close();
+await close();
 process.exit(failures === 0 ? 0 : 1);

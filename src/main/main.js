@@ -732,48 +732,22 @@ async function openFileFromDialog(window) {
 }
 
 // --- Instrument sample playback (Tools menu) ---
-// Samples are bundled with the app under src/assets/samples, copied from two Karoryfer packs,
-// each preserving that repo's own relative folder structure so its .sfz path resolution rules
-// (sample= paths resolve relative to the Programs/ directory) keep working unmodified.
+// The recordings and the spoken chord names are played from the Opus copies scripts/build-web-audio.mjs
+// makes from the WAVs under src/assets, tuning the recordings as it goes: the same files the web version
+// plays. They are in dist-web/audio, from source and in the packaged app alike, and the WAVs are not
+// packaged. npm start and npm run dist both make them first.
 //
 // Two packs, one pool. The guitar bottoms out at its own low E, MIDI 40, and everything below
 // that had no sample at all: a bass part could not be played, nor a guitar in a drop tuning. The
 // bass fills exactly that gap and stops where the guitar starts, so each pitch is still served by
 // one recording and nothing has to choose between them. The seam is audible -- a bass line
 // crossing E2 changes instrument -- and that is the accepted cost of not special-casing by track.
-const SAMPLES_ROOT = path.join(__dirname, '..', 'assets', 'samples');
+const OPUS_ROOT = path.join(__dirname, '..', '..', 'dist-web', 'audio');
 
-// --- Listening to the web audio ---
-// `npm run start:web-audio` starts the app with --web-audio, and every sample and spoken chord name
-// is then read from the Opus copies that scripts/build-web-audio.mjs makes for the web version,
-// instead of from the WAVs. It exists to compare the two by ear, in the real app, on real songs.
-// The copies are in dist-web/audio, under the same folder structure as src/assets.
-const ASSETS_ROOT = path.join(__dirname, '..', 'assets');
-const WEB_AUDIO_ROOT = path.join(__dirname, '..', '..', 'dist-web', 'audio');
-const useWebAudio = process.argv.includes('--web-audio');
-
-function webAudioPathFor(wavPath) {
-    const relative = path.relative(ASSETS_ROOT, wavPath).replace(/\.wav$/i, '.opus');
-    return path.join(WEB_AUDIO_ROOT, relative);
-}
-const GREEN_GRETSCH_PROGRAMS_DIR = path.join(SAMPLES_ROOT, 'green-gretsch', 'Programs');
-const BLACK_BASS_PROGRAMS_DIR = path.join(SAMPLES_ROOT, 'black-and-blue-bass', 'Programs');
-
-// Each map's keys are sounding pitch. That is how the guitar pack ships; the bass pack's own maps
-// are an octave above sounding, being written for bass notation, and scripts/fetch-bass-samples.mjs
-// corrects them when it writes the map read here.
-const SAMPLE_SOURCES = [
-    {
-        name: 'green Gretsch guitar',
-        programsDir: GREEN_GRETSCH_PROGRAMS_DIR,
-        mapPath: path.join(GREEN_GRETSCH_PROGRAMS_DIR, 'modules', 'maps_green', 'ord.sfz')
-    },
-    {
-        name: 'dark black bass',
-        programsDir: BLACK_BASS_PROGRAMS_DIR,
-        mapPath: path.join(BLACK_BASS_PROGRAMS_DIR, 'modules', 'maps_black', 'reg.sfz')
-    }
-];
+// `npm run start:wav-audio` starts the app with --wav-audio, and everything is then played from the WAVs,
+// neither compressed nor tuned, to compare the two by ear on real songs. From source only.
+const WAV_ROOT = path.join(__dirname, '..', 'assets');
+const playWavs = !app.isPackaged && process.argv.includes('--wav-audio');
 
 const NOTE_LETTER_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 function midiKeyToPitchName(midiKey) {
@@ -781,137 +755,63 @@ function midiKeyToPitchName(midiKey) {
     return `${NOTE_LETTER_NAMES[midiKey % 12]}${octave}`;
 }
 
-function resolveSamplePath(resolveBase, sample) {
-    return path.resolve(resolveBase, sample.replace(/\\/g, '/'));
-}
-
-/**
- * Returns a WAV containing only the first `maxSeconds` of audio.
- *
- * The samples on disk run 6 to 7 seconds each so a note can ring for as long as the music
- * asks. Most playback needs far less than that, and sending the whole file costs both IPC
- * bandwidth and decode time. This trims per request, so a caller that genuinely needs the
- * full sustain simply asks for it; nothing is lost from the stored samples.
- *
- * Returns the buffer untouched if it isn't a WAV we recognise, or if the requested length
- * already covers the whole recording, so a bad request degrades to current behaviour.
- */
-function sliceWavToDuration(buffer, maxSeconds) {
-    if (!Number.isFinite(maxSeconds) || maxSeconds <= 0) return buffer;
-    if (buffer.length < 12) return buffer;
-    if (buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WAVE') return buffer;
-
-    let byteRate = 0;
-    let blockAlign = 0;
-    let factValueOffset = -1;
-    let dataOffset = -1;
-    let dataSize = 0;
-
-    let offset = 12;
-    while (offset + 8 <= buffer.length) {
-        const chunkId = buffer.toString('ascii', offset, offset + 4);
-        const chunkSize = buffer.readUInt32LE(offset + 4);
-
-        if (chunkId === 'fmt ' && offset + 24 <= buffer.length) {
-            byteRate = buffer.readUInt32LE(offset + 16);
-            blockAlign = buffer.readUInt16LE(offset + 20);
-        } else if (chunkId === 'fact') {
-            factValueOffset = offset + 8;
-        } else if (chunkId === 'data') {
-            dataOffset = offset + 8;
-            dataSize = Math.min(chunkSize, buffer.length - dataOffset);
-            break; // Anything after the audio data is dropped along with the tail we trim.
+// Which files play for each note and velocity, in round-robin order, as the build wrote it.
+let cachedSampleMap = null;
+async function getSampleMap() {
+    if (!cachedSampleMap) {
+        let text;
+        try {
+            text = await fs.readFile(path.join(OPUS_ROOT, 'sample-map.json'), 'utf8');
+        } catch (error) {
+            if (error.code !== 'ENOENT' || app.isPackaged) throw error;
+            throw new Error('The recordings have not been built. Run npm run build:web-audio, or npm start, which does.');
         }
-        offset += 8 + chunkSize + (chunkSize % 2);
+        cachedSampleMap = JSON.parse(text);
     }
-
-    if (dataOffset < 0 || byteRate <= 0 || blockAlign <= 0) return buffer;
-
-    // Keep whole sample frames, otherwise the decoder sees a torn final frame.
-    const wantedBytes = Math.ceil((maxSeconds * byteRate) / blockAlign) * blockAlign;
-    if (wantedBytes >= dataSize) return buffer;
-
-    const out = Buffer.alloc(dataOffset + wantedBytes);
-    buffer.copy(out, 0, 0, dataOffset + wantedBytes);
-    out.writeUInt32LE(out.length - 8, 4);          // RIFF chunk size
-    out.writeUInt32LE(wantedBytes, dataOffset - 4); // data chunk size
-    if (factValueOffset >= 0 && factValueOffset + 4 <= out.length) {
-        out.writeUInt32LE(wantedBytes / blockAlign, factValueOffset); // frame count
-    }
-    return out;
+    return cachedSampleMap;
 }
-
-let cachedOrdRegionsByKey = null;
 
 // Where each note+velocity has reached in its round-robin cycle. Keyed "<midi>:<velocity>",
 // so every note advances through its own takes independently.
 const roundRobinCursors = new Map();
 
-// The map itself, and how .sfz files are read, is in src/shared/sampleMap.mjs, which the web build
-// uses too. Loaded with import(): it is an ES module and this file is CommonJS.
-let sampleMapModule = null;
-async function loadSampleMapModule() {
-    sampleMapModule ??= await import('../shared/sampleMap.mjs');
-    return sampleMapModule;
-}
-
-async function getOrdRegionsByKey() {
-    if (!cachedOrdRegionsByKey) {
-        const { parseSfzRegions, buildSampleMap } = await loadSampleMapModule();
-        const sources = [];
-        for (const source of SAMPLE_SOURCES) {
-            sources.push({
-                regions: parseSfzRegions(await fs.readFile(source.mapPath, 'utf8')),
-                base: source.programsDir
-            });
-        }
-        cachedOrdRegionsByKey = buildSampleMap(sources);
-    }
-    return cachedOrdRegionsByKey;
-}
-
 ipcMain.handle('guitar-samples:get-notes', async () => {
-    const byKey = await getOrdRegionsByKey();
-    return [...byKey.keys()].sort((a, b) => a - b).map(key => ({ key, label: midiKeyToPitchName(key) }));
+    const { notes } = await getSampleMap();
+    return Object.keys(notes).map(Number).sort((a, b) => a - b).map(key => ({ key, label: midiKeyToPitchName(key) }));
 });
 
 // Advances this note+velocity to its next round-robin take, cycling in the order the sample
 // pack's seq_position opcodes define. Sequential cycling is the point of round robins: it
 // guarantees a repeated note varies, which random selection cannot, since random draws
 // regularly return the same recording twice in a row.
-// `maxSeconds` is optional: callers that only need a short note get a correspondingly
-// smaller WAV instead of the full sustain.
-ipcMain.handle('guitar-samples:get-audio', async (_event, { key, velocity, maxSeconds }) => {
-    const { VELOCITY_LABELS } = await loadSampleMapModule();
-    if (!VELOCITY_LABELS.includes(velocity)) throw new Error(`Unknown velocity "${velocity}"`);
-    const byKey = await getOrdRegionsByKey();
-    const candidates = byKey.get(key)?.[velocity];
+// The recording comes whole, 6 to 7 seconds of it for most notes: Opus cannot be cut by bytes the way a WAV
+// can, and the playback code already stops a note when it wants it to stop.
+ipcMain.handle('guitar-samples:get-audio', async (_event, { key, velocity }) => {
+    const { velocities, notes } = await getSampleMap();
+    if (!velocities.includes(velocity)) throw new Error(`Unknown velocity "${velocity}"`);
+    const candidates = notes[key]?.[velocity];
     if (!candidates || candidates.length === 0) throw new Error(`No "${velocity}" sample for key ${key}`);
 
     const cursorKey = `${key}:${velocity}`;
     const next = ((roundRobinCursors.get(cursorKey) ?? -1) + 1) % candidates.length;
     roundRobinCursors.set(cursorKey, next);
-    const region = candidates[next];
-    const filePath = resolveSamplePath(region.base, region.sample);
-    if (useWebAudio) {
-        // The Opus copy, whole: it cannot be cut by bytes the way a WAV can, and the playback code
-        // already stops a note when it wants it to stop.
-        return new Uint8Array(await fs.readFile(webAudioPathFor(filePath)));
-    }
-    const buffer = await fs.readFile(filePath);
-    return new Uint8Array(sliceWavToDuration(buffer, maxSeconds));
+    const file = candidates[next];
+    return new Uint8Array(await fs.readFile(playWavs
+        ? path.join(WAV_ROOT, file.replace(/\.opus$/, '.wav'))
+        : path.join(OPUS_ROOT, file)));
 });
 // --- end Green Gretsch guitar sample playback ---
 
 // --- Spoken phrases, rendered ahead of time ---
 //
-// The chord names are committed under src/assets/speech, one directory per voice with a manifest
+// The chord names are committed as WAVs under src/assets/speech, one directory per voice with a manifest
 // mapping each phrase to its file. Nothing is synthesized here, at run time or at build time.
 //
 // That is the whole point of them. Speaking chord names used to shell out to PowerShell, which
 // worked from source and silently did not work once installed, cannot work inside an app store
 // sandbox, and had no equivalent on macOS or Linux. Reading a file has none of those problems.
-const SPEECH_DIR = path.join(__dirname, '..', 'assets', 'speech');
+// Each folder's manifest names its own files, .opus in one and .wav in the other.
+const SPEECH_DIR = path.join(playWavs ? WAV_ROOT : OPUS_ROOT, 'speech');
 let speechManifests = null;
 
 async function loadSpeechManifests() {
@@ -946,7 +846,7 @@ ipcMain.handle('speech:get-phrases', async (_event, { voice, phrases }) => {
         const filePath = path.join(SPEECH_DIR, voice, fileName);
         rendered.push({
             text,
-            bytes: new Uint8Array(await fs.readFile(useWebAudio ? webAudioPathFor(filePath) : filePath))
+            bytes: new Uint8Array(await fs.readFile(filePath))
         });
     }
     return rendered;
@@ -1010,7 +910,7 @@ async function createWindow() {
 
 // There is no command line interface: arguments are not read as files to open, and there is no
 // --help. Unstrung had one through 0.6.1; it was removed because a browser has no equivalent and
-// the menu does the same job. The --web-audio switch above is for development only.
+// the menu does the same job. The --wav-audio switch above is for development only.
 app.whenReady().then(async () => {
     // This app is built for screen reader users. Force full Chromium accessibility
     // support unconditionally instead of relying on Electron's own runtime detection

@@ -75,7 +75,11 @@ There is a slight change in sound between D#2 and E2, where the recordings switc
 Nothing is being modeled or approximated, so it sounds like a guitar without any further work.
 It also needs no plugins and no synthesizer.
 
-The desktop app ships with every sample, which is why its installer is large.
+Some of the samples were slightly out of tune as they were recorded.
+unstrung corrects each one, so notes and chords are in tune with each other and with your guitar when it's in tune.
+The samples are also compressed to about a tenth of their original size.
+
+The desktop app ships with every sample, which is part of the reason its installer is large.
 The web version downloads each sample the first time it is needed, from eyesunstrung.vip, and the browser keeps it after that.
 
 Nothing above D6 or below B0 exists in these samples.

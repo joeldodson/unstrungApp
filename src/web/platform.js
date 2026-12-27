@@ -533,8 +533,7 @@ window.unstrung = {
     // Samples.
     getGuitarSampleNotes: async () => Object.keys((await sampleMap()).notes).map(Number).sort((a, b) => a - b)
         .map(key => ({ key, label: `${NOTE_LETTER_NAMES[key % 12]}${Math.floor(key / 12) - 1}` })),
-    // The whole recording, whatever `maxSeconds` asks: Opus cannot be cut by bytes the way a WAV
-    // can, and the playback code already stops a note when it wants it to stop.
+    // The whole recording, as in the desktop app.
     getGuitarSampleAudio: async (key, velocity) => {
         if (!VELOCITY_LABELS.includes(velocity)) throw new Error(`Unknown velocity "${velocity}"`);
         const candidates = (await sampleMap()).notes[key]?.[velocity];

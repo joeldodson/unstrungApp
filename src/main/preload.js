@@ -22,8 +22,7 @@ contextBridge.exposeInMainWorld('unstrung', {
 
     // Green Gretsch guitar sample playback.
     getGuitarSampleNotes: () => ipcRenderer.invoke('guitar-samples:get-notes'),
-    getGuitarSampleAudio: (key, velocity, maxSeconds) =>
-        ipcRenderer.invoke('guitar-samples:get-audio', { key, velocity, maxSeconds }),
+    getGuitarSampleAudio: (key, velocity) => ipcRenderer.invoke('guitar-samples:get-audio', { key, velocity }),
 
     // Spoken phrases, read from the recordings committed under src/assets/speech. Nothing is
     // synthesized at run time, which is what lets this work on an installed app and off Windows.

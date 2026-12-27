@@ -1,16 +1,28 @@
-// Checks the bundled samples as the app actually loads them.
+// Checks the guitar and bass recordings as the app actually loads them.
 //
-// Two packs are pooled by pitch: the bass below the guitar's low E, the guitar from there up. The
-// thing most worth guarding is the octave. The bass pack's own .sfz maps sit an octave above where
-// its recordings sound, because they are written for bass notation, and the guitar pack's do not.
-// Getting that wrong would play every bass note an octave high and nothing would throw, so the
-// recordings themselves are measured here rather than trusted.
+// Every recording that ships is asked for through the app, decoded in its page as playback decodes
+// it, and measured, so this covers the map, the encoding and the tuning together:
 //
-// Run: node scripts/progressions/verify-sample-range.mjs
+// 1. The range: B0 to D6, no gaps, three loudnesses each.
+// 2. The octave. Two packs are pooled by pitch, the bass below the guitar's low E and the guitar from
+//    there up. The bass pack's own .sfz maps sit an octave above where its recordings sound, because
+//    they are written for bass notation, and the guitar pack's do not. Getting that wrong would play
+//    every bass note an octave high and nothing would throw.
+// 3. The tuning: within 3 cents once settled. The recordings are up to 25 cents out as they were
+//    made, and scripts/build-web-audio.mjs corrects each as it encodes it. The few that could not be
+//    measured, listed under "borrowed" in src/assets/samples/tuning.json, are left out.
+//
+// Run: node scripts/progressions/verify-sample-range.mjs              the source tree
+//      node scripts/progressions/verify-sample-range.mjs --packaged   release/win-unpacked, which
+//                                                                     npm run dist makes
 
-const APP_DIR = `${import.meta.dirname}/../..`.split('\\').join('/');
-const { _electron } = await import(`file:///${APP_DIR}/node_modules/playwright-core/index.mjs`);
-const { readFile } = await import('node:fs/promises');
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import * as esbuild from 'esbuild';
+import { APP_DIR, launchApp } from '../lib/app-ui.mjs';
+import { TUNING_PATH } from '../lib/recordings.mjs';
+
+const MOST_CENTS_OUT = 3;
 
 let failures = 0;
 const check = (label, condition, detail = '') => {
@@ -21,89 +33,104 @@ const check = (label, condition, detail = '') => {
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = midi => `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 
-/** The fundamental of a mono 24-bit WAV, by autocorrelation over its steady portion. */
-function fundamentalOf(buffer) {
-    // Walk the RIFF chunks rather than assuming a 44-byte header.
-    let offset = 12, rate = 0, bits = 0, channels = 1, dataAt = -1, dataSize = 0;
-    while (offset + 8 <= buffer.length) {
-        const id = buffer.toString('ascii', offset, offset + 4);
-        const size = buffer.readUInt32LE(offset + 4);
-        if (id === 'fmt ') {
-            channels = buffer.readUInt16LE(offset + 10);
-            rate = buffer.readUInt32LE(offset + 12);
-            bits = buffer.readUInt16LE(offset + 22);
-        } else if (id === 'data') {
-            dataAt = offset + 8;
-            dataSize = size;
-            break;
-        }
-        offset += 8 + size + (size % 2);
-    }
-    if (dataAt < 0 || bits !== 24) throw new Error(`unexpected WAV: ${bits}-bit, data at ${dataAt}`);
+// The measuring code, bundled so that it can be run inside the page.
+const { outputFiles: [{ text: measuringCode }] } = await esbuild.build({
+    entryPoints: [path.join(APP_DIR, 'scripts', 'lib', 'recording-pitch.mjs')],
+    bundle: true, write: false, format: 'iife', globalName: 'recordingPitch'
+});
 
-    const step = 3 * channels;
-    const frames = Math.min(Math.floor(dataSize / step), Math.floor(rate * 1.2));
-    const samples = new Float64Array(frames);
-    for (let i = 0; i < frames; i++) {
-        const at = dataAt + i * step;
-        let v = buffer[at] | (buffer[at + 1] << 8) | (buffer[at + 2] << 16);
-        if (v & 0x800000) v -= 0x1000000;
-        samples[i] = v / 8388608;
-    }
+const { app, page, close } = await launchApp({ packaged: process.argv.includes('--packaged') });
+try {
+    // Read by the app's own main process, so in the packaged app these are the packaged files.
+    const shipped = await app.evaluate(({ app: electronApp }) => {
+        const fs = process.mainModule.require('node:fs');
+        const nodePath = process.mainModule.require('node:path');
+        const root = electronApp.getAppPath();
+        return {
+            packaged: electronApp.isPackaged,
+            map: JSON.parse(fs.readFileSync(nodePath.join(root, 'dist-web', 'audio', 'sample-map.json'), 'utf8')),
+            wavs: ['samples', 'speech'].filter(name => fs.existsSync(nodePath.join(root, 'src', 'assets', name)))
+        };
+    });
+    console.log(`Driving ${shipped.packaged ? 'the packaged app' : 'the source tree'}`);
+    if (shipped.packaged) check('the WAVs are not packaged', shipped.wavs.length === 0, shipped.wavs.join(', '));
 
-    const from = Math.floor(rate * 0.15);
-    const seg = samples.subarray(from, from + Math.floor(rate * 0.6));
-    const loLag = Math.floor(rate / 700), hiLag = Math.floor(rate / 20);
-    let bestLag = 0, best = 0;
-    for (let lag = loLag; lag < Math.min(hiLag, seg.length - 1); lag++) {
-        let sum = 0;
-        for (let i = 0; i + lag < seg.length; i += 4) sum += seg[i] * seg[i + lag];
-        if (sum > best) { best = sum; bestLag = lag; }
-    }
-    return bestLag ? rate / bestLag : 0;
-}
+    console.log('=== The pooled range the app reports ===');
+    const notes = await page.evaluate(() => window.unstrung.getGuitarSampleNotes());
+    const keys = notes.map(n => n.key).sort((a, b) => a - b);
+    console.log(`  ${keys.length} notes, ${noteName(keys[0])} (${keys[0]}) to ${noteName(keys.at(-1))} (${keys.at(-1)})`);
+    check('reaches the low B of a 5-string bass', keys[0] === 23, `lowest is ${noteName(keys[0])}`);
+    check('still reaches the top of the guitar', keys.at(-1) === 86, `highest is ${noteName(keys.at(-1))}`);
+    check('every semitone in between is covered', keys.every((k, i) => i === 0 || k === keys[i - 1] + 1));
+    check('a 4-string bass low E is there', keys.includes(28));
+    check('drop tunings are covered down to drop A', keys.includes(33) && keys.includes(35) && keys.includes(38));
+    const gaps = keys.filter(key => ['p', 'mf', 'f'].some(v => !(shipped.map.notes[key]?.[v]?.length > 0)));
+    check('every note has all three loudnesses', gaps.length === 0, gaps.map(noteName).join(', '));
 
-const app = await _electron.launch({ args: ['.'], cwd: APP_DIR });
-const page = await app.firstWindow();
-await page.waitForLoadState('domcontentloaded');
+    console.log('=== Every recording, measured as it is played ===');
+    // Its return value would be the bundle itself, which cannot be sent back.
+    await page.evaluate(`${measuringCode}; window.__recordingPitch = recordingPitch; undefined;`);
+    const measured = await page.evaluate(async notesByKey => {
+        const { recordingError, octavesOff } = window.__recordingPitch;
+        const context = new OfflineAudioContext(1, 1, 48000);
+        const jobs = Object.entries(notesByKey).flatMap(([key, byVelocity]) =>
+            Object.entries(byVelocity).map(([velocity, files]) => ({ key: Number(key), velocity, files })));
+        const results = [];
+        const seen = new Set();
+        const work = async () => {
+            while (jobs.length > 0) {
+                const { key, velocity, files } = jobs.shift();
+                // The app steps through a note's takes in the map's order, from the first.
+                for (const file of files) {
+                    try {
+                        const bytes = await window.unstrung.getGuitarSampleAudio(key, velocity);
+                        if (seen.has(file)) continue;
+                        seen.add(file);
+                        const buffer = await context.decodeAudioData(
+                            bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+                        const samples = buffer.getChannelData(0);
+                        results.push({
+                            key, file, error: recordingError(samples, buffer.sampleRate, key),
+                            octaves: octavesOff(samples, buffer.sampleRate, key)
+                        });
+                    } catch (error) {
+                        results.push({ key, file, failed: error.message });
+                    }
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: 6 }, work));
+        return results;
+    }, shipped.map.notes);
 
-console.log('=== The pooled range the app reports ===');
-const notes = await page.evaluate(() => window.unstrung.getGuitarSampleNotes());
-const keys = notes.map(n => n.key).sort((a, b) => a - b);
-console.log(`  ${keys.length} notes, ${noteName(keys[0])} (${keys[0]}) to ${noteName(keys.at(-1))} (${keys.at(-1)})`);
-check('reaches the low B of a 5-string bass', keys[0] === 23, `lowest is ${noteName(keys[0])}`);
-check('still reaches the top of the guitar', keys.at(-1) === 86, `highest is ${noteName(keys.at(-1))}`);
-check('every semitone in between is covered',
-    keys.every((k, i) => i === 0 || k === keys[i - 1] + 1),
-    keys.length === keys.at(-1) - keys[0] + 1 ? 'no gaps' : 'gap found');
-check('a 4-string bass low E is there', keys.includes(28));
-check('drop tunings are covered down to drop A', keys.includes(33) && keys.includes(35) && keys.includes(38));
+    const { borrowed, cents } = JSON.parse(await readFile(TUNING_PATH, 'utf8'));
+    const wavName = file => file.replace(/^samples\//, '').replace(/\.opus$/, '.wav');
+    const list = results => results.slice(0, 12).map(r => path.basename(r.file)).join(', ');
 
-console.log('\n=== The audio each key returns actually sounds at that pitch ===');
-// Two from the bass, one either side of the seam, one from the guitar.
-for (const key of [23, 28, 35, 39, 40, 52]) {
-    const bytes = await page.evaluate(async k =>
-        [...await window.unstrung.getGuitarSampleAudio(k, 'mf', 3)], key);
-    const freq = fundamentalOf(Buffer.from(bytes));
-    const measured = 69 + 12 * Math.log2(freq / 440);
-    const off = measured - key;
-    check(`key ${key} (${noteName(key)}) sounds ${freq.toFixed(2)} Hz`,
-        Math.abs(off) < 0.35, `${off >= 0 ? '+' : ''}${off.toFixed(2)} semitones from ${noteName(key)}`);
-}
+    const broken = measured.filter(r => r.failed);
+    for (const r of broken.slice(0, 5)) console.log(`        ${r.file}: ${r.failed}`);
+    check('every recording loads and decodes', broken.length === 0, `${measured.length - broken.length} of ${measured.length}`);
+    check('every recording measured is one that was tuned, and none is missing',
+        measured.length === Object.keys(cents).length && measured.every(r => wavName(r.file) in cents));
 
-console.log('\n=== Every velocity is present across the seam ===');
-for (const key of [28, 39, 40]) {
-    for (const velocity of ['p', 'mf', 'f']) {
-        const ok = await page.evaluate(async ({ k, v }) => {
-            try {
-                const audio = await window.unstrung.getGuitarSampleAudio(k, v, 1);
-                return audio.length > 1000;
-            } catch { return false; }
-        }, { k: key, v: velocity });
-        check(`key ${key} has a "${velocity}" sample`, ok);
-    }
+    // One take that dies away may read an octave up. A note mapped wrongly reads so in all of them.
+    const wrongOctave = keys.filter(key => {
+        const takes = measured.filter(r => r.key === key && !r.failed);
+        return takes.filter(r => r.octaves === 0).length <= takes.length / 2;
+    });
+    check('every note sounds in its own octave', wrongOctave.length === 0, wrongOctave.map(noteName).join(', '));
+
+    const unread = measured.filter(r => !r.failed && !r.error && !borrowed.includes(wavName(r.file)));
+    check('every recording can be read, bar those listed as not', unread.length === 0, list(unread));
+    const read = measured.filter(r => r.error && !borrowed.includes(wavName(r.file)));
+    const out = read.filter(r => Math.abs(r.error.cents) > MOST_CENTS_OUT);
+    for (const r of out) console.log(`        ${r.file} (${noteName(r.key)}): ${r.error.cents.toFixed(1)} cents`);
+    const sizes = read.map(r => Math.abs(r.error.cents)).sort((a, b) => a - b);
+    check(`every recording is within ${MOST_CENTS_OUT} cents of its note`, read.length > 0 && out.length === 0,
+        `${read.length} read, typically ${sizes[sizes.length >> 1]?.toFixed(2)} cents out, at most ${sizes.at(-1)?.toFixed(2)}`);
+} finally {
+    await close();
 }
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
-await app.close();
 process.exit(failures === 0 ? 0 : 1);

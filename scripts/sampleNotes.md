@@ -28,8 +28,18 @@ check its sfz key numbers against the sound before trusting them.
 
 `scripts/progressions/verify-sample-range.mjs` measures the recordings themselves
 to confirm each key in the map sounds at the pitch it claims.
-Run it after any change to the sample map or to the fetch script.
+Run it after any change to the sample map, the tuning or the fetch script.
 It is the only check that would catch an octave error like the one above.
+With `--packaged` it checks the packaged app in `release/win-unpacked` instead of the source.
+
+## Tuning
+
+The recordings are up to 25 cents out of tune as they were made.
+`npm run measure:tuning` measures each one and writes `src/assets/samples/tuning.json`,
+and `scripts/build-web-audio.mjs` corrects each as it encodes it.
+The WAVs are never changed.
+Run it when recordings are added or changed, and look at what it lists before committing the file.
+`docs/steel-string-guitar.md` has the reasoning.
 
 ## The split point
 

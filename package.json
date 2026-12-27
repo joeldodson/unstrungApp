@@ -10,16 +10,17 @@
     "build:chords": "node scripts/build-chord-library.mjs",
     "build:help": "node scripts/build-help.mjs",
     "build:icons": "electron scripts/build-icons.js",
-    "start": "npm run build:renderer && electron .",
+    "start": "npm run build:web-audio && npm run build:renderer && electron .",
     "build:web-audio": "node scripts/build-web-audio.mjs",
-    "start:web-audio": "npm run build:renderer && electron . --web-audio",
+    "start:wav-audio": "npm run build:web-audio && npm run build:renderer && electron . --wav-audio",
+    "measure:tuning": "node scripts/audio/measure-tuning.mjs",
     "build:test-songs": "node scripts/build-test-songs.mjs",
     "build:web": "node scripts/build-web-audio.mjs && node scripts/build-web.mjs",
     "serve:web": "node scripts/serve-web.mjs",
     "postinstall": "npm run build:renderer",
     "test": "node scripts/run-checks.mjs",
     "test:songs": "node scripts/run-checks.mjs --songs",
-    "dist": "npm run build:help && npm run build:renderer && electron-builder --win nsis portable"
+    "dist": "npm run build:web-audio && npm run build:help && npm run build:renderer && electron-builder --win nsis portable"
   },
   "devDependencies": {
     "@coderline/alphatab": "^1.8.4",
@@ -41,6 +42,9 @@
       "src/renderer/**/*",
       "src/shared/**/*",
       "src/assets/**/*",
+      "!src/assets/samples/**",
+      "!src/assets/speech/**",
+      "dist-web/audio/**/*",
       "package.json"
     ],
     "win": {

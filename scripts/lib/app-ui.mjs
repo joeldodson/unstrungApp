@@ -19,11 +19,16 @@ const { _electron } = await import(pathToFileURL(path.join(APP_DIR, 'node_module
  *
  * `close` ends the app without waiting on any question it would ask, such as about unsaved
  * changes, and removes the profile.
+ *
+ * `packaged` starts release/win-unpacked, which npm run dist makes, instead of the source tree.
  */
-export async function launchApp({ args = [], env = {} } = {}) {
+export async function launchApp({ args = [], env = {}, packaged = false } = {}) {
     const profile = await mkdtemp(path.join(tmpdir(), 'unstrung-verify-'));
     const app = await _electron.launch({
-        args: ['.', ...args], cwd: APP_DIR, env: { ...process.env, UNSTRUNG_TEST_PROFILE: profile, ...env }
+        ...(packaged
+            ? { executablePath: path.join(APP_DIR, 'release', 'win-unpacked', 'Unstrung.exe'), args }
+            : { args: ['.', ...args], cwd: APP_DIR }),
+        env: { ...process.env, UNSTRUNG_TEST_PROFILE: profile, ...env }
     });
     const page = await app.firstWindow();
     await page.waitForLoadState('domcontentloaded');

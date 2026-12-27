@@ -74,6 +74,7 @@ would become on the web:
   history is rewritten, which breaks every existing clone. It becomes worth doing if the Microsoft
   Store work resumes or a web version is built. A reasonable first step is a build-time encode into
   a parallel folder and a hidden setting to switch between them, so Joel can compare by ear.
+  Done 2026-12-26, with the recordings tuned as well: see `steel-string-guitar.md`.
 
 #### Encoded, 2026-10-02
 
@@ -95,9 +96,9 @@ Built as the first step of putting Unstrung on eyesunstrung.vip.
   levels within 5 percent. Waveform signal-to-noise ratio is 24 to 41 dB for the instruments and
   12 to 15 dB for speech; Opus is a perceptual codec and does not try to keep the waveform, so these
   numbers do not judge how it sounds. Joel's ears do.
-- `npm run start:web-audio` runs the desktop app with `--web-audio`, reading every sample and
-  spoken name from the Opus copies instead of the WAVs. Run `npm run build:web-audio` first. If
-  speech sounds poor, 48 kbps would cost about another 1.5 MB.
+- `npm run start:web-audio` ran the desktop app on the Opus copies instead of the WAVs. Since
+  2026-12-26 the desktop app always plays them, and `npm run start:wav-audio` plays the WAVs for
+  comparing. If speech sounds poor, 48 kbps would cost about another 1.5 MB.
 - **Listened to, 2026-10-03.** Joel compared them on a throwaway branch with a dialog that played
   each take as WAV and then as Opus: every note from B0 to D6, and 20 strummed chords from
   generated progressions in C major and A minor. He could not hear a difference. 96 kbps stays.
