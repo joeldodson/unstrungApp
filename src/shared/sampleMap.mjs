@@ -6,7 +6,7 @@
  * the web version to play from. Text in, plain objects out: no file access here.
  */
 
-import { recordingName } from './recordingChoice.mjs';
+import { ANY_LOUDNESS, recordingName } from './recordingChoice.mjs';
 
 /**
  * Parses the <region> blocks of an .sfz map, honoring opcodes set on an enclosing <group> header
@@ -58,14 +58,17 @@ export function parseSfzRegions(text) {
 // "f" have 4 for most notes and 2 for the ten highest; the bass has 4 throughout. The bass also
 // records an "mp" tier, which nothing here can ask for and which is therefore not bundled.
 const NORMAL_SAMPLE = /_(p|mf|f)_rr\d+\.wav$/i;
+// The Gretsch's hammer-ons, staccato and releases are at one loudness: hammer_a3_rr1.wav.
+const TECHNIQUE_SAMPLE = /_rr\d+\.wav$/i;
 
 /**
  * Groups the regions of one or more maps by the recording each is a take of, each list in the
  * round-robin order the pack specifies.
  *
- * `sources` is a list of { instrument, regions, base }: `instrument` is the one the pack recorded, and
- * `base` is whatever a region's sample path resolves against, carried on each entry so two packs keep
- * their own layouts and neither is rewritten.
+ * `sources` is a list of { instrument, technique, regions, base }: `instrument` is the one the pack
+ * recorded, `technique` how its notes were played, left out where they were picked, and `base` is
+ * whatever a region's sample path resolves against, carried on each entry so two packs keep their own
+ * layouts and neither is rewritten.
  * Note that a cycle can revisit the same file: several notes alternate two recordings across four
  * sequence positions, so a "4 round robin" note does not necessarily have four distinct takes.
  *
@@ -73,11 +76,13 @@ const NORMAL_SAMPLE = /_(p|mf|f)_rr\d+\.wav$/i;
  */
 export function buildSampleMap(sources) {
     const byName = new Map();
-    for (const { instrument, regions, base } of sources) {
+    for (const { instrument, technique, regions, base } of sources) {
         for (const region of regions) {
-            const match = region.sample.match(NORMAL_SAMPLE);
+            const match = region.sample.match(technique ? TECHNIQUE_SAMPLE : NORMAL_SAMPLE);
             if (!match) continue;
-            const name = recordingName({ instrument, midi: region.key, velocity: match[1].toLowerCase() });
+            const name = recordingName({
+                instrument, technique, midi: region.key, velocity: technique ? ANY_LOUDNESS : match[1].toLowerCase()
+            });
             if (!byName.has(name)) byName.set(name, []);
             byName.get(name).push({ ...region, base });
         }

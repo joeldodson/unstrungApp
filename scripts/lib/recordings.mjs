@@ -5,7 +5,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { BASS, GREEN_GRETSCH, recordedPitch } from '../../src/shared/recordingChoice.mjs';
+import { BASS, GREEN_GRETSCH, HAMMER_ON, RELEASE, STACCATO, recordedPitch } from '../../src/shared/recordingChoice.mjs';
 import { parseSfzRegions, buildSampleMap } from '../../src/shared/sampleMap.mjs';
 
 export const ASSETS_ROOT = path.join(import.meta.dirname, '..', '..', 'src', 'assets');
@@ -16,13 +16,19 @@ export const TUNING_PATH = path.join(ASSETS_ROOT, 'samples', 'tuning.json');
 /** The notes scripts/make-recordings.mjs makes, by name. */
 export const MADE_MAP_PATH = path.join(ASSETS_ROOT, 'samples', 'made.json');
 
-// Each pack's instrument, its folder of maps, which the sample paths in a map are relative to, and the
-// map used.
+const GRETSCH_PROGRAMS = 'samples/green-gretsch/Programs';
+const greenMap = name => `modules/maps_green/${name}.sfz`;
+
+// Each pack's instrument, how its notes were played where they were not picked, its folder of maps, which
+// the sample paths in a map are relative to, and the map used.
 // The keys of both are sounding pitch. That is how the guitar pack ships; the bass pack's own maps
 // are an octave above sounding, being written for bass notation, and scripts/fetch-bass-samples.mjs
 // corrects them when it writes the map read here.
 const SAMPLE_MAPS = [
-    { instrument: GREEN_GRETSCH, programsDir: 'samples/green-gretsch/Programs', map: 'modules/maps_green/ord.sfz' },
+    { instrument: GREEN_GRETSCH, programsDir: GRETSCH_PROGRAMS, map: greenMap('ord') },
+    { instrument: GREEN_GRETSCH, technique: HAMMER_ON, programsDir: GRETSCH_PROGRAMS, map: greenMap('hammer') },
+    { instrument: GREEN_GRETSCH, technique: STACCATO, programsDir: GRETSCH_PROGRAMS, map: greenMap('stac') },
+    { instrument: GREEN_GRETSCH, technique: RELEASE, programsDir: GRETSCH_PROGRAMS, map: greenMap('rel_nodecay_tp') },
     { instrument: BASS, programsDir: 'samples/black-and-blue-bass/Programs', map: 'modules/maps_black/reg.sfz' }
 ];
 
@@ -34,9 +40,9 @@ const regionFile = region => path.resolve(region.base, region.sample.replace(/\\
 /** The takes of every recording in the packs, as WAV paths in round-robin order, by recording name. */
 export async function packTakesByName() {
     const sources = [];
-    for (const { instrument, programsDir, map } of SAMPLE_MAPS) {
+    for (const { instrument, technique, programsDir, map } of SAMPLE_MAPS) {
         const base = path.join(ASSETS_ROOT, programsDir);
-        sources.push({ instrument, regions: parseSfzRegions(await fs.readFile(path.join(base, map), 'utf8')), base });
+        sources.push({ instrument, technique, regions: parseSfzRegions(await fs.readFile(path.join(base, map), 'utf8')), base });
     }
     return new Map([...buildSampleMap(sources)].map(([name, regions]) => [name, regions.map(regionFile)]));
 }

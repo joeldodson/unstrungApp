@@ -1,7 +1,8 @@
-// Checks that a dead note damps its string in the audio track: it sounds nothing, but whatever that
+// Checks that a dead note damps its string in the audio track: it is not a note, but whatever that
 // string was ringing stops where the dead note falls in the sweep, and strings it does not touch
 // ring on. Until 2026-11-12 dead notes were skipped outright, so a muted strum let the chord before
-// it ring straight through. docs/one-player.md, decision 13; rule 4 in src/shared/audioTrack.mjs.
+// it ring straight through. docs/one-player.md, decision 13; rule 4 in src/shared/audioTrack.mjs. The release
+// that is heard where it damps is checked in scripts/audio/check-techniques.mjs.
 //
 // Builds its scores from alphaTex, so it needs no song files.
 //
@@ -30,6 +31,8 @@ function trackOf(bars) {
 }
 const G = '(3.6 2.5 0.4 0.3 0.2 3.1)';
 const CHUCK = '(x.6 x.5 x.4 x.3 x.2 x.1)';
+/** A selection's notes, without the releases of its dead ones. */
+const notesInRange = (track, range) => ringLengthsInRange(track, range).filter(n => !n.release);
 const ms = seconds => seconds === null ? 'null' : `${Math.round(seconds * 1000)}`;
 const rings = notes => notes.map(n => `${n.string}:${ms(n.ringSeconds ?? n.ringFinal)}`).join(' ');
 
@@ -78,7 +81,7 @@ console.log('\nA selection played on its own or repeated');
 // Measure 1 opens with a chuck and strums on beat 2; measure 2 strums on beat 1 and is damped on 3.
 track = trackOf([`${CHUCK}.4 ${G}.4 r.2`, `${G}.4 r.4 ${CHUCK}.4 r.4`]);
 const measure1 = { startSeconds: 0, endSeconds: 4 };
-let notes = ringLengthsInRange(track, measure1);
+let notes = notesInRange(track, measure1);
 check('rings out on the last time through, nothing damping it after', notes.every(n => n.ringFinal === null),
     notes.map(n => ms(n.ringFinal)).join(' '));
 // Repeating, each string is damped by the chuck at the top of the next time through, at its own
@@ -87,16 +90,16 @@ check('is damped by the chuck at the top when it repeats', notes.every(n => Math
     notes.map(n => ms(n.ringLoop)).join(' '));
 
 const measure2 = { startSeconds: 4, endSeconds: 8 };
-notes = ringLengthsInRange(track, measure2);
+notes = notesInRange(track, measure2);
 check('is damped within the selection either way', notes.every(n => Math.abs(n.ringFinal - 2) < 1e-6 &&
     Math.abs(n.ringLoop - 2) < 1e-6), notes.map(n => `${ms(n.ringFinal)}/${ms(n.ringLoop)}`).join(' '));
 
-const both = ringLengthsInRange(track, { startSeconds: 0, endSeconds: 8 });
+const both = notesInRange(track, { startSeconds: 0, endSeconds: 8 });
 const firstStrum = both.filter(n => n.startSeconds < 4);
 check('across both, the first strum rings until the second', firstStrum.every(n => Math.abs(n.ringFinal - 3) < 1e-6),
     firstStrum.map(n => ms(n.ringFinal)).join(' '));
 
-notes = ringLengthsInRange(track, { startSeconds: 4, endSeconds: 6 });
+notes = notesInRange(track, { startSeconds: 4, endSeconds: 6 });
 check('a dead note outside the selection damps nothing in it', notes.every(n => n.ringFinal === null),
     notes.map(n => ms(n.ringFinal)).join(' '));
 

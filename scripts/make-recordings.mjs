@@ -16,7 +16,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import ffmpegPath from 'ffmpeg-static';
-import { BASS, GREEN_GRETSCH, recordingName } from '../src/shared/recordingChoice.mjs';
+import {
+    ANY_LOUDNESS, BASS, GREEN_GRETSCH, HAMMER_ON, RELEASE, STACCATO, recordingName
+} from '../src/shared/recordingChoice.mjs';
 import { ASSETS_ROOT, MADE_MAP_PATH, assetPath, packTakesByName } from './lib/recordings.mjs';
 import { wavFormat } from './tuner/wav.mjs';
 
@@ -30,6 +32,8 @@ const B1 = 35, E2 = 40, E4 = 64, G4 = 67;
 const MAKE = [
     // A guitar tuned down, to the lowest string of a seven-string.
     ...LOUDNESSES.map(velocity => ({ from: { instrument: GREEN_GRETSCH, midi: E2, velocity }, notes: range(B1, E2 - 1) })),
+    ...[HAMMER_ON, STACCATO, RELEASE].map(technique => (
+        { from: { instrument: GREEN_GRETSCH, technique, midi: E2, velocity: ANY_LOUDNESS }, notes: range(B1, E2 - 1) })),
     // The top three frets of a 24-fret bass.
     ...LOUDNESSES.map(velocity => ({ from: { instrument: BASS, midi: E4, velocity }, notes: range(E4 + 1, G4) }))
 ];

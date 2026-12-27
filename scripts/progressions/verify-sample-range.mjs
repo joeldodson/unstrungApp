@@ -18,7 +18,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
-import { recordedPitches, recordingFor } from '../../src/shared/recordingChoice.mjs';
+import { HAMMER_ON, RELEASE, STACCATO, recordedPitches, recordingFor } from '../../src/shared/recordingChoice.mjs';
 import { APP_DIR, launchApp } from '../lib/app-ui.mjs';
 import { TUNING_PATH } from '../lib/recordings.mjs';
 
@@ -66,8 +66,8 @@ try {
     check('every semitone in between is covered', keys.every((k, i) => i === 0 || k === keys[i - 1] + 1));
     check('a 4-string bass low E is there', keys.includes(28));
     check('drop tunings are covered down to drop A', keys.includes(33) && keys.includes(35) && keys.includes(38));
-    const asked = keys.flatMap(midi => ['p', 'mf', 'f'].flatMap(velocity =>
-        ['guitar', 'bass'].map(kind => recordingFor({ midi, velocity }, { kind }))));
+    const asked = keys.flatMap(midi => ['p', 'mf', 'f'].flatMap(velocity => ['guitar', 'bass'].flatMap(kind =>
+        ['normal', HAMMER_ON, STACCATO, RELEASE].map(technique => recordingFor({ midi, velocity, technique }, { kind })))));
     const gaps = asked.filter(name => !(shipped.map.recordings[name]?.length > 0));
     check('every note has all three loudnesses', gaps.length === 0, gaps.join(', '));
     check('and there is no recording that nothing asks for', names.every(name => asked.includes(name)),
@@ -77,7 +77,7 @@ try {
     // Its return value would be the bundle itself, which cannot be sent back.
     await page.evaluate(`${measuringCode}; window.__recordingPitch = recordingPitch; undefined;`);
     const measured = await page.evaluate(async recordings => {
-        const { recordingError, octavesOff } = window.__recordingPitch;
+        const { recordingError, struckError, octavesOff } = window.__recordingPitch;
         const context = new OfflineAudioContext(1, 1, 48000);
         const jobs = Object.entries(recordings).map(([name, files]) => ({ name, key: Number(name.split('/').at(-2)), files }));
         const results = [];
@@ -93,9 +93,11 @@ try {
                         const buffer = await context.decodeAudioData(
                             bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
                         const samples = buffer.getChannelData(0);
+                        const staccato = name.includes('/staccato/');
                         results.push({
-                            key, name, file, error: recordingError(samples, buffer.sampleRate, key),
-                            octaves: octavesOff(samples, buffer.sampleRate, key)
+                            key, name, file, error: staccato ? null : recordingError(samples, buffer.sampleRate, key),
+                            struck: staccato ? struckError(samples, buffer.sampleRate, key) : null,
+                            octaves: octavesOff(samples, buffer.sampleRate, key, { struck: !name.includes('/normal/') })
                         });
                     } catch (error) {
                         results.push({ key, name, file, failed: error.message });
@@ -118,11 +120,22 @@ try {
         measured.length === Object.keys(cents).length && measured.every(r => wavName(r.file) in cents));
 
     // One take that dies away may read an octave up. A note mapped wrongly reads so in all of them.
-    const notes = Map.groupBy(measured.filter(r => !r.failed), r => r.name.slice(0, r.name.lastIndexOf('/')));
+    // A release has no note in it to read.
+    const notes = Map.groupBy(measured.filter(r => !r.failed && !r.name.includes('/release/')), r => r.name.slice(0, r.name.lastIndexOf('/')));
     const wrongOctave = [...notes].filter(([, takes]) => takes.filter(r => r.octaves === 0).length <= takes.length / 2);
     check('every note of every instrument sounds in its own octave', wrongOctave.length === 0, wrongOctave.map(([note]) => note).join(', '));
 
-    const unread = measured.filter(r => !r.failed && !r.error && !borrowed.includes(wavName(r.file)));
+    // A staccato note is tuned by the middle of its takes, read as they are struck.
+    const staccato = Map.groupBy(measured.filter(r => r.struck !== null && r.struck !== undefined && !borrowed.includes(wavName(r.file))), r => r.name);
+    const middles = [...staccato].map(([name, takes]) => {
+        const sorted = takes.map(r => r.struck).sort((a, b) => a - b);
+        return { name, cents: (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2 };
+    });
+    const outOfTune = middles.filter(({ cents }) => Math.abs(cents) > MOST_CENTS_OUT);
+    check(`every staccato note read is within ${MOST_CENTS_OUT} cents as it is struck`, middles.length > 0 && outOfTune.length === 0,
+        `${middles.length} notes, at most ${Math.max(...middles.map(m => Math.abs(m.cents))).toFixed(2)}${outOfTune.map(m => `; ${m.name} ${m.cents.toFixed(1)}`).join('')}`);
+
+    const unread = measured.filter(r => !r.failed && !r.error && r.struck === null && !borrowed.includes(wavName(r.file)));
     check('every recording can be read, bar those listed as not', unread.length === 0, list(unread));
     const read = measured.filter(r => r.error && !borrowed.includes(wavName(r.file)));
     const out = read.filter(r => Math.abs(r.error.cents) > MOST_CENTS_OUT);

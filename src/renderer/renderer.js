@@ -9,7 +9,7 @@ import {
     DEFAULT_STRUM_SPACING_MS
 } from '../shared/audioTrack.mjs';
 import {
-    assignTakes, recordingFor, recordedPitches, recordingName, takeOf, BASS, GREEN_GRETSCH
+    assignTakes, recordingFor, recordedPitches, recordingName, takeOf, ANY_LOUDNESS, BASS, GREEN_GRETSCH
 } from '../shared/recordingChoice.mjs';
 import { silentWav } from '../shared/silentWav.mjs';
 import helpContent from '../assets/help/help-content.json';
@@ -702,6 +702,7 @@ window.unstrung.onFileOpenError(handleFileOpenError);
 // --- Green Gretsch guitar sample playback (Tools menu) ---
 const guitarSamplesDialog = document.getElementById('guitar-samples-dialog');
 const guitarSamplesInstrumentSelect = document.getElementById('guitar-samples-instrument-select');
+const guitarSamplesTechniqueSelect = document.getElementById('guitar-samples-technique-select');
 const guitarSamplesVelocitySelect = document.getElementById('guitar-samples-velocity-select');
 const guitarSamplesRoundRobinSelect = document.getElementById('guitar-samples-roundrobin-select');
 const guitarSamplesDurationInput = document.getElementById('guitar-samples-duration-input');
@@ -710,13 +711,17 @@ const guitarSamplesStatusElement = document.getElementById('guitar-samples-statu
 const guitarSamplesPlayButton = document.getElementById('guitar-samples-play-button');
 const guitarSamplesOkButton = document.getElementById('guitar-samples-ok-button');
 
-const GUITAR_SAMPLES_PLAY_LABEL = 'Play Normal Notes';
+const GUITAR_SAMPLES_PLAY_LABEL = 'Play Notes';
 const GUITAR_SAMPLES_STOP_LABEL = 'Stop';
 
-// The most round robins there are of any note. The Gretsch's soft notes have only 2.
-const MAX_ROUND_ROBINS = {
-    [GREEN_GRETSCH]: { p: 2, mf: 4, f: 4 },
-    [BASS]: { p: 4, mf: 4, f: 4 }
+// What each instrument has recorded, by technique and loudness, with the most round robins there are of any
+// note. The Gretsch's soft notes have only 2.
+const RECORDED_SETS = {
+    [GREEN_GRETSCH]: {
+        normal: { p: 2, mf: 4, f: 4 },
+        'hammer-on': { [ANY_LOUDNESS]: 2 }, staccato: { [ANY_LOUDNESS]: 4 }, release: { [ANY_LOUDNESS]: 4 }
+    },
+    [BASS]: { normal: { p: 4, mf: 4, f: 4 } }
 };
 
 let recordings = null;
@@ -731,6 +736,8 @@ const GUITAR_SAMPLES_RING_MULTIPLE = 3;
 const GUITAR_SAMPLES_RELEASE_SECONDS = 0.25; // musical fade at the end of a note's ring
 const GUITAR_SAMPLES_STOP_FADE_SECONDS = 0.04; // quick fade when the user presses Stop
 const GUITAR_SAMPLES_GAIN = 0.7;
+// Hammer-ons and releases begin in the middle of a sound, and would click without it.
+const GUITAR_SAMPLES_FADE_IN_SECONDS = 0.01;
 
 let guitarSamplesContext = null;
 let guitarSamplesMasterGain = null;
@@ -769,8 +776,22 @@ async function loadRecordingsOnce() {
     return recordings;
 }
 
-function populateRoundRobinOptions() {
-    const max = MAX_ROUND_ROBINS[guitarSamplesInstrumentSelect.value][guitarSamplesVelocitySelect.value];
+/** What the dialog's choices come to: { instrument, technique, velocity }, as recordingName takes them. */
+function guitarSamplesChoice() {
+    const instrument = guitarSamplesInstrumentSelect.value;
+    const technique = guitarSamplesTechniqueSelect.value;
+    const sets = RECORDED_SETS[instrument];
+    return Object.hasOwn(sets[technique] ?? {}, ANY_LOUDNESS)
+        ? { instrument, technique, velocity: ANY_LOUDNESS }
+        : { instrument, technique: 'normal', velocity: guitarSamplesVelocitySelect.value };
+}
+
+/** Shows only the choices the instrument and the technique leave, and how many round robins there are. */
+function updateGuitarSamplesChoices() {
+    const { instrument, technique, velocity } = guitarSamplesChoice();
+    guitarSamplesTechniqueSelect.closest('p').hidden = Object.keys(RECORDED_SETS[instrument]).length === 1;
+    guitarSamplesVelocitySelect.closest('p').hidden = velocity === ANY_LOUDNESS;
+    const max = RECORDED_SETS[instrument][technique][velocity];
     const previousValue = Number(guitarSamplesRoundRobinSelect.value) || 1;
     guitarSamplesRoundRobinSelect.replaceChildren();
     for (let i = 1; i <= max; i++) {
@@ -822,7 +843,8 @@ function scheduleGuitarSampleNote(buffer, at, ringSeconds, masterGain) {
 
     const release = Math.min(GUITAR_SAMPLES_RELEASE_SECONDS, ringSeconds / 2);
     const gain = context.createGain();
-    gain.gain.setValueAtTime(GUITAR_SAMPLES_GAIN, at);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(GUITAR_SAMPLES_GAIN, at + GUITAR_SAMPLES_FADE_IN_SECONDS);
     gain.gain.setValueAtTime(GUITAR_SAMPLES_GAIN, at + ringSeconds - release);
     gain.gain.linearRampToValueAtTime(0, at + ringSeconds);
 
@@ -834,8 +856,7 @@ function scheduleGuitarSampleNote(buffer, at, ringSeconds, masterGain) {
 
 async function playGuitarSamples() {
     const myToken = guitarSamplesPlaybackToken;
-    const instrument = guitarSamplesInstrumentSelect.value;
-    const velocity = guitarSamplesVelocitySelect.value;
+    const { instrument, technique, velocity } = guitarSamplesChoice();
     const roundRobinCount = Number(guitarSamplesRoundRobinSelect.value) || 1;
     const announceNoteNames = guitarSamplesAnnounceCheckbox.checked;
 
@@ -855,8 +876,8 @@ async function playGuitarSamples() {
 
     const all = await loadRecordingsOnce();
     if (myToken !== guitarSamplesPlaybackToken) return;
-    const notes = recordedPitches(Object.keys(all).filter(name => name.startsWith(`${instrument}/`)))
-        .map(midi => ({ label: pitchName(midi), recording: recordingName({ instrument, midi, velocity }) }));
+    const notes = recordedPitches(Object.keys(all).filter(name => name.startsWith(`${instrument}/${technique}/`)))
+        .map(midi => ({ label: pitchName(midi), recording: recordingName({ instrument, technique, midi, velocity }) }));
 
     // One entry for each note and take, in the order the pack steps through its takes.
     const sequence = notes.flatMap(note => Array.from({ length: roundRobinCount }, (_, take) =>
@@ -898,8 +919,9 @@ async function playGuitarSamples() {
     }
 }
 
-guitarSamplesInstrumentSelect.addEventListener('change', populateRoundRobinOptions);
-guitarSamplesVelocitySelect.addEventListener('change', populateRoundRobinOptions);
+for (const select of [guitarSamplesInstrumentSelect, guitarSamplesTechniqueSelect, guitarSamplesVelocitySelect]) {
+    select.addEventListener('change', updateGuitarSamplesChoices);
+}
 
 guitarSamplesPlayButton.addEventListener('click', () => {
     const wasPlaying = guitarSamplesPlayButton.getAttribute('aria-pressed') === 'true';
@@ -937,7 +959,7 @@ guitarSamplesDialog.addEventListener('click', event => {
 
 async function openGuitarSamplesDialog() {
     guitarSamplesDialogOpener = document.activeElement;
-    populateRoundRobinOptions();
+    updateGuitarSamplesChoices();
     guitarSamplesDialog.showModal();
     guitarSamplesDialog.focus();
     guitarSamplesStatusElement.textContent = '';
@@ -2720,7 +2742,10 @@ function deriveAudioTrack(state) {
     let audioTrack = cache.get(cacheKey);
     if (!audioTrack) {
         audioTrack = buildAudioTrack(state.score, state.trackIndex,
-            { targetTempo: state.targetTempo * state.quarterScale, strumSpacingSeconds: strumSpacingSeconds() });
+            {
+                targetTempo: state.targetTempo * state.quarterScale, strumSpacingSeconds: strumSpacingSeconds(),
+                releases: state.releases
+            });
         if (!audioTrack) return audioTrack;
         if (state.recall) setRecallGaps(audioTrack, state.recall);
         resolveRingLengths(audioTrack.notes, audioTrack.stops);
@@ -3137,13 +3162,15 @@ const AUDIO_TRACK_TOPUP_INTERVAL_MS = 3000;
  * `ring` is how long the note sounds from its attack, in seconds, or null to let the recording run
  * out; it fades as it ends either way, briefly where the string is struck again and longer at the
  * tail of a note left to ring. `into` enters a note that was already sounding, that far past its
- * attack. `level` multiplies AUDIO_TRACK_NOTE_GAIN, for an accent.
+ * attack. `level` multiplies AUDIO_TRACK_NOTE_GAIN, for an accent. `skip` leaves out that much of the
+ * recording after its attack and `fadeIn` brings it up over that long, for a note that is not picked:
+ * rules 8 and 10 in audioTrack.mjs.
  *
  * Returns { source, endsAt } for the transport to keep, or null when nothing of the note is left.
  */
-function scheduleGuitarNote(context, destination, buffer, { when, ring, into = 0, level = 1 }) {
+function scheduleGuitarNote(context, destination, buffer, { when, ring, into = 0, level = 1, skip = 0, fadeIn = 0 }) {
     // The recording starts early by its attack, so that much less of it is left after the beat.
-    const recordingLeft = buffer.duration - noteAttackSeconds(buffer);
+    const recordingLeft = buffer.duration - noteAttackSeconds(buffer) - skip;
     const remaining = Math.min(ring ?? recordingLeft, recordingLeft) - into;
     if (remaining <= 0) return null;
 
@@ -3153,10 +3180,13 @@ function scheduleGuitarNote(context, destination, buffer, { when, ring, into = 0
     const ends = when + remaining;
     const fade = ring === null ? AUDIO_TRACK_DECAY_FADE_SECONDS : AUDIO_TRACK_RESTRIKE_FADE_SECONDS;
     source.connect(gain).connect(destination);
-    const begin = startNoteOnAttack(source, when, into);
+    const begin = startNoteOnAttack(source, when, into + skip);
     const gainLevel = AUDIO_TRACK_NOTE_GAIN * level;
-    gain.gain.setValueAtTime(gainLevel, begin);
-    gain.gain.setValueAtTime(gainLevel, Math.max(when, ends - fade));
+    // Not where it was already sounding, which is entered past its beginning.
+    const rise = into > 0 ? 0 : Math.min(fadeIn, remaining / 2);
+    gain.gain.setValueAtTime(rise > 0 ? 0 : gainLevel, begin);
+    if (rise > 0) gain.gain.linearRampToValueAtTime(gainLevel, begin + rise);
+    gain.gain.setValueAtTime(gainLevel, Math.max(when + rise, ends - fade));
     gain.gain.linearRampToValueAtTime(0, ends);
     source.stop(ends + 0.01);
     return { source, endsAt: ends + 0.01 };
@@ -3202,7 +3232,9 @@ function scheduleAudioTrackChunk(state, { fromSeconds, toSeconds, baseContext, h
             // A note already sounding at the window's start is entered that far in.
             into: Math.max(0, fromSeconds - note.startSeconds),
             // An accent raises the note's level: rule 7 in audioTrack.mjs.
-            level: note.level ?? 1
+            level: note.level ?? 1,
+            skip: note.skip,
+            fadeIn: note.fadeIn
         });
         if (scheduled) transport.sources.push(scheduled);
     }
@@ -4412,8 +4444,8 @@ function summarizeMeasureNumbers(measureNumbers) {
 /** Whether there is no recording for a note. Not known until the list of them is loaded. */
 const unrecorded = note => recordings !== null && takeOf(recordings, note) === undefined;
 
-/** Notes in the measures that play that no bundled recording covers. */
-const unplayableSelectionNotes = state => rangeNotesFor(state).filter(unrecorded);
+/** Notes in the measures that play that no bundled recording covers. A dead note is not one that is missed. */
+const unplayableSelectionNotes = state => rangeNotesFor(state).filter(note => !note.release && unrecorded(note));
 
 /** Whether a note's recording exists but is not here: not asked for yet, or it failed to load. */
 const sampleUnloaded = note => !unrecorded(note) && !noteBuffer(note);
@@ -4503,7 +4535,8 @@ async function prepareAudioTrack(state, { quiet = false } = {}) {
 async function loadAudioTrackSamples(state) {
     const all = await loadRecordingsOnce().catch(() => null);
     if (all) {
-        const files = new Set(state.audioTrack.notes.map(note => takeOf(all, note)).filter(Boolean));
+        const sounds = [...state.audioTrack.notes, ...state.audioTrack.stops.filter(stop => stop.release)];
+        const files = new Set(sounds.map(note => takeOf(all, note)).filter(Boolean));
         await Promise.allSettled([...files].map(loadFullSample));
         keepRecordings(files);
     }
@@ -5131,6 +5164,7 @@ function buildAudioTrackContent(score, track, songItemId, details) {
         // Speaking the next measure's chords, from the chords the file prints: each measure's
         // harmony, carried forward (extractScoreMetadata). Off by default for songs.
         harmonies: track.measures.map(measure => measure.harmony ?? []),
+        releases: true,
         media: true
     });
     state.audioTrack = deriveAudioTrack(state);
@@ -5169,6 +5203,9 @@ function newTrackPlayerState(fields) {
         defaultTempo: DEFAULT_TEMPO,
         quarterScale: 1,
         trackCache: new Map(),
+        // Whether muted notes are heard. Only a song's are: in a progression, Chord Recall and the
+        // pattern preview a muted stroke is a silence. Rule 10 in audioTrack.mjs.
+        releases: false,
         media: false,
         audioTrack: null,
         // Loading the samples has been tried. Whether the measures that play have theirs is asked at

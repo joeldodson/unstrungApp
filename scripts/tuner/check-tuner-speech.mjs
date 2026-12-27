@@ -26,6 +26,7 @@ import { createTunerSpeech, createPluckDetector } from '../../src/shared/tunerSp
 import {
     detectPitch, frequencyToMidi, midiToFrequency, nearestNote, createPitchSmoother, TUNER_MIN_CLARITY
 } from '../../src/shared/pitchDetection.mjs';
+import { recordedTechnique } from '../../src/shared/recordingChoice.mjs';
 import { mappedRecordings } from '../lib/recordings.mjs';
 import { decodeWav } from './wav.mjs';
 
@@ -55,7 +56,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Every recording in the guitar and bass packs for keys from `low` to `high`, as { file, key }. */
 async function packRecordings(low, high) {
-    return (await mappedRecordings()).filter(({ key }) => key >= low && key <= high);
+    return (await mappedRecordings()).filter(({ key, name }) => recordedTechnique(name) === 'normal' && key >= low && key <= high);
 }
 
 console.log('Once it settles');

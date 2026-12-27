@@ -18,6 +18,7 @@ import {
     OCTAVE_DOWN_READINGS
 } from '../../src/shared/pitchDetection.mjs';
 import { TUNINGS } from '../../src/shared/musicTheory.mjs';
+import { recordedTechnique } from '../../src/shared/recordingChoice.mjs';
 import { mappedRecordings } from '../lib/recordings.mjs';
 import { decodeWav } from './wav.mjs';
 
@@ -113,7 +114,7 @@ check('silence reads as nothing', detectPitch(new Float32Array(2048), rate) === 
 console.log('=== The sample packs ===');
 
 // From C2 to A5: the tuner's range, less the top, where the recordings die away quickly.
-const recordings = (await mappedRecordings()).filter(({ key }) => midiToFrequency(key) >= TUNER_MIN_HZ + 5 && key <= 81);
+const recordings = (await mappedRecordings()).filter(({ key, name }) => recordedTechnique(name) === 'normal' && midiToFrequency(key) >= TUNER_MIN_HZ + 5 && key <= 81);
 
 let read = 0;
 let wrongNote = 0;

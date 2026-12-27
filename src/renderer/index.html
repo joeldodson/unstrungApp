@@ -161,7 +161,7 @@
     <dialog id="guitar-samples-dialog" aria-labelledby="guitar-samples-dialog-heading-name"
         aria-describedby="guitar-samples-dialog-description" tabindex="-1">
         <h1 id="guitar-samples-dialog-heading"><span id="guitar-samples-dialog-heading-name">Guitar Samples</span> Dialog Box</h1>
-        <p id="guitar-samples-dialog-description" hidden>Plays the recorded notes from low to high. Instrument, velocity layer, round robins and time between notes, then Play.</p>
+        <p id="guitar-samples-dialog-description" hidden>Plays the recorded notes from low to high. Instrument, technique, velocity layer, round robins and time between notes, then Play.</p>
 
         <p>
             Plays real recorded notes ascending in pitch, using the samples bundled with unstrung.
@@ -169,9 +169,9 @@
         </p>
 
         <p>
-            Each note was recorded at multiple <strong>velocity layers</strong> — how hard the string was
+            Each normal note was recorded at multiple <strong>velocity layers</strong> — how hard the string was
             picked (soft, medium, or loud), which genuinely sound different from each other, not just
-            quieter or louder — and several <strong>round robins</strong>: repeat takes of the same note and
+            quieter or louder, and several <strong>round robins</strong>: repeat takes of the same note and
             velocity, so a repeated note doesn't sound identical every time it's played.
         </p>
 
@@ -194,6 +194,22 @@
             <select id="guitar-samples-instrument-select">
                 <option value="green-gretsch" selected>Green Gretsch guitar, B1 to D6</option>
                 <option value="bass">Bass guitar, B0 to G4</option>
+            </select>
+        </p>
+
+        <p>
+            The Gretsch was also recorded playing hammer-ons, staccato notes and releases, each at one
+            loudness. A release is the short sound of a string being let go. Songs play these where the
+            file marks a hammer-on, a staccato note or a muted note.
+        </p>
+
+        <p>
+            <label for="guitar-samples-technique-select">Technique</label>
+            <select id="guitar-samples-technique-select">
+                <option value="normal" selected>Normal notes</option>
+                <option value="hammer-on">Hammer-ons</option>
+                <option value="staccato">Staccato</option>
+                <option value="release">Releases</option>
             </select>
         </p>
 
@@ -230,7 +246,7 @@
         <p id="guitar-samples-status" role="status" aria-live="polite"></p>
 
         <div class="button-row">
-            <button type="button" id="guitar-samples-play-button" aria-pressed="false">Play Normal Notes</button>
+            <button type="button" id="guitar-samples-play-button" aria-pressed="false">Play Notes</button>
             <button type="button" id="guitar-samples-ok-button">OK</button>
         </div>
     </dialog>

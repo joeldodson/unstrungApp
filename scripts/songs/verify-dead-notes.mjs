@@ -1,6 +1,7 @@
 // Checks in the running app that a dead note damps its string: the strum before a chuck is
-// scheduled to stop at the chuck rather than ring on to the next strum. docs/one-player.md,
-// decision 13; scripts/songs/check-dead-notes.mjs checks the rule itself.
+// scheduled to stop at the chuck rather than ring on to the next strum, and the chuck sounds its
+// strings being let go. docs/one-player.md, decision 13, and rule 10 in src/shared/audioTrack.mjs;
+// scripts/songs/check-dead-notes.mjs checks the rule itself.
 //
 // Drives the Electron app on a scratch profile. Every AudioBufferSourceNode the page starts and
 // stops is recorded, and each note's ring is worked out from where its attack sounds (as
@@ -11,6 +12,7 @@
 //   node scripts/songs/verify-dead-notes.mjs
 
 import { launchApp, openSongFile, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { nameRecordings } from '../lib/recording-names.mjs';
 
 let failures = 0;
 const check = (label, condition, detail = '') => {
@@ -30,14 +32,18 @@ const SONG = ['\\title "Dead Notes"', '\\tempo 60',
 const { app, page, close } = await launchApp();
 try {
     await pause(800);
+    await nameRecordings(page, ['green-gretsch/']);
     await page.evaluate(() => {
         window.__notes = [];
+        window.__releases = [];
         const start = AudioBufferSourceNode.prototype.start;
         const stop = AudioScheduledSourceNode.prototype.stop;
         AudioBufferSourceNode.prototype.start = function (when = 0, offset = 0, ...rest) {
             const buffer = this.buffer;
             // Clicks are 60 ms long; anything longer is a note recording.
-            if (rest.length === 0 && buffer.duration > 0.07) {
+            const name = window.__recordingOf(buffer)?.name ?? '';
+            if (name.includes('/release/')) window.__releases.push({ name, at: when });
+            else if (rest.length === 0 && buffer.duration > 0.07) {
                 const data = buffer.getChannelData(0);
                 const end = Math.min(data.length, Math.round(0.25 * buffer.sampleRate));
                 let peak = 0;
@@ -68,6 +74,7 @@ try {
     await play.click();
 
     const notes = await page.evaluate(() => window.__notes);
+    const releases = await page.evaluate(() => window.__releases);
     const first = Math.min(...notes.map(n => n.attackAt));
     // Rings in seconds, less the 10 ms the page lets a source run past its fade.
     const rings = notes.map(n => ({ beat: Math.round(n.attackAt - first) % 4, ring: n.stopAt - n.attackAt - 0.01 }));
@@ -76,8 +83,13 @@ try {
     const show = list => [...new Set(list.map(r => r.ring.toFixed(3)))].join(', ');
 
     console.log(`${notes.length} notes scheduled`);
-    check('the chuck sounds nothing: only the two strums of each measure are scheduled',
+    check('only the two strums of each measure are notes',
         rings.every(r => r.beat === 0 || r.beat === 2), show(rings));
+    const chuck = releases.slice(0, 6);
+    check('the chuck lets go the six strings of the G, just after beat 2', chuck.length === 6 &&
+        chuck.map(r => r.name.split('/')[2]).join(' ') === '43 47 50 55 59 67' &&
+        chuck.every(r => r.at - first > 0.9 && r.at - first < 1.2),
+    chuck.map(r => `${r.name} ${(r.at - first).toFixed(2)}`).join(', '));
     check('a strum before the chuck stops at it, one second on', onBeat1.length >= 12 &&
         onBeat1.every(r => Math.abs(r.ring - 1) < 0.005), show(onBeat1));
     check('a strum with no chuck after it rings to the next strum, two seconds on', onBeat3.length >= 6 &&

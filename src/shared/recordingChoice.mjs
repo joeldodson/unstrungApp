@@ -62,9 +62,25 @@ export function trackKind(track) {
     return (tuning.length === 4 || tuning.length === 5) && Math.min(...tuning) < LOW_E_MIDI ? 'bass' : 'guitar';
 }
 
+/** Notes played some other way than picked, that a recording can be of. */
+export const HAMMER_ON = 'hammer-on';
+export const STACCATO = 'staccato';
+/** The short sound of a string let go or damped, with no note in it. */
+export const RELEASE = 'release';
+
+// The instruments with recordings of those. They are at one loudness, so their names say "any".
+const TECHNIQUES = { [GREEN_GRETSCH]: [HAMMER_ON, STACCATO, RELEASE] };
+export const ANY_LOUDNESS = 'any';
+
+/** What a recording is of, from its name: 'normal' or one of the techniques. */
+export const recordedTechnique = name => name.split('/')[1];
+
 /**
- * The name of the recording that plays a note, { midi, velocity } and, from a track or a chord,
- * { string, fret }.
+ * The name of the recording that plays a note, { midi, velocity, technique } and, from a track or a
+ * chord, { string, fret }.
+ *
+ * `technique` is how the note is played, if not picked. An instrument with no recording of it plays the
+ * normal one, and `recordedTechnique` tells which it was.
  *
  * `kind` is the kind of track it is in, 'guitar' or 'bass', from `trackKind`. `guitar` is the guitar
  * chosen to play guitar parts; there is only the Gretsch as yet.
@@ -74,9 +90,12 @@ export function trackKind(track) {
  *
  * A note outside the range recorded is named like any other, and no recording has that name.
  */
-export function recordingFor({ midi, velocity }, { kind = 'guitar', guitar = GREEN_GRETSCH } = {}) {
+export function recordingFor({ midi, velocity, technique }, { kind = 'guitar', guitar = GREEN_GRETSCH } = {}) {
     const onBass = kind === 'bass' ? midi <= HIGHEST_BASS_MIDI : midi < LOWEST_GUITAR_MIDI;
-    return recordingName({ instrument: onBass ? BASS : guitar, midi, velocity });
+    const instrument = onBass ? BASS : guitar;
+    return TECHNIQUES[instrument]?.includes(technique)
+        ? recordingName({ instrument, technique, midi, velocity: ANY_LOUDNESS })
+        : recordingName({ instrument, midi, velocity });
 }
 
 /**

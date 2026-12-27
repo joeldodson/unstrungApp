@@ -5,7 +5,7 @@
 // it can run standalone for testing, like scoreMetadata.mjs.
 
 import { scoreTempo } from './tempo.mjs';
-import { assignTakes, recordingFor, trackKind } from './recordingChoice.mjs';
+import { HAMMER_ON, RELEASE, STACCATO, assignTakes, recordedTechnique, recordingFor, trackKind } from './recordingChoice.mjs';
 import { FEELS, feelPairTicks } from './strummingPatterns.mjs';
 
 // alphaTab's tick resolution: a quarter note is 960 ticks, so a 4/4 bar is 3840.
@@ -49,8 +49,8 @@ export const TICKS_PER_QUARTER = 960;
 // 4. A note rings until that same string is struck again or damped, then decays on its own.
 //    Notated duration says when the next attack falls, not when the string stops sounding.
 //
-//    A dead note (x) is the string damped: it sounds nothing, there being no recordings of
-//    deadened strings, but it stops whatever that string was ringing, at its place in the sweep.
+//    A dead note (x) is the string damped. It has no note of its own, but it stops whatever that
+//    string was ringing, at its place in the sweep, and rule 10 says what is heard of that.
 //    Strings it does not touch ring on. Until 2026-11-12 dead notes were skipped outright, so the
 //    strings before rang on through a muted strum. docs/one-player.md, decision 13.
 //
@@ -65,6 +65,24 @@ export const TICKS_PER_QUARTER = 960;
 //    alone, so the accent raises the level within it. Nothing unaccented is softened. Until
 //    2026-11-12 accents were ignored and loudness came from dynamics only. docs/one-player.md,
 //    decision 10.
+//
+// 8. The note a hammer-on or pull-off lands on is not picked. On a higher fret than the note it came
+//    from it is a hammer-on, and plays the guitar's hammer-on recording. On a lower one it is a
+//    pull-off, which nothing recorded has: it plays the normal recording from just past its pick
+//    attack, faded in over a few thousandths of a second. A hammer-on on an instrument with no
+//    recording of them plays that way too.
+//
+// 9. A staccato note is short. It plays the guitar's staccato recording, which ends itself. On an
+//    instrument without, and where rule 8 chose the recording, it is damped at half its written length.
+//
+// 10. A dead note that damps a ringing string plays the guitar's release recording of the note it
+//    stops: the string let go. Where the string was quiet already, as in a run of muted strums, it is
+//    the release at the dead note's own fret. An instrument with no releases is silent there. Only a
+//    song is played so. Progressions, Chord Recall and the pattern preview, whose muted strokes are for
+//    silence, pass `releases` as false.
+//
+// Rules 8 to 10 date from 2026-12-27; until then such notes were played as any other, and dead ones were
+// silent. See How the Gretsch sets would play in docs/steel-string-guitar.md.
 //
 // The strum spacing was a fixed 20 ms here, and 22 ms in chord practice, until 2026-11-12, when it
 // became one setting for every strum: 0 to 50 ms, 20 by default. docs/one-player.md, decision 14.
@@ -116,6 +134,74 @@ function accentLevel(note) {
     if (note.accentuated === ACCENT_HEAVY) return HEAVY_ACCENT_LEVEL;
     if (note.accentuated === ACCENT_NORMAL) return ACCENT_LEVEL;
     return 1;
+}
+
+// Rules 8 to 10. Each of the Gretsch's sets is at one loudness, so the note's dynamic sets its level
+// instead: as loud as a picked note of that dynamic, going by the middle of all the recordings over their
+// first quarter of a second. Recorded, a hammer-on is about as loud as a medium note and a staccato one as
+// a loud note. Releases are put 20 dB below the picked note. All of these are to be set by ear.
+const decibels = value => 10 ** (value / 20);
+const TECHNIQUE_LEVEL = {
+    [HAMMER_ON]: { p: decibels(-15), mf: decibels(-1), f: decibels(6) },
+    [STACCATO]: { p: decibels(-21), mf: decibels(-8), f: 1 },
+    [RELEASE]: { p: decibels(-31), mf: decibels(-18), f: decibels(-10) }
+};
+// Hammer-ons and releases begin in the middle of a sound, and are faded in as the pack fades them.
+const HAMMER_ON_FADE_IN_SECONDS = 0.01;
+const RELEASE_FADE_IN_SECONDS = 0.03;
+// A normal recording standing in for a note that was not picked: how far past its attack it is entered,
+// and how it is faded in.
+const UNPICKED_SKIP_SECONDS = 0.03;
+const UNPICKED_FADE_IN_SECONDS = 0.005;
+// How much of its written length a staccato note sounds, as in alphaTab's own player.
+const STACCATO_LENGTH = 0.5;
+// A string is taken to be ringing this long after it was struck. A recording typically fades to nothing
+// in 4 to 5 seconds.
+const STILL_RINGING_SECONDS = 4;
+
+/** 'hammer-on' or 'pull-off' for the note one lands on, by whether the fret is higher; otherwise null. */
+function slurOf(note) {
+    const from = note.hammerPullOrigin;
+    if (!from || from.fret === note.fret) return null;
+    return note.fret > from.fret ? HAMMER_ON : 'pull-off';
+}
+
+/**
+ * How a note is played, by rules 7 to 9: { recording, level }, and where they apply `skip`, how far past
+ * its attack to enter the recording, `fadeIn`, both in seconds, and `maxRing`, the longest it may sound.
+ */
+function soundOf(note, { midi, velocity }, notatedSeconds, choice) {
+    const slur = slurOf(note);
+    const recording = recordingFor({ midi, velocity, technique: slur ?? (note.isStaccato ? STACCATO : undefined) }, choice);
+    const recorded = recordedTechnique(recording);
+    const sound = { recording, level: accentLevel(note) * (TECHNIQUE_LEVEL[recorded]?.[velocity] ?? 1) };
+    if (recorded === HAMMER_ON) sound.fadeIn = HAMMER_ON_FADE_IN_SECONDS;
+    else if (slur) Object.assign(sound, { skip: UNPICKED_SKIP_SECONDS, fadeIn: UNPICKED_FADE_IN_SECONDS });
+    if (note.isStaccato && recorded !== STACCATO) sound.maxRing = notatedSeconds * STACCATO_LENGTH;
+    return sound;
+}
+
+/**
+ * Rule 10: gives each stop the release it sounds, where the instrument has them. Both lists are in time
+ * order. Such a stop has `release` set, and a recording, take and level like a note's.
+ */
+function addReleases(notes, stops, choice) {
+    const last = new Map();
+    let next = 0;
+    for (const stop of stops) {
+        for (; next < notes.length && notes[next].startSeconds < stop.startSeconds; next++) last.set(notes[next].string, notes[next]);
+        const struck = last.get(stop.string);
+        last.delete(stop.string);
+        const rings = struck && stop.startSeconds - struck.startSeconds < Math.min(STILL_RINGING_SECONDS, struck.maxRing ?? Infinity);
+        const midi = rings ? struck.midi : stop.midi;
+        if (midi === null) continue;
+        const recording = recordingFor({ midi, velocity: stop.velocity, technique: RELEASE }, choice);
+        if (recordedTechnique(recording) !== RELEASE) continue;
+        Object.assign(stop, {
+            midi, recording, release: true, level: TECHNIQUE_LEVEL[RELEASE][stop.velocity], fadeIn: RELEASE_FADE_IN_SECONDS
+        });
+    }
+    assignTakes(stops.filter(stop => stop.release));
 }
 
 // alphaTab's BrushType and PickStroke, where a file bothers to state the stroke.
@@ -382,24 +468,26 @@ function tickToSeconds(tempoMap, tick) {
 
 /**
  * Extracts every sounded note of one track as { startSeconds, midi, string, fret, velocity,
- * recording, take }: `recording` is the name of the one that plays it and `take` which of its takes.
- * See recordingChoice.mjs.
+ * recording, take, level }: `recording` is the name of the one that plays it and `take` which of its takes.
+ * See recordingChoice.mjs, and soundOf for what else a note can carry.
  *
  * String numbers are converted to the guitarist convention on the way out: alphaTab counts
  * strings from the lowest pitch up, tab notation counts from the highest pitch down.
  *
  * `strumSpacingSeconds` is the time between strings of a strum whose file states no brush speed.
+ * `releases` is whether dead notes are heard: rule 10.
  */
 export function buildAudioTrack(score, trackIndex, {
-    targetTempo = null, strumSpacingSeconds = DEFAULT_STRUM_SPACING_SECONDS
+    targetTempo = null, strumSpacingSeconds = DEFAULT_STRUM_SPACING_SECONDS, releases = true
 } = {}) {
     const track = (score.tracks || [])[trackIndex];
     if (!track) return null;
 
     const tempoMap = buildTempoMap(score, targetTempo);
-    const kind = trackKind(track);
+    const choice = { kind: trackKind(track) };
     const notes = [];
-    // Where a dead note damps a string: { startSeconds, string, bar }. See rule 4.
+    // Where a dead note damps a string: { startSeconds, string, bar, midi, velocity }, the pitch being its
+    // own fret's, or null. See rules 4 and 10.
     const stops = [];
     const skipped = { tiedContinuations: 0, deadNotes: 0, unpitched: 0 };
     let stringCount = 0;
@@ -451,10 +539,16 @@ export function buildAudioTrack(score, trackIndex, {
                         // A tied note is not struck again; the note it continues is simply
                         // still ringing, which the ring-until-restruck rule already gives us.
                         if (note.isTieDestination) { skipped.tiedContinuations++; continue; }
-                        // A dead note sounds nothing but damps its string: rule 4.
+                        // A dead note damps its string: rule 4.
                         if (note.isDead) {
                             skipped.deadNotes++;
-                            if (string !== null) stops.push({ startSeconds, string, bar: bar.index });
+                            if (string !== null) {
+                                stops.push({
+                                    startSeconds, string, bar: bar.index,
+                                    midi: typeof note.realValue === 'number' ? note.realValue : null,
+                                    velocity: velocityLayerFor(note.dynamics)
+                                });
+                            }
                             continue;
                         }
                         if (typeof note.realValue !== 'number') { skipped.unpitched++; continue; }
@@ -469,9 +563,8 @@ export function buildAudioTrack(score, trackIndex, {
                             startSeconds,
                             notatedSeconds,
                             ...played,
-                            recording: recordingFor(played, { kind }),
-                            // Against an unaccented note's level, which the player sets: rule 7.
-                            level: accentLevel(note),
+                            // Its level is against an unaccented note's, which the player sets: rule 7.
+                            ...soundOf(note, played, notatedSeconds, choice),
                             bar: bar.index,
                             indexInBeat,
                             strumSize: beat.notes.length
@@ -485,6 +578,7 @@ export function buildAudioTrack(score, trackIndex, {
     notes.sort((a, b) => a.startSeconds - b.startSeconds || (a.string ?? 0) - (b.string ?? 0));
     assignTakes(notes);
     stops.sort((a, b) => a.startSeconds - b.startSeconds || a.string - b.string);
+    if (releases) addReleases(notes, stops, choice);
 
     return {
         trackIndex,
@@ -502,7 +596,8 @@ export function buildAudioTrack(score, trackIndex, {
         // Bars with their beat positions, for the metronome and the count-in.
         bars: buildBarMap(score, tempoMap),
         notes,
-        // Not sounded, so not among the notes; they only end what a string was ringing.
+        // Where strings are damped. Those with a release to sound are played like notes, but are not
+        // counted among them.
         stops,
         skipped
     };
@@ -538,9 +633,9 @@ export function stringEvents(notes, stops = []) {
 }
 
 /**
- * The notes of a selection, { startSeconds, endSeconds }, each with how long it rings when the
- * selection is played: `ringFinal` on its last time through and `ringLoop` when it repeats, in
- * seconds, null meaning let the recording run out.
+ * The notes of a selection, { startSeconds, endSeconds }, and the releases of its dead notes, marked
+ * `release`, each with how long it rings when the selection is played: `ringFinal` on its last time
+ * through and `ringLoop` when it repeats, in seconds, null meaning let the recording run out.
  *
  * Rule 4 within the selection: until the string is next struck or damped. When it repeats, the
  * next of those may be in the next time through, so the ring wraps: the time left to the end of
@@ -549,15 +644,17 @@ export function stringEvents(notes, stops = []) {
  */
 export function ringLengthsInRange(audioTrack, { startSeconds, endSeconds }) {
     const within = event => event.startSeconds >= startSeconds - 1e-9 && event.startSeconds < endSeconds - 1e-9;
-    const inRange = audioTrack.notes.filter(within);
-    const events = stringEvents(inRange, (audioTrack.stops ?? []).filter(within));
-    return inRange.map(note => {
+    const notes = audioTrack.notes.filter(within);
+    const stops = (audioTrack.stops ?? []).filter(within);
+    const events = stringEvents(notes, stops);
+    const atMost = (seconds, longest) => (longest === undefined ? seconds : Math.min(seconds ?? Infinity, longest));
+    return [...notes, ...stops.filter(stop => stop.release)].map(note => {
         const next = events.next(note.string, note.startSeconds);
         const ringFinal = next !== undefined ? next - note.startSeconds : null;
         const ringLoop = next !== undefined
             ? next - note.startSeconds
             : (endSeconds - note.startSeconds) + (events.first(note.string) - startSeconds);
-        return { ...note, ringFinal, ringLoop };
+        return { ...note, ringFinal: atMost(ringFinal, note.maxRing), ringLoop: atMost(ringLoop, note.maxRing) };
     });
 }
 

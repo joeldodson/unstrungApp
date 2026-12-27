@@ -398,8 +398,20 @@ Tab often prints a chord over a single bass note and leaves the rest to the play
 The chord is in the measure heading and the track's Chord Symbols, so you can strum it yourself if that's what the tab means.
 
 Each string rings until it's played again, or until a muted note, written x, on that string stops it.
-A muted note sounds nothing itself, but stops whatever its string was ringing, as damping it with the hand does.
+A muted note stops whatever its string was ringing, as damping it with the hand does.
 So a muted strum, called a chuck, cuts off the chord before it, and strings it doesn't touch ring on.
+On a guitar track you hear the string being let go, a short quiet sound.
+A bass track has no recordings of that, so a muted note there is silent.
+
+Where the file marks them, these are played differently from picked notes:
+
+- **Hammer-on,** where a finger comes down on a higher fret to sound the next note.
+  A guitar track plays recordings of hammer-ons.
+- **Pull-off,** where a finger leaves the string to sound a lower one.
+  There are no recordings of pull-offs, so the note is played without the sound of the pick at its start.
+  Hammer-ons on a bass track are played this way too.
+- **Staccato,** a note cut short.
+  A guitar track plays recordings of staccato notes, and a bass track stops the note halfway through its written length.
 
 Accented notes are played half as loud again as the notes around them, and heavy accents louder still.
 Loudness otherwise comes from the dynamics the file writes, its markings for how loud to play.
@@ -1069,14 +1081,16 @@ You can choose:
 - **Instrument:** the green Gretsch guitar, from B1 to D6, or the bass guitar, from B0 to G4.
   A guitar track plays the Gretsch, and a bass track plays the bass.
   Notes lower than E2, the open sixth string in standard tuning, are for guitars tuned lower.
-- **Velocity layer:** soft, medium or loud.
+- **Technique,** for the guitar: normal notes, hammer-ons, staccato or releases.
+  A release is the short sound of a string being let go.
+- **Velocity layer,** for normal notes: soft, medium or loud.
   Each was recorded separately and sounds different, not only quieter or louder.
 - **Number of round robins to play per note.**
   Round robins are separate recordings of the same note, which is why a repeated note doesn't sound identical every time.
 - **Time between notes,** in seconds.
 - **Announce note names while playing.**
 
-Play Normal Notes starts playing, and pressing it again stops.
+Play Notes starts playing, and pressing it again stops.
 
 ## Exercises
 

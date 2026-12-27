@@ -63,8 +63,10 @@ The samples come from two free libraries by Karoryfer Lecolds.
 Both are released under CC0, so there's nothing to license and nothing to pay.
 
 The guitar is from [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), recorded by Brian Wood.
-unstrung uses only the normal picking samples of the green Gretsch Anniversary, 430 recordings covering E2 up to D6.
-It makes the five notes from D#2 down to B1, for guitars tuned lower, by slowing down the recordings of E2.
+unstrung uses the samples of the green Gretsch Anniversary.
+The normal picking samples are 430 recordings covering E2 up to D6.
+There are 470 more of the same notes played as hammer-ons, staccato notes and releases, a release being the sound of a string let go.
+unstrung makes the five notes from D#2 down to B1, for guitars tuned lower, by slowing down the recordings of E2.
 Each note was recorded at three volumes, soft, medium and loud, with up to four separate recordings of the same note at the same volume.
 Playing the same note twice in a row uses a different recording each time, which is why repeated notes sound like someone playing rather than a sound being replayed.
 

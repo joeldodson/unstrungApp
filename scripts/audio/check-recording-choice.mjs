@@ -15,7 +15,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildAudioTrack } from '../../src/shared/audioTrack.mjs';
-import { assignTakes, recordedPitches, recordingFor, recordingName, takeOf, trackKind } from '../../src/shared/recordingChoice.mjs';
+import {
+    HAMMER_ON, RELEASE, STACCATO, assignTakes, recordedPitches, recordedTechnique, recordingFor, recordingName, takeOf, trackKind
+} from '../../src/shared/recordingChoice.mjs';
 import { extractScoreMetadata } from '../../src/shared/scoreMetadata.mjs';
 import { assetPath, mappedRecordings, takesByName } from '../lib/recordings.mjs';
 
@@ -37,6 +39,21 @@ const pitchOf = new Map((await mappedRecordings()).map(({ file, key }) => [file,
 console.log('\n=== Every pitch and loudness ===');
 {
     const wrong = [], asked = new Set();
+    for (let midi = B1; midi <= HIGHEST; midi++) {
+        for (const technique of [HAMMER_ON, STACCATO, RELEASE]) {
+            const names = new Set(VELOCITIES.map(velocity => recordingFor({ midi, velocity, technique })));
+            const [name] = names;
+            asked.add(name);
+            const files = takes.get(name) ?? [];
+            if (names.size !== 1 || recordedTechnique(name) !== technique || files.length < 2 ||
+                !files.every(file => pitchOf.get(file) === midi)) wrong.push(name);
+        }
+    }
+    check('B1 to D6 on the Gretsch have a hammer-on, a staccato note and a release, one loudness to each', wrong.length === 0, wrong.join(', '));
+    check('the bass has none, and plays its normal notes', [HAMMER_ON, STACCATO, RELEASE].every(technique =>
+        recordingFor({ midi: 40, velocity: 'mf', technique }, { kind: 'bass' }) === 'bass/normal/40/mf' &&
+        recordingFor({ midi: 34, velocity: 'mf', technique }) === 'bass/normal/34/mf'));
+    wrong.length = 0;
     for (const kind of ['guitar', 'bass']) {
         for (let midi = LOWEST; midi <= HIGHEST; midi++) {
             const onBass = kind === 'bass' ? midi <= G4 : midi < B1;

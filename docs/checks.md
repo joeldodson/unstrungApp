@@ -68,6 +68,7 @@ It passed every time it was run after that, and nothing explains it.
 - `scripts/accessibility/verify-dialog-descriptions.mjs`
 - `scripts/accessibility/verify-list-roles.mjs`
 - `scripts/audio/verify-note-timing.mjs`
+- `scripts/audio/verify-techniques.mjs`, hammer-ons, pull-offs, staccato and dead notes as they are scheduled, and the Guitar Samples dialog's choices
 - `scripts/exercises/verify-chord-recall.mjs`
 - `scripts/help/verify-help-links.mjs`
 - `scripts/metronome/verify-one-at-a-time.mjs`

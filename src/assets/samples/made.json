@@ -91,6 +91,86 @@
       "green-gretsch/Samples/green/ord/made/twang_e3_f_rr3_down1.wav",
       "green-gretsch/Samples/green/ord/made/twang_e3_f_rr4_down1.wav"
     ],
+    "green-gretsch/hammer-on/35/any": [
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr1_down5.wav",
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr2_down5.wav"
+    ],
+    "green-gretsch/hammer-on/36/any": [
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr1_down4.wav",
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr2_down4.wav"
+    ],
+    "green-gretsch/hammer-on/37/any": [
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr1_down3.wav",
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr2_down3.wav"
+    ],
+    "green-gretsch/hammer-on/38/any": [
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr1_down2.wav",
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr2_down2.wav"
+    ],
+    "green-gretsch/hammer-on/39/any": [
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr1_down1.wav",
+      "green-gretsch/Samples/green/hammer/made/hammer_e3_rr2_down1.wav"
+    ],
+    "green-gretsch/staccato/35/any": [
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr1_down5.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr2_down5.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr3_down5.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr4_down5.wav"
+    ],
+    "green-gretsch/staccato/36/any": [
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr1_down4.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr2_down4.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr3_down4.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr4_down4.wav"
+    ],
+    "green-gretsch/staccato/37/any": [
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr1_down3.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr2_down3.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr3_down3.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr4_down3.wav"
+    ],
+    "green-gretsch/staccato/38/any": [
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr1_down2.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr2_down2.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr3_down2.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr4_down2.wav"
+    ],
+    "green-gretsch/staccato/39/any": [
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr1_down1.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr2_down1.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr3_down1.wav",
+      "green-gretsch/Samples/green/stac/made/staccato_e3_rr4_down1.wav"
+    ],
+    "green-gretsch/release/35/any": [
+      "green-gretsch/Samples/green/rel/made/release_e3_rr1_down5.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr2_down5.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr3_down5.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr4_down5.wav"
+    ],
+    "green-gretsch/release/36/any": [
+      "green-gretsch/Samples/green/rel/made/release_e3_rr1_down4.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr2_down4.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr3_down4.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr4_down4.wav"
+    ],
+    "green-gretsch/release/37/any": [
+      "green-gretsch/Samples/green/rel/made/release_e3_rr1_down3.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr2_down3.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr3_down3.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr4_down3.wav"
+    ],
+    "green-gretsch/release/38/any": [
+      "green-gretsch/Samples/green/rel/made/release_e3_rr1_down2.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr2_down2.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr3_down2.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr4_down2.wav"
+    ],
+    "green-gretsch/release/39/any": [
+      "green-gretsch/Samples/green/rel/made/release_e3_rr1_down1.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr2_down1.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr3_down1.wav",
+      "green-gretsch/Samples/green/rel/made/release_e3_rr4_down1.wav"
+    ],
     "bass/normal/65/p": [
       "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr1_up1.wav",
       "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr2_up1.wav",

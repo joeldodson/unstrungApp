@@ -19,7 +19,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const DIALOGS = [
     ['guitarSamples', 'guitar-samples-dialog', 'Guitar Samples Dialog Box',
-        'Plays the recorded notes from low to high. Instrument, velocity layer, round robins and time between notes, then Play.'],
+        'Plays the recorded notes from low to high. Instrument, technique, velocity layer, round robins and time between notes, then Play.'],
     ['chordPractice', 'chord-practice-dialog', 'Chord Practice Dialog Box',
         'Level, key, time signature, strumming pattern, tempo and length, then Generate Progression.'],
     ['chordRecall', 'chord-recall-dialog', 'Chord Recall Dialog Box',

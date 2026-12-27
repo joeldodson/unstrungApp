@@ -49,10 +49,19 @@ The choice is made in `src/shared/recordingChoice.mjs`, which names every record
 Until 2026-12-27 pitch alone decided, the bass below E2 and the guitar from there up,
 so a bass line crossing E2 changed instrument.
 
+## The Gretsch's hammer-ons, staccato and releases
+
+`npm run fetch:gretsch-techniques` fetched them from the same pack, with their maps.
+Each is at one loudness, so their names end in "any",
+and how loud each plays for a dynamic is set in `src/shared/audioTrack.mjs`.
+Hammer-ons and releases begin in the middle of a sound, and click unless they are faded in.
+Staccato notes are too short for the usual reading of their tuning, and releases have no note in them;
+the top of `scripts/audio/measure-tuning.mjs` says what is done instead.
+
 ## Notes no pack has
 
 `npm run make:recordings` makes them from the nearest note there is, played slower or faster:
-the guitar's D#2 down to B1 from its E2, and the bass's F4 to G4 from its E4.
+the guitar's D#2 down to B1 from its E2, for each technique, and the bass's F4 to G4 from its E4.
 They are WAVs in a `made` folder beside the ones they come from,
 named in `src/assets/samples/made.json`, and committed.
 Measure the tuning again after running it.

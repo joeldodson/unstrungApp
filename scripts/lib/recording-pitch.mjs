@@ -65,11 +65,12 @@ function detected(samples, sampleRate, midi, seconds) {
 /**
  * How many octaves above its note a recording sounds: 0 for one mapped to the right note, 1 or -1 for
  * one mapped an octave out, null where nothing could be read. recordingError cannot tell, since it takes
- * a reading an octave out for a string dying away.
+ * a reading an octave out for a string dying away. `struck` reads it as struckError does, for a note too
+ * short for more.
  */
-export function octavesOff(samples, sampleRate, midi) {
-    const expected = midiToFrequency(midi);
-    const readings = [0.2, 0.3, 0.4, 0.5, 0.6].map(seconds => {
+export function octavesOff(samples, sampleRate, midi, { struck = false } = {}) {
+    const readings = struck ? struckReadings(samples, sampleRate, midi) : [0.2, 0.3, 0.4, 0.5, 0.6].map(seconds => {
+        const expected = midiToFrequency(midi);
         const window = windowAt(samples, sampleRate, seconds);
         return window && detectPitch(samples.subarray(window.from, window.from + window.length), sampleRate,
             { minHz: expected / 2.5, maxHz: expected * 2.5 });
@@ -103,6 +104,28 @@ export function fundamentalAt(samples, sampleRate, midi, seconds) {
     let turn = b.phase - a.phase;
     turn -= 2 * Math.PI * Math.round(turn / (2 * Math.PI));
     return { cents: 1200 * Math.log2(1 + (turn * sampleRate) / hop / (2 * Math.PI) / expected), level: a.level };
+}
+
+/** What the detector reads over a recording's first fifth of a second, in windows short enough to fit there. */
+function struckReadings(samples, sampleRate, midi) {
+    const expected = midiToFrequency(midi);
+    const length = Math.round(0.12 * sampleRate);
+    return [0.04, 0.06, 0.08, 0.1, 0.12].map(seconds => {
+        const from = Math.round(seconds * sampleRate);
+        return from + length <= samples.length && detectPitch(samples.subarray(from, from + length), sampleRate,
+            { minHz: expected / 2.5, maxHz: expected * 2.5 });
+    }).filter(reading => reading && reading.clarity >= 0.9);
+}
+
+/**
+ * How far a note is out as it is struck, in cents, over its first fifth of a second: for a staccato note,
+ * which has no more. A string starts sharp, so a note that rings reads up to 9 cents sharper this way than
+ * by recordingError. Null where nothing could be read.
+ */
+export function struckError(samples, sampleRate, midi) {
+    const cents = struckReadings(samples, sampleRate, midi)
+        .map(reading => (foldOctave(frequencyToMidi(reading.frequency), midi) - midi) * 100);
+    return cents.length > 0 ? median(cents) : null;
 }
 
 /**

@@ -466,6 +466,46 @@ wrong in the app is adjusted or taken out.
     checks: the recording each note asks for, a hammer-on across the end of a loop, and the pitch of
     every hammer-on and staccato recording.
 
+### Part 4, as built
+
+Built 2026-12-27. Not yet heard by Joel. All the levels and times are set in `src/shared/audioTrack.mjs`,
+after rule 7, and are meant to be changed by ear.
+
+- **The recordings.** `npm run fetch:gretsch-techniques` fetched the 470, 73 MB, with their maps. Another 50
+  were made, B1 to D#2 from the open E2, 15 MB. As Opus the three sets are 8.4 MB.
+- **Their names** end in `any`, for the one loudness: `green-gretsch/hammer-on/62/any`. A note asks for its
+  technique, and an instrument without recordings of it plays its normal ones.
+- **How loud.** The recordings are not levelled against each other. Going by the middle of each set over
+  its first quarter of a second, a hammer-on is as loud as a medium picked note and a staccato one as a
+  loud note. So each is raised or lowered to be as loud as a picked note of the same dynamic:
+
+  | | Soft | Medium | Loud |
+  | --- | --- | --- | --- |
+  | Hammer-on | 15 dB down | 1 dB down | 6 dB up |
+  | Staccato | 21 dB down | 8 dB down | as recorded |
+  | Release | 31 dB down | 18 dB down | 10 dB down |
+
+  A release comes out 20 dB below the picked note.
+- **Hammer-ons** have no pick noise: their attack is in the first 9 ms, where a picked note's is 20 to 33 ms
+  in. They begin in the middle of a sound, as releases do, and would click. The pack fades them in over 10
+  ms, and releases over 30, and so does unstrung.
+- **Pull-offs** enter the normal recording 30 ms past its attack, at the note's full level, and are faded in
+  over 5 ms. A hammer-on on the bass does the same.
+- **Staccato** on the bass ends at half its written length. So does a hammer-on or pull-off marked staccato,
+  on either.
+- **Dead notes.** A string counts as ringing for 4 seconds after it was struck. Its release is then of the
+  note it was ringing; otherwise it is at the dead note's own fret.
+- **Progressions are left as they were.** The plan says they mark no techniques, but a muted stroke, x in a
+  strumming pattern, is written as dead notes, and Chord Recall uses one to silence a chord. So releases play
+  only in songs, and not in progressions, Chord Recall or the pattern preview. A progression saved and opened as a song has them.
+- **Tuning.** A staccato note is corrected by its pitch as it is struck, in the middle of its takes, because
+  that is all that is heard. Where its takes disagree by more than 6 cents, and for every release, the
+  normal recordings of the same pitch decide. So do they for four hammer-ons whose takes disagree or have
+  faded into the noise.
+- **The Guitar Samples dialog** has a Technique choice for the Gretsch, and its button is now Play Notes.
+- **Checked:** which recording each technique asks for and how it is shaped, in Node and in the app; a
+  selection that begins on a hammer-on, repeating; and the pitch of every hammer-on and staccato note.
+
 ### Part 5: the steel-string
 
 15. **Recordings.** A script downloads the full-quality release, checks it against Meta's checksums and
