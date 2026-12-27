@@ -112,6 +112,9 @@ So a bass line works best in E as things are. Making it work everywhere means bu
 recordings above D#2 too and choosing the bass samples for a bass part by track. That reopens
 the one-recording-per-pitch decision and adds sample size, which matters for the web version.
 
+Planned since, on 2026-12-26: `steel-string-guitar.md` proposes bundling the bass up to E4 and choosing
+the bass by track, so a bass line works in any key. Once compressed, the notes add about 19 MB.
+
 The boogie riff and chord stabs are guitar parts in guitar range and have no such problem.
 
 ### Open questions
@@ -120,4 +123,20 @@ The boogie riff and chord stabs are guitar parts in guitar range and have no suc
   whether a backing with a bass line has to be a song with several tracks. Not checked.
 - Drums. There are no drum recordings; the metronome click is the only percussion. A backing
   with a bass line and no drums may still feel thin. A drum sample pack would be a separate
-  decision, again weighed against size.
+  decision, again weighed against size. Virtuosity Drums is the candidate; see the next section.
+
+## Drums: Virtuosity Drums is the candidate
+
+Noted 2026-12-26. Joel listened to demos of drum recordings and thought Virtuosity Drums sounded
+pretty good. The idea is to use it for backing tracks once there are some licks to play over them.
+Nothing is built or downloaded, and no pieces of the kit have been chosen.
+
+- A jazz kit played with sticks, recorded at Virtuosity Musical Instruments in Boston, by
+  Versilian Studios and Karoryfer, who also made the guitar and bass recordings unstrung uses.
+- CC0, so the recordings can be shipped in the app and kept in this public repository.
+- In SFZ format, which unstrung already reads for its guitar and bass. Whether its maps use
+  anything `src/shared/sampleMap.mjs` does not read has not been checked.
+- About 1,000 recordings in 4,900 files, 1.1 GB, because each is given from six microphone
+  positions. unstrung would need one mix and a few pieces of the kit, a small part of that.
+- Page: https://versilian-studios.com/virtuosity-drums/
+- Repository: https://github.com/sfzinstruments/virtuosity_drums
