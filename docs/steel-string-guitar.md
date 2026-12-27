@@ -558,6 +558,11 @@ Built 2026-12-27. Not yet heard by Joel.
 - **The Guitar Samples dialog** has the steel-string, with a String choice, and hides Technique and round
   robins for it.
 
+**The whole of it was checked** once part 5 was in: all 38 Node checks; all 69 scripts that drive the app and
+the web version; and, in the packaged app, that all 1,966 recordings load, sound in their own octave, and are
+within 3 cents of their notes wherever they can be read, typically 0.05. In the browser the setting is kept
+across a reload, and a progression asks only for the steel-string's recordings.
+
 ### In every part
 
 - **The Guitar Samples dialog.** It plays one run of notes from B0 to D6, changing from bass to guitar
@@ -584,8 +589,9 @@ Guitar, bass and spoken chord names together, measured as each part was built, b
 | After part 4 | 74 MB | 74 MB |
 | After part 5 | 113 MB | 113 MB |
 
-The Gretsch alone goes from 279 MB to 27 MB, and to about 34 MB with all three sets. How much smaller
-the installer gets was measured after part 1: 144 MB, from 419 MB at 0.14.0.
+The Gretsch alone goes from 279 MB to 27 MB, and to about 34 MB with all three sets. The
+installer was 419 MB at 0.14.0, 144 MB after part 1, and is 220 MB after part 5. The web version's archive
+goes from 42 MB to 118.
 
 - **The repository grows,** for good, and part 1 does not shrink it. The new WAVs come to about 1.3 GB:
 
