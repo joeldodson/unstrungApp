@@ -72,7 +72,8 @@ eyesunstrung.vip.
 - `steel-string-guitar.md` -- the plan for unstrung's recordings: compressing the desktop app's; the
   whole bass, for bass tracks only, so nothing changes instrument at E2; low notes for lowered guitar
   tunings; the Gretsch's hammer-ons, staccato and releases; and Meta's CC0 steel-string acoustic as a
-  second guitar, played string by string. Steps and sizes. Proposed 2026-12-26, not built.
+  second guitar, played string by string. Steps and sizes. Planned, and its questions
+  settled, 2026-12-26; not built.
 - `chord-library-maintenance.md` -- chords-db copied into unstrung's own source file and dropped as
   a dependency, then the library re-seeded from the tabsy-gr/chords-db fork with no thumb
   fingerings and our earlier shapes held for review (built 2026-11-02); what the check rejects, a

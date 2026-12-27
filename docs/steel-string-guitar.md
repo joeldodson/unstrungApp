@@ -12,9 +12,10 @@ repository but this note. It proposes:
 - playing songs, progressions and chords on Meta's steel-string acoustic guitar, each note from the
   string and fret the music gives.
 
-Joel decided on 2026-12-26 to have both guitars, the Gretsch and the steel-string. A setting chooses.
-There is more planning to do before any development. When it starts, it is done on a new branch, not
-made yet; the notes stay on main.
+Joel decided on 2026-12-26 to have both guitars, the Gretsch and the steel-string. A setting chooses,
+and the Gretsch is the default. The open questions were settled the same day: see Settled questions.
+Development has not started. When it does, it is done on a new branch, not made yet; the notes stay on
+main.
 
 ## How this came about
 
@@ -127,15 +128,17 @@ sets matter less: 97 staccato notes, 30 dead ones and 6 ghost notes.
 
 One rule, in `src/shared`, with no knowledge of files or the platform:
 
-1. The note's open string sounds at `midi - fret`. That is right for any tuning, and counts a capo
-   as part of the string.
-2. Of the guitar's strings that have this pitch recorded, take the one whose own open pitch is
-   nearest to that. On a tie, the lower string.
-3. A note with no string or fret, from a file without tab, goes on the lowest string that reaches it
-   at fret 4 or below, and on string 1 from E4 up. That is Meta's own default.
-
-In standard tuning this gives the written string and fret. In other tunings it gives the right pitch
-on the closest string. The missing B2 on string 6 comes from string 5, fret 2.
+1. **The string.** On a six-string track, the note's own string. Otherwise the string whose open pitch is
+   nearest the note's, which sounds at `midi - fret`, and on a tie the higher string. A capo counts as
+   part of the string.
+2. **The pitch is recorded on that string:** that recording plays. In standard tuning this is always
+   the written string and fret, but for the one missing.
+3. **The pitch is below that string's own open note,** because the string is tuned down: its open
+   recording plays, lowered. See Lowered strings.
+4. **Neither,** as for the missing B2 on string 6: of the strings with this pitch recorded, the one whose
+   open pitch is nearest, and on a tie the lower. B2 comes from string 5, fret 2.
+5. **No string or fret,** in a file without tab: the lowest string that reaches the note at fret 4 or
+   below, and string 1 from E4 up. That is Meta's own default.
 
 ### Outside its range
 
@@ -196,8 +199,8 @@ player has nothing to know about it.
   other takes of its note is looked at rather than trusted: one soft F5 read 37 cents sharp as it faded.
 - The build reads that file and corrects each recording as it encodes it, by the same slight change of
   speed, at most about 1 percent.
-- The WAVs are left as they were pulled. Overwriting them would store another copy of each in the repository's
-  history, and a wrong measurement could not be put right by building again.
+- The WAVs are left as they were pulled. Overwriting them would store another copy of each in the
+  repository's history, and a wrong measurement could not be put right by building again.
 
 Tried outside the repository on six recordings 12 to 23 cents out, four of the Gretsch's and two of the
 steel-string's. After correcting and encoding, all six measured within 0.1 cents, and the files were the
@@ -260,12 +263,18 @@ tone filter made for the second way works on a slowed note as well.
 Below B1 stays on the bass, as now. The same applies to the Gretsch, whose lowest note is E2 too, and to
 its hammer-ons, staccato and releases.
 
-### Lowered strings above E2
+### Lowered strings
 
-In DADGAD, string 1 open is D4. The steel-string has D4 recorded on string 2, fret 3, and the rule for
-choosing a recording takes that. The other way is string 1's own open recording, lowered two
-semitones, which keeps the ring of an open string. The rule as written never alters a recording it
-does not have to. Worth hearing both in an open tuning before deciding.
+In DADGAD, string 1 open is D4. The steel-string has D4 recorded on string 2, fret 3, but **Joel decided
+on 2026-12-26 that the open string plays its own recording, lowered,** which keeps the ring of an open
+string. The same goes for a first fret that is still below the string's own open note.
+
+- This is for the steel-string only. The Gretsch has one set of recordings for each pitch, not for each
+  string.
+- In every tuning in `TUNINGS`, strings 1 to 5 go down by two semitones at most. So each needs two notes
+  made from its open recording, one and two semitones down, at three loudnesses: 30 files, about 114 MB
+  as WAV and 5 MB as shipped. String 6 has its notes down to B1 already.
+- A string tuned down further than that takes the pitch from another string, by point 4 of the rule.
 
 ## How the Gretsch sets would play
 
@@ -275,8 +284,10 @@ mark none, so they sound as they do now.
 
 - **Hammer-on.** The note it lands on, on a higher fret than the note it came from, plays the
   hammer-on recording. The note before it ends there, as now.
-- **Pull-off.** There is no recording. Two things to try by ear: the hammer-on recording, and the
-  normal one started just after its pick attack. Until one is chosen, it is picked, as now.
+- **Pull-off.** There is no recording. The normal recording of the note it lands on plays, started just
+  after its pick attack and faded in over a few thousandths of a second, so there is no fresh pluck.
+  Joel chose this on 2026-12-26 over using the hammer-on recording. The pack's releases are not
+  pull-offs: they are a note ending, about half a second long, with no lower note ringing on.
 - **Staccato.** The staccato recording plays, whatever length is written. On a bass track, and on the
   steel-string, the normal recording is ended early instead, at half its written length. That is what
   alphaTab's own player does.
@@ -288,9 +299,24 @@ mark none, so they sound as they do now.
   the recording. The pack plays hammer-ons and staccato at the same level as picked notes, and
   releases roughly 18 to 24 dB lower. Start there, and Joel sets them by ear.
 
-The steel-string has no such recordings, and a Gretsch hammer-on in a steel-string line would
-probably stand out. A hammer-on there could be tried as the normal recording started just after its
-attack.
+**The steel-string and the bass** have no hammer-on recordings, and a Gretsch hammer-on in a steel-string
+line would probably stand out. They play pull-offs the Gretsch's way, and hammer-ons too.
+
+`scheduleGuitarNote` in `src/renderer/renderer.js` can already start a recording past its attack, with
+`into`. What it lacks is the short fade in, without which the start would click. No new files are needed.
+
+## Repeated notes
+
+In a song or a progression, a repeated note plays the same take every time. Decided 2026-12-26:
+
+- **The Gretsch and the bass step through their takes,** in the pack's order, for each pitch and
+  loudness. The Gretsch has two or four, the bass four. Which take a note plays is settled when the
+  track is built, so a passage sounds the same each time it is played.
+- **The steel-string repeats its one take.** The test pieces tried borrowing the notes a fret above and
+  below, retuned. It can be looked at again later.
+
+This makes true what `user-docs/third-parties.md` says already, that a repeated note uses a different
+recording each time, except on the steel-string, which it will have to say.
 
 ## Steps
 
@@ -327,31 +353,34 @@ Everything after this needs it, and it changes nothing anyone hears.
    pitch: `loadFullSample`, `sampleUnloaded`, `loadAudioTrackSamples`, `unplayableSelectionNotes`,
    the track player and the Chords item.
 
-### Part 3: a whole bass, and low notes for the guitar
+### Part 3: a whole bass, low notes for the guitar, and varied repeats
 
-These go together: once a guitar track stops borrowing the bass, it needs low notes of its own.
+The first two go together: once a guitar track stops borrowing the bass, it needs low notes of its own.
 
 8. **The bass's normal notes from E2 to E4.** `scripts/fetch-bass-samples.mjs` takes only the notes
    below E2 and is changed to take them all. It already corrects the octave the pack's maps are out by.
 9. **The track chooses the instrument,** and the guitar plays down to B1, on notes made
    from its E2.
-10. **Checks.** The pitch of every new recording, the bass's octave above all. A bass line and a drop D
+10. **Repeated notes** step through the takes of the Gretsch and the bass, as in Repeated notes. Measure
+    how much more a long song loads, and how long that takes on a phone: up to four times as many
+    recordings.
+11. **Checks.** The pitch of every new recording, the bass's octave above all. A bass line and a drop D
     riff that cross E2, each on one instrument throughout. The range covered stays B0 to D6, so every
     song that plays today still plays.
 
 ### Part 4: the Gretsch's other recordings
 
-11. **Listen first.** Test pieces, made outside the app: licks with hammer-ons and pull-offs, staccato
-    notes and muted strums, each with and without these recordings. A set that does not earn its place
-    is not added.
+All three sets are added. Joel decided on 2026-12-26 not to have a listening test first: any that sounds
+wrong in the app is adjusted or taken out.
+
 12. **Add the recordings.** A script copies the sets and their maps into
     `src/assets/samples/green-gretsch`, in the pack's own folders, as the rest are. `buildSampleMap`
     reads only names such as `twang_a3_mf_rr1.wav`. These have no loudness in theirs, so it has to
     learn the technique.
-13. **Hammer-ons, then staccato, then releases,** one at a time. `buildAudioTrack` puts the technique
-    on each note. A staccato note also ends its string early, in `ringLengthsInRange`. The rules at the
-    top of `audioTrack.mjs` gain one for each. Attacks are measured first: a hammer-on has no pick, so
-    the point that belongs on the beat may be harder to find.
+13. **Hammer-ons and pull-offs, then staccato, then releases,** one at a time.
+    `buildAudioTrack` puts the technique on each note. A staccato note also ends its string early, in
+    `ringLengthsInRange`. The rules at the top of `audioTrack.mjs` gain one for each. Attacks are
+    measured first: a hammer-on has no pick, so the point that belongs on the beat may be harder to find.
 14. **Checks.** The made-up songs in `scripts/test-songs` have all these techniques already. New
     checks: the recording each note asks for, a hammer-on across the end of a loop, and the pitch of
     every hammer-on and staccato recording.
@@ -362,7 +391,8 @@ These go together: once a guitar track stops borrowing the bass, it needs low no
     puts the WAVs in `src/assets/samples`. They are committed, and the build encodes and tunes them with
     the rest. The script also writes a small JSON map of string, pitch and loudness to file: the names in
     Meta's set do not fit `parseSfzRegions`, and its SFZ map picks strings by a MIDI controller. The low
-    notes are made from its E2, as the Gretsch's were.
+    notes are made from its E2, as the Gretsch's were, and the lowered notes of strings 1 to 5 from their
+    open recordings.
 16. **The rule** for choosing its recording, with a Node check: standard tuning, every other tuning in
     `TUNINGS`, a capo, a seven-string guitar, notes with no string, the missing B2 and the two notes
     above C6.
@@ -371,7 +401,7 @@ These go together: once a guitar track stops borrowing the bass, it needs low no
     the 40 recordings used for the test pieces they came 8 to 48 ms in, where the Gretsch's are 20 to
     33 ms. Measure all 375, and the pitch of each.
 18. **The setting.** Guitar, in the Settings dialog: green Gretsch or steel-string, for everything
-    that plays guitar. Joel says which is the default once he has heard both in songs.
+    that plays guitar. The Gretsch is the default, so nobody's sound changes when they update.
 
 ### In every part
 
@@ -397,12 +427,12 @@ Guitar, bass and spoken chord names together:
 | After part 1 | 39 MB | 39 MB |
 | After part 3 | about 65 MB | about 65 MB |
 | After part 4 | about 72 MB | about 72 MB |
-| After part 5 | about 110 MB | about 110 MB |
+| After part 5 | about 115 MB | about 115 MB |
 
 The Gretsch alone goes from 279 MB to 27 MB, and to about 34 MB with all three sets. How much smaller
 the installer gets is to be measured: it was 419 MB at 0.14.0.
 
-- **The repository grows,** for good, and part 1 does not shrink it. The new WAVs come to about 1.27 GB:
+- **The repository grows,** for good, and part 1 does not shrink it. The new WAVs come to about 1.39 GB:
 
   | Recordings | WAV |
   | --- | --- |
@@ -412,8 +442,9 @@ the installer gets is to be measured: it was 419 MB at 0.14.0.
   | Gretsch, hammer-ons, staccato and releases | 73 MB |
   | Steel-string | about 841 MB |
   | Steel-string, low notes and C#6 and D6 | about 90 MB |
+  | Steel-string, lowered strings 1 to 5 | about 114 MB |
 
-  Git compresses them somewhat, so the repository would go from about 450 MB to about 1.5 GB. GitHub
+  Git compresses them somewhat, so the repository would go from about 450 MB to about 1.6 GB. GitHub
   prefers less than 1 GB and strongly recommends less than 5 GB. It refuses a push of more than 2 GB, or
   any file over 100 MB, and neither would happen. Joel is not concerned about the space.
 - **Quality.** Joel compared Opus at this rate with the WAVs in October, every note and 20 strummed
@@ -426,11 +457,7 @@ the installer gets is to be measured: it was 419 MB at 0.14.0.
 
 ## Left for later
 
-- **Repeated notes.** A repeated note is identical each time in a song, on either guitar. On the
-  Gretsch, songs could step through its takes, as the Guitar Samples dialog does.
-  `user-docs/third-parties.md` says repeated notes already vary, which is true only of that dialog, so
-  either the player or the sentence should change. On the steel-string, with one take, the test pieces
-  tried rotating in the notes a fret above and below on the same string, retuned.
+- **Repeated notes on the steel-string,** by borrowing the notes a fret either side.
 - **Palm mutes.** Neither guitar has recordings. A filter and an early end might come close.
 - **The bass's staccato, ghost notes and releases.** Few songs in Joel's files would use them. If the
   Gretsch's prove worth having, these are added the same way. The ghost notes may suit a bass's dead
@@ -440,11 +467,21 @@ the installer gets is to be measured: it was 419 MB at 0.14.0.
 - **The classical guitar** has nearly the same layout as the steel-string, so it could be added the
   same way.
 
-## Open questions
+## Settled questions
 
-- Which guitar is the default.
-- In an open tuning, whether an open string should play its own recording lowered, or the same pitch
-  from another string.
-- Whether each of the three Gretsch sets earns its place, once heard.
-- What a pull-off plays.
-- Whether the rotated repeats in the test pieces sounded better than the plain ones.
+Joel went through the open questions on 2026-12-26:
+
+| Question | Answer |
+| --- | --- |
+| Which guitar is the default | The Gretsch |
+| An open string tuned down, on the steel-string | Its own open recording, lowered |
+| Which of the three Gretsch sets to add | All three, without a listening test first |
+| What a pull-off plays | The normal recording with its attack softened, on the Gretsch, and on the steel-string and the bass as needed |
+| Whether repeated notes vary | On the Gretsch and the bass, by stepping through their takes. Not on the steel-string |
+
+What is left is to be set by ear as it is built:
+
+- How far past its attack a pull-off starts, and how loud it is.
+- How loud hammer-ons, staccato and releases are.
+- Whether a release sounds right for a dead note. If not, dead notes stay silent.
+- The steel-string's level against the Gretsch and the bass.
