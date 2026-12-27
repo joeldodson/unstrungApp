@@ -1,7 +1,7 @@
 # Two guitars and a bass: the plan for unstrung's recordings
 
-A plan, written 2026-12-26. Nothing is built, and nothing has been added to the app or this
-repository but this note. It proposes:
+A plan, written 2026-12-26. Part 1 was built the same day, on the branch `steelStringGuitar`, and is
+waiting for Joel to listen to it: see Part 1, as built. The rest is not built. It proposes:
 
 - compressing the desktop app's recordings, as the web version's are;
 - playing bass tracks on the bass and guitar tracks on a guitar, whatever the pitch, so neither
@@ -14,8 +14,7 @@ repository but this note. It proposes:
 
 Joel decided on 2026-12-26 to have both guitars, the Gretsch and the steel-string. A setting chooses,
 and the Gretsch is the default. The open questions were settled the same day: see Settled questions.
-Development has not started. When it does, it is done on a new branch, not made yet; the notes stay on
-main.
+Development is on the branch `steelStringGuitar`; the notes stay on main.
 
 ## How this came about
 
@@ -321,7 +320,6 @@ recording each time, except on the steel-string, which it will have to say.
 ## Steps
 
 Five parts, in order. Each part can be released by itself, and each step checked before the next.
-Development starts on a new branch when Joel says so.
 
 ### Part 1: compress and tune the recordings
 
@@ -340,6 +338,33 @@ Development starts on a new branch when Joel says so.
    decode Opus instead. It then measures every recording that ships, and fails on one more than 3 cents
    out once settled, leaving aside those listed as too short to read. The packaged app is run too, not
    only the source, since what is packaged is what changes.
+
+### Part 1, as built
+
+Built 2026-12-26. Not yet listened to by Joel.
+
+- **Measuring.** `npm run measure:tuning` writes `src/assets/samples/tuning.json`, about 10 seconds. It is
+  run only when recordings are added or changed, and the build stops on a recording with no entry.
+- **How a recording is read** is in `scripts/lib/recording-pitch.mjs`. The tuner's detector decides
+  wherever it can. On 13 high notes, most of them soft, it wavers or has nothing to read, and the fundamental
+  alone is followed instead, by its phase. One soft E4 read 3 to 18 cents sharp by the detector as it
+  faded, and 5.2 throughout by its fundamental. Below middle C the fundamental never decides: on low
+  strings it reads up to 8 cents flat of the overtones.
+- **No recording is too short to read,** as the plan expected 25 to be. One of the 634 wavers too much, a
+  soft F#2, `twang_gb3_p_rr2`. It is given the middle of its note's other takes, 21.5 cents, and
+  `tuning.json` lists it under `borrowed`. Its fundamental alone says about 14.
+- **The bass is sharper the harder it is played,** by 5 to 10 cents between soft and loud on some notes, in
+  all four takes. That was the string, and correcting each recording takes it out.
+- **The result,** measured in the app after decoding: typically 0.05 cents out, at most 1.6, against 5.4 and
+  25 before.
+- **`npm start`** encodes only what has changed, tuning included: 50 seconds the first time and
+  under 2 after that.
+- **The app reads `sample-map.json` and the voice manifests the build writes,** as the web version does,
+  from `dist-web/audio`, which is packaged under the same path. It no longer reads the `.sfz` maps.
+- **`npm run start:wav-audio`** plays the WAVs, neither compressed nor tuned, for comparing. It works from
+  source only.
+- **The Guitar Samples dialog** now loads whole recordings, as the web version always has.
+- **The installer** goes from 419 MB to 144 MB. The recordings and spoken chord names are 41 MB of it.
 
 ### Part 2: choose a recording by more than its pitch
 
@@ -430,7 +455,7 @@ Guitar, bass and spoken chord names together:
 | After part 5 | about 115 MB | about 115 MB |
 
 The Gretsch alone goes from 279 MB to 27 MB, and to about 34 MB with all three sets. How much smaller
-the installer gets is to be measured: it was 419 MB at 0.14.0.
+the installer gets was measured after part 1: 144 MB, from 419 MB at 0.14.0.
 
 - **The repository grows,** for good, and part 1 does not shrink it. The new WAVs come to about 1.39 GB:
 
