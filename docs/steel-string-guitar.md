@@ -15,7 +15,7 @@ assumed along the way, and what Joel decided about it, is under Assumptions and 
 
 Joel decided on 2026-12-26 to have both guitars, the Gretsch and the steel-string. A setting chooses,
 and the Gretsch is the default. The open questions were settled the same day: see Settled questions.
-Development is on the branch `steelStringGuitar`, and since 2026-12-27 these notes are too.
+The branch was merged into main and pushed on 2026-12-27. It is not in a release yet.
 
 ## How this came about
 
@@ -666,7 +666,7 @@ goes from 42 MB to 118.
 ## Assumptions and things to check
 
 Parts 3 to 5 were built on 2026-12-27 without stopping for questions, at Joel's asking. He went over what was
-decided on the way, a question at a time, later the same day. Pushing and one check on his phone are left.
+decided on the way, a question at a time, later the same day. One check on his phone is left.
 
 ### Settled by ear
 
@@ -716,8 +716,6 @@ Built 2026-12-27, and not yet heard by Joel:
   recordings. After that the browser has them. The wait has not been measured. Joel judges it when he tests
   the next release from the site, and it is changed if it is too long. Starting with one take of each note,
   the others joining as they arrive, was the alternative.
-- **Pushing.** The new recordings come to 1.06 GB on this branch, compressed. GitHub refuses a single push of more
-  than 2 GB, and this is under it, but it will be a long upload.
 
 ## Left for later
 
