@@ -413,7 +413,8 @@ Where the file marks them, these are played differently from picked notes:
   The Gretsch plays recordings of hammer-ons.
 - **Pull-off,** where a finger leaves the string to sound a lower one.
   There are no recordings of pull-offs, so the note is played without the sound of the pick at its start.
-  Hammer-ons on the steel-string and the bass are played this way too.
+  A note slurred to the same fret is played this way too.
+  So are hammer-ons on the steel-string and the bass.
 - **Staccato,** a note cut short.
   The Gretsch plays recordings of staccato notes, and the steel-string and the bass stop the note halfway through its written length.
 
@@ -1189,7 +1190,7 @@ A strumming pattern is written the way guitar teachers write it, one stroke for 
 - D is a downstroke, toward the floor.
 - U is an upstroke.
 - A dash is a place the hand passes without strumming, while the chord rings on.
-- x is a muted strum, a chuck, which stops the chord ringing; unstrung doesn't sound the chuck itself yet.
+- x is a muted strum, a chuck, which stops the chord ringing; on the Gretsch you hear the strings being let go, and on the steel-string it's silent.
 - A greater-than sign before a stroke, as in >D, accents it.
 
 An accented stroke is played about one and a half times as loud as the others.
@@ -1547,7 +1548,7 @@ A change to either is taken up at once by a track or progression that's already 
 If one is playing, it carries on from where it is, and the next names are in the new voice.
 
 Under the Instruments heading is **Guitar,** the guitar that plays songs, progressions, exercises and the chords in the Chord Library.
-It's Green Gretsch or Steel-string acoustic, and Green Gretsch by default.
+It's Green Gretsch electric or Steel-string acoustic, and Green Gretsch electric by default.
 Bass tracks play the bass either way.
 Changing it while something plays carries on from the same place on the other guitar, after a moment to load its samples if it hasn't played them before.
 g, one of the playback keys, changes it too.

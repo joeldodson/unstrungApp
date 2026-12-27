@@ -958,7 +958,8 @@ Sections in progressions first (`progression-sections.md`), then step 1, then st
 - The writer always uses standard tuning and no capo. Songs read from files with another tuning
   or a capo need both carried through.
 - The player does not yet play accents louder; it plays dynamics. Muted strums are silent: the
-  "short damped click" is not built.
+  "short damped click" is not built. (Since 2026-12-27 the Gretsch sounds its strings being let go;
+  `steel-string-guitar.md`.)
 - A written-out measure is described only by its reason. Describing its beats, as audio tracks
   do, is the next step for a song view.
 - A chord name written inside a written-out measure does not yet carry into the next measure.

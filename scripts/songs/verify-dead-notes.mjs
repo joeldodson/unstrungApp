@@ -1,7 +1,8 @@
 // Checks in the running app that a dead note damps its string: the strum before a chuck is
 // scheduled to stop at the chuck rather than ring on to the next strum, and the chuck sounds its
 // strings being let go. docs/one-player.md, decision 13, and rule 10 in src/shared/audioTrack.mjs;
-// scripts/songs/check-dead-notes.mjs checks the rule itself.
+// scripts/songs/check-dead-notes.mjs checks the rule itself. Also that a chuck in a progression and in a
+// pattern preview is heard the same way, and that Chord Recall's muted strokes are silent.
 //
 // Drives the Electron app on a scratch profile. Every AudioBufferSourceNode the page starts and
 // stops is recorded, and each note's ring is worked out from where its attack sounds (as
@@ -11,7 +12,7 @@
 //   npm run build:renderer
 //   node scripts/songs/verify-dead-notes.mjs
 
-import { launchApp, openSongFile, VISIBLE_PANEL } from '../lib/app-ui.mjs';
+import { launchApp, openSongFile, runMenuCommand, MENU, VISIBLE_PANEL } from '../lib/app-ui.mjs';
 import { nameRecordings } from '../lib/recording-names.mjs';
 
 let failures = 0;
@@ -94,6 +95,45 @@ try {
         onBeat1.every(r => Math.abs(r.ring - 1) < 0.005), show(onBeat1));
     check('a strum with no chuck after it rings to the next strum, two seconds on', onBeat3.length >= 6 &&
         onBeat3.every(r => Math.abs(r.ring - 2) < 0.005), show(onBeat3));
+
+    // Plays the item in the main area from its start, and returns how many notes and releases started.
+    const playItem = async () => {
+        const button = page.locator(`${VISIBLE_PANEL} button[aria-pressed]`).first();
+        await button.waitFor();
+        await page.evaluate(() => { window.__notes = []; window.__releases = []; });
+        await button.click();
+        await page.waitForFunction(() => window.__notes.length >= 24, null, { timeout: 60000 });
+        await pause(1000);
+        const counts = await page.evaluate(() => ({ notes: window.__notes.length, releases: window.__releases.map(r => r.name) }));
+        await button.click();
+        return counts;
+    };
+    const chucks = counts => counts.releases.length >= 6 && counts.releases.every(name => name.startsWith('green-gretsch/release/'));
+    const said = counts => `${counts.notes} notes, ${counts.releases.length} releases`;
+
+    await runMenuCommand(page, MENU.chordPractice);
+    await page.waitForSelector('#chord-practice-generate-button');
+    await page.selectOption('#chord-practice-pattern-select', { label: await page.evaluate(() =>
+        [...document.getElementById('chord-practice-pattern-select').options].find(o => o.textContent.startsWith('Backbeat Chuck')).textContent) });
+    await page.click('#chord-practice-generate-button');
+    const progression = await playItem();
+    check('a progression strummed with Backbeat Chuck sounds its chucks', chucks(progression), said(progression));
+
+    await runMenuCommand(page, 'strumming-patterns');
+    await page.locator(`${VISIBLE_PANEL} button`, { hasText: /^Play/ }).first().waitFor();
+    await page.evaluate(selector => {
+        const panel = document.querySelector(selector);
+        const list = document.getElementById([...panel.querySelectorAll('label')].find(l => l.textContent === 'Pattern').htmlFor);
+        list.value = [...list.options].find(o => o.textContent.startsWith('Backbeat Chuck')).value;
+        list.dispatchEvent(new Event('change'));
+    }, VISIBLE_PANEL);
+    const preview = await playItem();
+    check('and so does its preview', chucks(preview), said(preview));
+
+    await runMenuCommand(page, MENU.chordRecall);
+    await page.click('#chord-recall-create-button');
+    const recall = await playItem();
+    check('Chord Recall\'s muted strokes are silent', recall.releases.length === 0, said(recall));
 } finally {
     await close();
 }

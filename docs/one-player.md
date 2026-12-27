@@ -295,6 +295,9 @@ differently from today, and the entry says how.
     or stop. Over the 33 Guitar Pro files in Joel's Guitar folder, 19 tracks write dead notes, and
     537 of their 31,111 notes now stop earlier. Checked by `scripts/songs/check-dead-notes.mjs` and
     `scripts/songs/verify-dead-notes.mjs`.
+
+    **Since 2026-12-27** a mute is heard, on the Gretsch, as its strings being let go: in songs,
+    progressions and the pattern preview, but not in Chord Recall. See `steel-string-guitar.md`.
 14. **Sweep spacing.** Chord practice spaces the strings of a strum 22 milliseconds apart; the
     track 20 (`STRUM_STRING_DELAY_SECONDS`), or the brush speed the file gives.
 

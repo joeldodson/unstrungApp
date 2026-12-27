@@ -2859,7 +2859,8 @@ function deriveAudioTrack(state) {
         audioTrack = buildAudioTrack(state.score, state.trackIndex,
             {
                 targetTempo: state.targetTempo * state.quarterScale, strumSpacingSeconds: strumSpacingSeconds(),
-                releases: state.releases, guitar: chosenGuitar
+                // Chord Recall's muted strokes are silences. Rule 10 in audioTrack.mjs.
+                releases: !state.recall, guitar: chosenGuitar
             });
         if (!audioTrack) return audioTrack;
         if (state.recall) setRecallGaps(audioTrack, state.recall);
@@ -5285,7 +5286,6 @@ function buildAudioTrackContent(score, track, songItemId, details) {
         // Speaking the next measure's chords, from the chords the file prints: each measure's
         // harmony, carried forward (extractScoreMetadata). Off by default for songs.
         harmonies: track.measures.map(measure => measure.harmony ?? []),
-        releases: true,
         media: true
     });
     state.audioTrack = deriveAudioTrack(state);
@@ -5324,9 +5324,6 @@ function newTrackPlayerState(fields) {
         defaultTempo: DEFAULT_TEMPO,
         quarterScale: 1,
         trackCache: new Map(),
-        // Whether muted notes are heard. Only a song's are: in a progression, Chord Recall and the
-        // pattern preview a muted stroke is a silence. Rule 10 in audioTrack.mjs.
-        releases: false,
         media: false,
         audioTrack: null,
         // Loading the samples has been tried. Whether the measures that play have theirs is asked at

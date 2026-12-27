@@ -84,7 +84,7 @@ try {
         };
     });
     check('is Guitar, under Instruments', field.label === 'Guitar' && field.heading === 'Instruments', JSON.stringify(field));
-    check('offers the two guitars and says what they play', field.options === 'Green Gretsch, Steel-string acoustic' &&
+    check('offers the two guitars and says what they play', field.options === 'Green Gretsch electric, Steel-string acoustic' &&
         field.hint === 'For songs, progressions and chords.', JSON.stringify(field));
     check('is the Gretsch on a new profile', field.value === 'green-gretsch' && await stored() === 'green-gretsch', field.value);
     await page.click('#settings-ok-button');
@@ -135,7 +135,7 @@ try {
     await focusIn(regions.nth(0));
     await page.keyboard.press('g');
     await pause(100);
-    check('says the guitar it goes to', await said(regions.nth(0)) === 'Green Gretsch', await said(regions.nth(0)));
+    check('says the guitar it goes to', await said(regions.nth(0)) === 'Green Gretsch electric', await said(regions.nth(0)));
     const round = await playedAfter(from, 12);
     const now = measureOf(await whereAmI());
     check('which plays from there on, from the same place', all(round.slice(4), 'green-gretsch/') && now >= before && now <= before + 2 &&

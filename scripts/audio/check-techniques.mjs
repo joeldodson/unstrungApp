@@ -47,6 +47,9 @@ console.log('\n=== Hammer-ons and pull-offs ===');
     check('the lower fret after it is a pull-off: the normal recording, past its attack and faded in',
         pulled.recording === 'green-gretsch/normal/60/f' && pulled.skip > 0 && pulled.fadeIn > 0 && pulled.level === 1, show([pulled]));
     check('and the next note is picked again', last.recording === 'green-gretsch/normal/62/f' && !last.skip, show([last]));
+    const [, same] = trackOf(['5.3{h}.4 5.3.4 r.2']).notes;
+    check('a slur to the same fret is played as a pull-off is', same.recording === 'green-gretsch/normal/60/f' &&
+        same.skip === pulled.skip && same.fadeIn === pulled.fadeIn && same.level === 1, show([same]));
     check('each ends where the next begins', notes.slice(0, 3).every(n => near(n.ringSeconds, 1)), show(notes));
     const at = dynamic => trackOf([`5.3{h}.4 {dy ${dynamic}} 7.3.4 {dy ${dynamic}} r.2`]).notes[1];
     const [soft, medium, loud] = ['p', 'mf', 'f'].map(at);
@@ -97,7 +100,7 @@ console.log('\n=== Dead notes ===');
     const long = trackOf(['3.6.1', 'r.1', 'x.6.4 r.2 r.4']);
     check('a string struck eight seconds before is quiet by then', long.stops[0].recording === 'green-gretsch/release/40/any', long.stops[0].recording);
     const progression = trackOf(['(3.6 2.5).4 (x.6 x.5).4 r.2'], { releases: false });
-    check('asked for without them, as for a progression, dead notes are silent', progression.stops.length === 2 && progression.stops.every(s => !s.recording));
+    check('asked for without them, as for Chord Recall, dead notes are silent', progression.stops.length === 2 && progression.stops.every(s => !s.recording));
     const bass = trackOf(['3.4.4 x.4.4 r.2'], { header: BASS_TRACK });
     check('and on the bass, which has no releases', bass.stops.length === 1 && !bass.stops[0].recording && near(bass.notes[0].ringSeconds, 1));
 }

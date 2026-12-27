@@ -2,7 +2,7 @@
 
 A plan, written 2026-12-26, and built on the branch `steelStringGuitar` from that day on. Each part under
 Steps has a section after it, such as Part 1, as built, that says what was made and measured. What was
-assumed along the way, and what Joel has yet to hear, is under Assumptions and things to check. The plan:
+assumed along the way, and what Joel decided about it, is under Assumptions and things to check. The plan:
 
 - compressing the desktop app's recordings, as the web version's are;
 - playing bass tracks on the bass and guitar tracks on a guitar, whatever the pitch, so neither
@@ -468,7 +468,7 @@ wrong in the app is adjusted or taken out.
 
 ### Part 4, as built
 
-Built 2026-12-27. Not yet heard by Joel. All the levels and times are set in `src/shared/audioTrack.mjs`,
+Built 2026-12-27, and heard by Joel the same day. All the levels and times are set in `src/shared/audioTrack.mjs`,
 after rule 7, and are meant to be changed by ear.
 
 - **The recordings.** `npm run fetch:gretsch-techniques` fetched the 470, 73 MB, with their maps. Another 50
@@ -495,7 +495,8 @@ after rule 7, and are meant to be changed by ear.
   on either.
 - **Dead notes.** A string counts as ringing for 4 seconds after it was struck. Its release is then of the
   note it was ringing; otherwise it is at the dead note's own fret.
-- **Progressions are left as they were.** The plan says they mark no techniques, but a muted stroke, x in a
+- **Progressions were left as they were,** until later the same day: see Changed, under Assumptions and
+  things to check. The plan says they mark no techniques, but a muted stroke, x in a
   strumming pattern, is written as dead notes, and Chord Recall uses one to silence a chord. So releases play
   only in songs, and not in progressions, Chord Recall or the pattern preview. A progression saved and opened as a song has them.
 - **Tuning.** A staccato note is corrected by its pitch as it is struck, in the middle of its takes, because
@@ -526,7 +527,7 @@ after rule 7, and are meant to be changed by ear.
 
 ### Part 5, as built
 
-Built 2026-12-27. Not yet heard by Joel.
+Built 2026-12-27, and heard by Joel the same day.
 
 - **The recordings.** `npm run fetch:steel-guitar` downloads the release, checks it and each file against
   Meta's checksums, and writes the 375 WAVs unchanged, with their license and `recordings.json`, which
@@ -588,7 +589,7 @@ the open questions he asked for easier ways to compare. Built the same day:
   `TECHNIQUE_LEVEL` gives them in songs. So the dialog is for how they sound, and a song for how loud they are.
 
 With these he listened again, and after the change under The click in G chords said that all of it sounds
-okay. What is under Assumptions and things to check is still to be gone over with him.
+okay. He then went over what is under Assumptions and things to check.
 
 ### The click in G chords
 
@@ -664,46 +665,57 @@ goes from 42 MB to 118.
 
 ## Assumptions and things to check
 
-Parts 3 to 5 were built on 2026-12-27 without stopping for questions, at Joel's asking. This is what was
-decided on the way, for him to go over.
+Parts 3 to 5 were built on 2026-12-27 without stopping for questions, at Joel's asking. He went over what was
+decided on the way, a question at a time, later the same day. Pushing and one check on his phone are left.
 
-### To judge by ear
+### Settled by ear
+
+Joel had listened to all of it and kept these four as built:
 
 | What | As built | Where it is set |
 | --- | --- | --- |
 | How far past its attack a pull-off starts | 30 ms, faded in over 5 ms, at the note's full level | `UNPICKED_SKIP_SECONDS`, `UNPICKED_FADE_IN_SECONDS` |
 | How loud hammer-ons and staccato notes are | As loud as a picked note of the same dynamic | `TECHNIQUE_LEVEL` |
-| How loud a release is, and whether it suits a dead note | 20 dB below the picked note | `TECHNIQUE_LEVEL` |
+| How loud a release is, and that it stands for a dead note | 20 dB below the picked note | `TECHNIQUE_LEVEL` |
 | The steel-string against the Gretsch and the bass | 5 dB below its recordings | `INSTRUMENT_LEVEL` |
 
 The last is in `src/shared/recordingChoice.mjs` and the others in `src/shared/audioTrack.mjs`. The made-up
 song `scripts/test-songs/Techniques.gp` has all of them.
 
-### A question left open
+### Changed
 
-- **Muted strokes in progressions.** They are silent, as before. A muted stroke in a pattern is written the
-  same way as a dead note in a song, so a progression opened as a song sounds its chucks and the same one
-  played as a progression does not. Should a progression sound them too? Chord Recall also ends each chord
-  with a muted stroke, and should stay silent either way.
+Built 2026-12-27, and not yet heard by Joel:
 
-### Assumed
+- **Muted strokes in progressions** and in the pattern preview are heard as they are in songs: the release on
+  the Gretsch, nothing on the steel-string. Until then a progression was silent there, and the same one opened
+  as a song was not. Chord Recall ends each chord with a muted stroke and is still silent, being the one player
+  that passes `releases` as false.
+- **A slur to the same fret** plays as a pull-off does, past its attack and at the note's full level. It was
+  played as picked.
+- **The setting's choices** are Green Gretsch electric and Steel-string acoustic, so that someone new knows what
+  both are. g says the same names. The first was Green Gretsch. The setting is still called Guitar, under
+  Instruments.
 
+### Kept as built
+
+- **The steel-string's soft notes** are left as recorded, about 10 dB louder than the Gretsch's, to keep the
+  guitar's own balance. Turning them down by 5 or 10 dB was the alternative.
 - **Repeated notes** step through their takes in the pack's order, counted from the start of the track, so a
   passage is the same each time it is played.
-- **Decoded recordings** are kept up to 300 MB.
-- **The first Play** takes longer than it did, most on a phone, since a track asks for up to four times as
-  many recordings. After that the browser has them.
 - **A string counts as ringing** for 4 seconds after it is struck, for choosing a dead note's release.
 - **A hammer-on or pull-off that is also staccato** plays as a hammer-on or pull-off and ends at half length.
-- **A slur to the same fret** is played as picked.
+- **Decoded recordings** are kept up to 300 MB.
 - **Staccato and releases are tuned** by the normal recordings of the same pitch where they cannot be read.
-- **The steel-string's soft notes** are left as recorded, about 10 dB louder than the Gretsch's. Turning them
-  down more than the others would bring the two together, at the cost of its own balance.
 - **The steel-string's made notes** are mono, and its recordings are kept in stereo as they came.
-- **The setting** is called Guitar, under a heading of its own, Instruments. Its choices are Green Gretsch and
-  Steel-string acoustic.
 - **Two tuner checks** allowed a fixed number of odd recordings, 3 and 5. With the steel-string there are 9 and
   8 among 1,232, so they now allow 1 in 100. `guitar-tuner.md` says what those are.
+
+### Still to do
+
+- **The first Play on a phone.** It takes longer than it did, since a track asks for up to four times as many
+  recordings. After that the browser has them. The wait has not been measured. Joel judges it when he tests
+  the next release from the site, and it is changed if it is too long. Starting with one take of each note,
+  the others joining as they arrive, was the alternative.
 - **Pushing.** The new recordings come to 1.06 GB on this branch, compressed. GitHub refuses a single push of more
   than 2 GB, and this is under it, but it will be a long upload.
 
@@ -731,9 +743,5 @@ Joel went through the open questions on 2026-12-26:
 | What a pull-off plays | The normal recording with its attack softened, on the Gretsch, and on the steel-string and the bass as needed |
 | Whether repeated notes vary | On the Gretsch and the bass, by stepping through their takes. Not on the steel-string |
 
-What is left is to be set by ear as it is built:
-
-- How far past its attack a pull-off starts, and how loud it is.
-- How loud hammer-ons, staccato and releases are.
-- Whether a release sounds right for a dead note. If not, dead notes stay silent.
-- The steel-string's level against the Gretsch and the bass.
+What was left to be set by ear was settled on 2026-12-27: see Settled by ear, under Assumptions and things to
+check.

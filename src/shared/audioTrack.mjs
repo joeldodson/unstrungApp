@@ -72,16 +72,16 @@ export const TICKS_PER_QUARTER = 960;
 //    from it is a hammer-on, and plays the guitar's hammer-on recording. On a lower one it is a
 //    pull-off, which nothing recorded has: it plays the normal recording from just past its pick
 //    attack, faded in over a few thousandths of a second. A hammer-on on an instrument with no
-//    recording of them plays that way too.
+//    recording of them plays that way too, and so does a slur to the same fret on any of them.
 //
 // 9. A staccato note is short. It plays the guitar's staccato recording, which ends itself. On an
 //    instrument without, and where rule 8 chose the recording, it is damped at half its written length.
 //
 // 10. A dead note that damps a ringing string plays the guitar's release recording of the note it
 //    stops: the string let go. Where the string was quiet already, as in a run of muted strums, it is
-//    the release at the dead note's own fret. An instrument with no releases is silent there. Only a
-//    song is played so. Progressions, Chord Recall and the pattern preview, whose muted strokes are for
-//    silence, pass `releases` as false.
+//    the release at the dead note's own fret. An instrument with no releases is silent there. Songs,
+//    progressions and the pattern preview are all played so. Chord Recall, whose muted strokes are
+//    for silence, passes `releases` as false.
 //
 // Rules 8 to 10 date from 2026-12-27; until then such notes were played as any other, and dead ones were
 // silent. See How the Gretsch sets would play in docs/steel-string-guitar.md.
@@ -161,10 +161,13 @@ const STACCATO_LENGTH = 0.5;
 // in 4 to 5 seconds.
 const STILL_RINGING_SECONDS = 4;
 
-/** 'hammer-on' or 'pull-off' for the note one lands on, by whether the fret is higher; otherwise null. */
+/**
+ * 'hammer-on' for a note slurred to from a lower fret, 'pull-off' from a higher one or the same, and null
+ * for a note that was not slurred to. Until later on 2026-12-27 one on the same fret was played as picked.
+ */
 function slurOf(note) {
     const from = note.hammerPullOrigin;
-    if (!from || from.fret === note.fret) return null;
+    if (!from) return null;
     return note.fret > from.fret ? HAMMER_ON : 'pull-off';
 }
 

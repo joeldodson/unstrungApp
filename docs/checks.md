@@ -113,7 +113,7 @@ It passed every time it was run after that, and nothing explains it.
 - `scripts/settings/verify-strum-spacing.mjs`
 - `scripts/songs/verify-accents.mjs`
 - `scripts/songs/verify-chord-symbols-in-app.mjs`
-- `scripts/songs/verify-dead-notes.mjs`
+- `scripts/songs/verify-dead-notes.mjs`, a song, a progression and a pattern preview with muted strokes, and Chord Recall silent on its own
 - `scripts/songs/verify-guitar-bass-tracks.mjs`
 - `scripts/songs/verify-keys-stay-in-item.mjs`
 - `scripts/songs/verify-measure-practice.mjs`
