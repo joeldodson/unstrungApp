@@ -53,8 +53,8 @@ Two things learned on the way:
   match the `p`, `mf` and `f` that `velocityLayerFor` in `src/shared/audioTrack.mjs` already gives.
 - Every string from open to fret 20, E2 to C6. One is missing: B2 on string 6, fret 7.
 - One take of each. There are no round robins.
-- 48.7 minutes in all, 48 kHz, 24-bit. The full-quality download is 661 MB, too large to be mono, so
-  taken to be stereo; it has not been downloaded. The test pieces used the 25 MB mono Ogg version.
+- 48.7 minutes in all, 48 kHz, 24-bit, stereo, though the two channels are nearly the same: mixed to one
+  they lose 0.03 dB. The full-quality download is 661 MB. The test pieces used the 25 MB mono Ogg version.
 
 ## The Gretsch recordings left out
 
@@ -524,6 +524,40 @@ after rule 7, and are meant to be changed by ear.
 18. **The setting.** Guitar, in the Settings dialog: green Gretsch or steel-string, for everything
     that plays guitar. The Gretsch is the default, so nobody's sound changes when they update.
 
+### Part 5, as built
+
+Built 2026-12-27. Not yet heard by Joel.
+
+- **The recordings.** `npm run fetch:steel-guitar` downloads the release, checks it and each file against
+  Meta's checksums, and writes the 375 WAVs unchanged, with their license and `recordings.json`, which
+  names them. 845 MB. Another 51 were made, 102 MB: string 6 down to B1, strings 1 to 5 two semitones
+  down, and C#6 and D6. Made notes are written in mono, half the size, since that is how they are played.
+- **The rule** is `steelString` in `src/shared/recordingChoice.mjs`, its points numbered as under Choosing
+  the steel-string recording. Two things the plan left open: a note past fret 20 of its own string, or
+  on string 6 at fret 7, goes by point 4 to another string that was recorded playing it, before one whose
+  note was made; and "nearest" in point 4 is to the pitch the note's own string is tuned to.
+- **Checked against** every tuning in `TUNINGS`, every string and fret from B1 to D6, a capo, a
+  seven-string, no string, the missing B2, and the test songs, where 11,405 notes of 11,914 are on the
+  string written. The rest are 396 notes of bass tracks, and 113 on the seventh string of a seven-string,
+  which play on string 6.
+- **Level.** The medium recordings are 5.6 dB above the Gretsch's and the loud ones 4.5, pitch for pitch,
+  over their first quarter of a second. The whole guitar plays 5 dB down. Its soft recordings are 15 dB
+  above the Gretsch's soft ones, so a soft passage is about 10 dB louder on it: it goes from soft to loud
+  over 7 dB, and the Gretsch over 21. One gain cannot change that.
+- **Timing.** All 375 attacks are between 2 and 55 ms in, typically 28, and are measured as they load, as
+  the others are.
+- **Tuning.** 2 cents sharp by the middle, from 14 flat to 13 sharp, before correcting. One could not be
+  read, a soft G3 on string 4, and was given the middle of its note's others.
+- **Techniques.** It has no recordings of them. Hammer-ons and pull-offs enter the picked recording past
+  its attack, staccato ends at half length, and a muted note stops the string and is otherwise silent.
+- **The setting** is Guitar, under a new Instruments heading on the General tab. It is kept with the
+  others, in the app and in the browser. Changing it while something plays loads the other guitar's
+  recordings and carries on from the same place. The pattern preview does too.
+- **Loading.** With one take of each note a long song takes fewer recordings than on the Gretsch: the track
+  of 4,920 notes takes 16, 2.1 MB, against 64 and 5.0.
+- **The Guitar Samples dialog** has the steel-string, with a String choice, and hides Technique and round
+  robins for it.
+
 ### In every part
 
 - **The Guitar Samples dialog.** It plays one run of notes from B0 to D6, changing from bass to guitar
@@ -540,32 +574,30 @@ after rule 7, and are meant to be changed by ear.
 
 ## What it costs
 
-Guitar, bass and spoken chord names together:
+Guitar, bass and spoken chord names together, measured as each part was built, but for the first line:
 
 | | Desktop | Web |
 | --- | --- | --- |
-| Now | 415 MB | 39 MB |
+| Before | 415 MB | 39 MB |
 | After part 1 | 39 MB | 39 MB |
-| After part 3 | about 65 MB | about 65 MB |
-| After part 4 | about 72 MB | about 72 MB |
-| After part 5 | about 115 MB | about 115 MB |
+| After part 3 | 65 MB | 65 MB |
+| After part 4 | 74 MB | 74 MB |
+| After part 5 | 113 MB | 113 MB |
 
 The Gretsch alone goes from 279 MB to 27 MB, and to about 34 MB with all three sets. How much smaller
 the installer gets was measured after part 1: 144 MB, from 419 MB at 0.14.0.
 
-- **The repository grows,** for good, and part 1 does not shrink it. The new WAVs come to about 1.39 GB:
+- **The repository grows,** for good, and part 1 does not shrink it. The new WAVs come to about 1.3 GB:
 
   | Recordings | WAV |
   | --- | --- |
   | Bass, E2 to E4 | 199 MB |
-  | Bass, F4 to G4, made from E4 | up to 24 MB |
-  | Gretsch, low notes made from E2 | 46 MB |
-  | Gretsch, hammer-ons, staccato and releases | 73 MB |
-  | Steel-string | about 841 MB |
-  | Steel-string, low notes and C#6 and D6 | about 90 MB |
-  | Steel-string, lowered strings 1 to 5 | about 114 MB |
+  | Bass, F4 to G4, made from E4, and Gretsch, low notes made from E2 | 67 MB |
+  | Gretsch, hammer-ons, staccato and releases, and their low notes | 88 MB |
+  | Steel-string | 845 MB |
+  | Steel-string, low notes, lowered strings and C#6 and D6 | 102 MB |
 
-  Git compresses them somewhat, so the repository would go from about 450 MB to about 1.6 GB. GitHub
+  Git compresses them somewhat, to 1.06 GB, so the repository goes from about 430 MB to about 1.5 GB. GitHub
   prefers less than 1 GB and strongly recommends less than 5 GB. It refuses a push of more than 2 GB, or
   any file over 100 MB, and neither would happen. Joel is not concerned about the space.
 - **Quality.** Joel compared Opus at this rate with the WAVs in October, every note and 20 strummed
@@ -575,6 +607,51 @@ the installer gets was measured after part 1: 144 MB, from 419 MB at 0.14.0.
   loads more of them on the steel-string, since the same pitch on two strings is two recordings, and
   they are longer. All 375 decoded would be about 560 MB, though no song uses them all. The Gretsch's
   430 would be about 370 MB. Worth measuring on a long song, and on a phone.
+
+## Assumptions and things to check
+
+Parts 3 to 5 were built on 2026-12-27 without stopping for questions, at Joel's asking. This is what was
+decided on the way, for him to go over.
+
+### To judge by ear
+
+| What | As built | Where it is set |
+| --- | --- | --- |
+| How far past its attack a pull-off starts | 30 ms, faded in over 5 ms, at the note's full level | `UNPICKED_SKIP_SECONDS`, `UNPICKED_FADE_IN_SECONDS` |
+| How loud hammer-ons and staccato notes are | As loud as a picked note of the same dynamic | `TECHNIQUE_LEVEL` |
+| How loud a release is, and whether it suits a dead note | 20 dB below the picked note | `TECHNIQUE_LEVEL` |
+| The steel-string against the Gretsch and the bass | 5 dB below its recordings | `INSTRUMENT_LEVEL` |
+
+The last is in `src/shared/recordingChoice.mjs` and the others in `src/shared/audioTrack.mjs`. The made-up
+song `scripts/test-songs/Techniques.gp` has all of them.
+
+### A question left open
+
+- **Muted strokes in progressions.** They are silent, as before. A muted stroke in a pattern is written the
+  same way as a dead note in a song, so a progression opened as a song sounds its chucks and the same one
+  played as a progression does not. Should a progression sound them too? Chord Recall also ends each chord
+  with a muted stroke, and should stay silent either way.
+
+### Assumed
+
+- **Repeated notes** step through their takes in the pack's order, counted from the start of the track, so a
+  passage is the same each time it is played.
+- **Decoded recordings** are kept up to 300 MB.
+- **The first Play** takes longer than it did, most on a phone, since a track asks for up to four times as
+  many recordings. After that the browser has them.
+- **A string counts as ringing** for 4 seconds after it is struck, for choosing a dead note's release.
+- **A hammer-on or pull-off that is also staccato** plays as a hammer-on or pull-off and ends at half length.
+- **A slur to the same fret** is played as picked.
+- **Staccato and releases are tuned** by the normal recordings of the same pitch where they cannot be read.
+- **The steel-string's soft notes** are left as recorded, about 10 dB louder than the Gretsch's. Turning them
+  down more than the others would bring the two together, at the cost of its own balance.
+- **The steel-string's made notes** are mono, and its recordings are kept in stereo as they came.
+- **The setting** is called Guitar, under a heading of its own, Instruments. Its choices are Green Gretsch and
+  Steel-string acoustic.
+- **Two tuner checks** allowed a fixed number of odd recordings, 3 and 5. With the steel-string there are 9 and
+  8 among 1,232, so they now allow 1 in 100. `guitar-tuner.md` says what those are.
+- **Pushing.** The new recordings come to 1.06 GB on this branch, compressed. GitHub refuses a single push of more
+  than 2 GB, and this is under it, but it will be a long upload.
 
 ## Left for later
 

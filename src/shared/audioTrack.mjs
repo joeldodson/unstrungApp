@@ -5,7 +5,9 @@
 // it can run standalone for testing, like scoreMetadata.mjs.
 
 import { scoreTempo } from './tempo.mjs';
-import { HAMMER_ON, RELEASE, STACCATO, assignTakes, recordedTechnique, recordingFor, trackKind } from './recordingChoice.mjs';
+import {
+    GREEN_GRETSCH, HAMMER_ON, RELEASE, STACCATO, assignTakes, recordedTechnique, recordingFor, recordingLevel, trackKind
+} from './recordingChoice.mjs';
 import { FEELS, feelPairTicks } from './strummingPatterns.mjs';
 
 // alphaTab's tick resolution: a quarter note is 960 ticks, so a 4/4 bar is 3840.
@@ -170,11 +172,14 @@ function slurOf(note) {
  * How a note is played, by rules 7 to 9: { recording, level }, and where they apply `skip`, how far past
  * its attack to enter the recording, `fadeIn`, both in seconds, and `maxRing`, the longest it may sound.
  */
-function soundOf(note, { midi, velocity }, notatedSeconds, choice) {
+function soundOf(note, played, notatedSeconds, choice) {
     const slur = slurOf(note);
-    const recording = recordingFor({ midi, velocity, technique: slur ?? (note.isStaccato ? STACCATO : undefined) }, choice);
+    const recording = recordingFor({ ...played, technique: slur ?? (note.isStaccato ? STACCATO : undefined) }, choice);
     const recorded = recordedTechnique(recording);
-    const sound = { recording, level: accentLevel(note) * (TECHNIQUE_LEVEL[recorded]?.[velocity] ?? 1) };
+    const sound = {
+        recording,
+        level: accentLevel(note) * recordingLevel(recording) * (TECHNIQUE_LEVEL[recorded]?.[played.velocity] ?? 1)
+    };
     if (recorded === HAMMER_ON) sound.fadeIn = HAMMER_ON_FADE_IN_SECONDS;
     else if (slur) Object.assign(sound, { skip: UNPICKED_SKIP_SECONDS, fadeIn: UNPICKED_FADE_IN_SECONDS });
     if (note.isStaccato && recorded !== STACCATO) sound.maxRing = notatedSeconds * STACCATO_LENGTH;
@@ -475,16 +480,17 @@ function tickToSeconds(tempoMap, tick) {
  * strings from the lowest pitch up, tab notation counts from the highest pitch down.
  *
  * `strumSpacingSeconds` is the time between strings of a strum whose file states no brush speed.
- * `releases` is whether dead notes are heard: rule 10.
+ * `releases` is whether dead notes are heard: rule 10. `guitar` is the guitar that plays a guitar track,
+ * one of GUITARS in recordingChoice.mjs.
  */
 export function buildAudioTrack(score, trackIndex, {
-    targetTempo = null, strumSpacingSeconds = DEFAULT_STRUM_SPACING_SECONDS, releases = true
+    targetTempo = null, strumSpacingSeconds = DEFAULT_STRUM_SPACING_SECONDS, releases = true, guitar = GREEN_GRETSCH
 } = {}) {
     const track = (score.tracks || [])[trackIndex];
     if (!track) return null;
 
     const tempoMap = buildTempoMap(score, targetTempo);
-    const choice = { kind: trackKind(track) };
+    const choice = { kind: trackKind(track), guitar };
     const notes = [];
     // Where a dead note damps a string: { startSeconds, string, bar, midi, velocity }, the pitch being its
     // own fret's, or null. See rules 4 and 10.
@@ -564,7 +570,7 @@ export function buildAudioTrack(score, trackIndex, {
                             notatedSeconds,
                             ...played,
                             // Its level is against an unaccented note's, which the player sets: rule 7.
-                            ...soundOf(note, played, notatedSeconds, choice),
+                            ...soundOf(note, { ...played, strings: staffStringCount }, notatedSeconds, choice),
                             bar: bar.index,
                             indexInBeat,
                             strumSize: beat.notes.length

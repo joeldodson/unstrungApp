@@ -1,0 +1,1130 @@
+{
+  "about": "What each recording is of. Written by scripts/fetch-steel-guitar.mjs.",
+  "recordings": {
+    "steel-string/normal/string-5/45/p": [
+      "INSGuitarSteel_StringA_Vel01_A2_01.wav"
+    ],
+    "steel-string/normal/string-5/57/p": [
+      "INSGuitarSteel_StringA_Vel01_A3_01.wav"
+    ],
+    "steel-string/normal/string-5/46/p": [
+      "INSGuitarSteel_StringA_Vel01_As2_01.wav"
+    ],
+    "steel-string/normal/string-5/58/p": [
+      "INSGuitarSteel_StringA_Vel01_As3_01.wav"
+    ],
+    "steel-string/normal/string-5/47/p": [
+      "INSGuitarSteel_StringA_Vel01_B2_01.wav"
+    ],
+    "steel-string/normal/string-5/59/p": [
+      "INSGuitarSteel_StringA_Vel01_B3_01.wav"
+    ],
+    "steel-string/normal/string-5/48/p": [
+      "INSGuitarSteel_StringA_Vel01_C3_01.wav"
+    ],
+    "steel-string/normal/string-5/60/p": [
+      "INSGuitarSteel_StringA_Vel01_C4_01.wav"
+    ],
+    "steel-string/normal/string-5/49/p": [
+      "INSGuitarSteel_StringA_Vel01_Cs3_01.wav"
+    ],
+    "steel-string/normal/string-5/61/p": [
+      "INSGuitarSteel_StringA_Vel01_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-5/50/p": [
+      "INSGuitarSteel_StringA_Vel01_D3_01.wav"
+    ],
+    "steel-string/normal/string-5/62/p": [
+      "INSGuitarSteel_StringA_Vel01_D4_01.wav"
+    ],
+    "steel-string/normal/string-5/51/p": [
+      "INSGuitarSteel_StringA_Vel01_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-5/63/p": [
+      "INSGuitarSteel_StringA_Vel01_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-5/52/p": [
+      "INSGuitarSteel_StringA_Vel01_E3_01.wav"
+    ],
+    "steel-string/normal/string-5/64/p": [
+      "INSGuitarSteel_StringA_Vel01_E4_01.wav"
+    ],
+    "steel-string/normal/string-5/53/p": [
+      "INSGuitarSteel_StringA_Vel01_F3_01.wav"
+    ],
+    "steel-string/normal/string-5/65/p": [
+      "INSGuitarSteel_StringA_Vel01_F4_01.wav"
+    ],
+    "steel-string/normal/string-5/54/p": [
+      "INSGuitarSteel_StringA_Vel01_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-5/55/p": [
+      "INSGuitarSteel_StringA_Vel01_G3_01.wav"
+    ],
+    "steel-string/normal/string-5/56/p": [
+      "INSGuitarSteel_StringA_Vel01_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-5/45/mf": [
+      "INSGuitarSteel_StringA_Vel02_A2_01.wav"
+    ],
+    "steel-string/normal/string-5/57/mf": [
+      "INSGuitarSteel_StringA_Vel02_A3_01.wav"
+    ],
+    "steel-string/normal/string-5/46/mf": [
+      "INSGuitarSteel_StringA_Vel02_As2_01.wav"
+    ],
+    "steel-string/normal/string-5/58/mf": [
+      "INSGuitarSteel_StringA_Vel02_As3_01.wav"
+    ],
+    "steel-string/normal/string-5/47/mf": [
+      "INSGuitarSteel_StringA_Vel02_B2_01.wav"
+    ],
+    "steel-string/normal/string-5/59/mf": [
+      "INSGuitarSteel_StringA_Vel02_B3_01.wav"
+    ],
+    "steel-string/normal/string-5/48/mf": [
+      "INSGuitarSteel_StringA_Vel02_C3_01.wav"
+    ],
+    "steel-string/normal/string-5/60/mf": [
+      "INSGuitarSteel_StringA_Vel02_C4_01.wav"
+    ],
+    "steel-string/normal/string-5/49/mf": [
+      "INSGuitarSteel_StringA_Vel02_Cs3_01.wav"
+    ],
+    "steel-string/normal/string-5/61/mf": [
+      "INSGuitarSteel_StringA_Vel02_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-5/50/mf": [
+      "INSGuitarSteel_StringA_Vel02_D3_01.wav"
+    ],
+    "steel-string/normal/string-5/62/mf": [
+      "INSGuitarSteel_StringA_Vel02_D4_01.wav"
+    ],
+    "steel-string/normal/string-5/51/mf": [
+      "INSGuitarSteel_StringA_Vel02_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-5/63/mf": [
+      "INSGuitarSteel_StringA_Vel02_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-5/52/mf": [
+      "INSGuitarSteel_StringA_Vel02_E3_01.wav"
+    ],
+    "steel-string/normal/string-5/64/mf": [
+      "INSGuitarSteel_StringA_Vel02_E4_01.wav"
+    ],
+    "steel-string/normal/string-5/53/mf": [
+      "INSGuitarSteel_StringA_Vel02_F3_01.wav"
+    ],
+    "steel-string/normal/string-5/65/mf": [
+      "INSGuitarSteel_StringA_Vel02_F4_01.wav"
+    ],
+    "steel-string/normal/string-5/54/mf": [
+      "INSGuitarSteel_StringA_Vel02_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-5/55/mf": [
+      "INSGuitarSteel_StringA_Vel02_G3_01.wav"
+    ],
+    "steel-string/normal/string-5/56/mf": [
+      "INSGuitarSteel_StringA_Vel02_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-5/45/f": [
+      "INSGuitarSteel_StringA_Vel03_A2_01.wav"
+    ],
+    "steel-string/normal/string-5/57/f": [
+      "INSGuitarSteel_StringA_Vel03_A3_01.wav"
+    ],
+    "steel-string/normal/string-5/46/f": [
+      "INSGuitarSteel_StringA_Vel03_As2_01.wav"
+    ],
+    "steel-string/normal/string-5/58/f": [
+      "INSGuitarSteel_StringA_Vel03_As3_01.wav"
+    ],
+    "steel-string/normal/string-5/47/f": [
+      "INSGuitarSteel_StringA_Vel03_B2_01.wav"
+    ],
+    "steel-string/normal/string-5/59/f": [
+      "INSGuitarSteel_StringA_Vel03_B3_01.wav"
+    ],
+    "steel-string/normal/string-5/48/f": [
+      "INSGuitarSteel_StringA_Vel03_C3_01.wav"
+    ],
+    "steel-string/normal/string-5/60/f": [
+      "INSGuitarSteel_StringA_Vel03_C4_01.wav"
+    ],
+    "steel-string/normal/string-5/49/f": [
+      "INSGuitarSteel_StringA_Vel03_Cs3_01.wav"
+    ],
+    "steel-string/normal/string-5/61/f": [
+      "INSGuitarSteel_StringA_Vel03_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-5/50/f": [
+      "INSGuitarSteel_StringA_Vel03_D3_01.wav"
+    ],
+    "steel-string/normal/string-5/62/f": [
+      "INSGuitarSteel_StringA_Vel03_D4_01.wav"
+    ],
+    "steel-string/normal/string-5/51/f": [
+      "INSGuitarSteel_StringA_Vel03_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-5/63/f": [
+      "INSGuitarSteel_StringA_Vel03_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-5/52/f": [
+      "INSGuitarSteel_StringA_Vel03_E3_01.wav"
+    ],
+    "steel-string/normal/string-5/64/f": [
+      "INSGuitarSteel_StringA_Vel03_E4_01.wav"
+    ],
+    "steel-string/normal/string-5/53/f": [
+      "INSGuitarSteel_StringA_Vel03_F3_01.wav"
+    ],
+    "steel-string/normal/string-5/65/f": [
+      "INSGuitarSteel_StringA_Vel03_F4_01.wav"
+    ],
+    "steel-string/normal/string-5/54/f": [
+      "INSGuitarSteel_StringA_Vel03_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-5/55/f": [
+      "INSGuitarSteel_StringA_Vel03_G3_01.wav"
+    ],
+    "steel-string/normal/string-5/56/f": [
+      "INSGuitarSteel_StringA_Vel03_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-2/69/p": [
+      "INSGuitarSteel_StringB_Vel01_A4_01.wav"
+    ],
+    "steel-string/normal/string-2/70/p": [
+      "INSGuitarSteel_StringB_Vel01_As4_01.wav"
+    ],
+    "steel-string/normal/string-2/59/p": [
+      "INSGuitarSteel_StringB_Vel01_B3_01.wav"
+    ],
+    "steel-string/normal/string-2/71/p": [
+      "INSGuitarSteel_StringB_Vel01_B4_01.wav"
+    ],
+    "steel-string/normal/string-2/60/p": [
+      "INSGuitarSteel_StringB_Vel01_C4_01.wav"
+    ],
+    "steel-string/normal/string-2/72/p": [
+      "INSGuitarSteel_StringB_Vel01_C5_01.wav"
+    ],
+    "steel-string/normal/string-2/61/p": [
+      "INSGuitarSteel_StringB_Vel01_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-2/73/p": [
+      "INSGuitarSteel_StringB_Vel01_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-2/62/p": [
+      "INSGuitarSteel_StringB_Vel01_D4_01.wav"
+    ],
+    "steel-string/normal/string-2/74/p": [
+      "INSGuitarSteel_StringB_Vel01_D5_01.wav"
+    ],
+    "steel-string/normal/string-2/63/p": [
+      "INSGuitarSteel_StringB_Vel01_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-2/75/p": [
+      "INSGuitarSteel_StringB_Vel01_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-2/64/p": [
+      "INSGuitarSteel_StringB_Vel01_E4_01.wav"
+    ],
+    "steel-string/normal/string-2/76/p": [
+      "INSGuitarSteel_StringB_Vel01_E5_01.wav"
+    ],
+    "steel-string/normal/string-2/65/p": [
+      "INSGuitarSteel_StringB_Vel01_F4_01.wav"
+    ],
+    "steel-string/normal/string-2/77/p": [
+      "INSGuitarSteel_StringB_Vel01_F5_01.wav"
+    ],
+    "steel-string/normal/string-2/66/p": [
+      "INSGuitarSteel_StringB_Vel01_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-2/78/p": [
+      "INSGuitarSteel_StringB_Vel01_Fs5_01.wav"
+    ],
+    "steel-string/normal/string-2/67/p": [
+      "INSGuitarSteel_StringB_Vel01_G4_01.wav"
+    ],
+    "steel-string/normal/string-2/79/p": [
+      "INSGuitarSteel_StringB_Vel01_G5_01.wav"
+    ],
+    "steel-string/normal/string-2/68/p": [
+      "INSGuitarSteel_StringB_Vel01_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-2/69/mf": [
+      "INSGuitarSteel_StringB_Vel02_A4_01.wav"
+    ],
+    "steel-string/normal/string-2/70/mf": [
+      "INSGuitarSteel_StringB_Vel02_As4_01.wav"
+    ],
+    "steel-string/normal/string-2/59/mf": [
+      "INSGuitarSteel_StringB_Vel02_B3_01.wav"
+    ],
+    "steel-string/normal/string-2/71/mf": [
+      "INSGuitarSteel_StringB_Vel02_B4_01.wav"
+    ],
+    "steel-string/normal/string-2/60/mf": [
+      "INSGuitarSteel_StringB_Vel02_C4_01.wav"
+    ],
+    "steel-string/normal/string-2/72/mf": [
+      "INSGuitarSteel_StringB_Vel02_C5_01.wav"
+    ],
+    "steel-string/normal/string-2/61/mf": [
+      "INSGuitarSteel_StringB_Vel02_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-2/73/mf": [
+      "INSGuitarSteel_StringB_Vel02_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-2/62/mf": [
+      "INSGuitarSteel_StringB_Vel02_D4_01.wav"
+    ],
+    "steel-string/normal/string-2/74/mf": [
+      "INSGuitarSteel_StringB_Vel02_D5_01.wav"
+    ],
+    "steel-string/normal/string-2/63/mf": [
+      "INSGuitarSteel_StringB_Vel02_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-2/75/mf": [
+      "INSGuitarSteel_StringB_Vel02_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-2/64/mf": [
+      "INSGuitarSteel_StringB_Vel02_E4_01.wav"
+    ],
+    "steel-string/normal/string-2/76/mf": [
+      "INSGuitarSteel_StringB_Vel02_E5_01.wav"
+    ],
+    "steel-string/normal/string-2/65/mf": [
+      "INSGuitarSteel_StringB_Vel02_F4_01.wav"
+    ],
+    "steel-string/normal/string-2/77/mf": [
+      "INSGuitarSteel_StringB_Vel02_F5_01.wav"
+    ],
+    "steel-string/normal/string-2/66/mf": [
+      "INSGuitarSteel_StringB_Vel02_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-2/78/mf": [
+      "INSGuitarSteel_StringB_Vel02_Fs5_01.wav"
+    ],
+    "steel-string/normal/string-2/67/mf": [
+      "INSGuitarSteel_StringB_Vel02_G4_01.wav"
+    ],
+    "steel-string/normal/string-2/79/mf": [
+      "INSGuitarSteel_StringB_Vel02_G5_01.wav"
+    ],
+    "steel-string/normal/string-2/68/mf": [
+      "INSGuitarSteel_StringB_Vel02_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-2/69/f": [
+      "INSGuitarSteel_StringB_Vel03_A4_01.wav"
+    ],
+    "steel-string/normal/string-2/70/f": [
+      "INSGuitarSteel_StringB_Vel03_As4_01.wav"
+    ],
+    "steel-string/normal/string-2/59/f": [
+      "INSGuitarSteel_StringB_Vel03_B3_01.wav"
+    ],
+    "steel-string/normal/string-2/71/f": [
+      "INSGuitarSteel_StringB_Vel03_B4_01.wav"
+    ],
+    "steel-string/normal/string-2/60/f": [
+      "INSGuitarSteel_StringB_Vel03_C4_01.wav"
+    ],
+    "steel-string/normal/string-2/72/f": [
+      "INSGuitarSteel_StringB_Vel03_C5_01.wav"
+    ],
+    "steel-string/normal/string-2/61/f": [
+      "INSGuitarSteel_StringB_Vel03_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-2/73/f": [
+      "INSGuitarSteel_StringB_Vel03_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-2/62/f": [
+      "INSGuitarSteel_StringB_Vel03_D4_01.wav"
+    ],
+    "steel-string/normal/string-2/74/f": [
+      "INSGuitarSteel_StringB_Vel03_D5_01.wav"
+    ],
+    "steel-string/normal/string-2/63/f": [
+      "INSGuitarSteel_StringB_Vel03_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-2/75/f": [
+      "INSGuitarSteel_StringB_Vel03_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-2/64/f": [
+      "INSGuitarSteel_StringB_Vel03_E4_01.wav"
+    ],
+    "steel-string/normal/string-2/76/f": [
+      "INSGuitarSteel_StringB_Vel03_E5_01.wav"
+    ],
+    "steel-string/normal/string-2/65/f": [
+      "INSGuitarSteel_StringB_Vel03_F4_01.wav"
+    ],
+    "steel-string/normal/string-2/77/f": [
+      "INSGuitarSteel_StringB_Vel03_F5_01.wav"
+    ],
+    "steel-string/normal/string-2/66/f": [
+      "INSGuitarSteel_StringB_Vel03_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-2/78/f": [
+      "INSGuitarSteel_StringB_Vel03_Fs5_01.wav"
+    ],
+    "steel-string/normal/string-2/67/f": [
+      "INSGuitarSteel_StringB_Vel03_G4_01.wav"
+    ],
+    "steel-string/normal/string-2/79/f": [
+      "INSGuitarSteel_StringB_Vel03_G5_01.wav"
+    ],
+    "steel-string/normal/string-2/68/f": [
+      "INSGuitarSteel_StringB_Vel03_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-4/57/p": [
+      "INSGuitarSteel_StringD_Vel01_A3_01.wav"
+    ],
+    "steel-string/normal/string-4/69/p": [
+      "INSGuitarSteel_StringD_Vel01_A4_01.wav"
+    ],
+    "steel-string/normal/string-4/58/p": [
+      "INSGuitarSteel_StringD_Vel01_As3_01.wav"
+    ],
+    "steel-string/normal/string-4/70/p": [
+      "INSGuitarSteel_StringD_Vel01_As4_01.wav"
+    ],
+    "steel-string/normal/string-4/59/p": [
+      "INSGuitarSteel_StringD_Vel01_B3_01.wav"
+    ],
+    "steel-string/normal/string-4/60/p": [
+      "INSGuitarSteel_StringD_Vel01_C4_01.wav"
+    ],
+    "steel-string/normal/string-4/61/p": [
+      "INSGuitarSteel_StringD_Vel01_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-4/50/p": [
+      "INSGuitarSteel_StringD_Vel01_D3_01.wav"
+    ],
+    "steel-string/normal/string-4/62/p": [
+      "INSGuitarSteel_StringD_Vel01_D4_01.wav"
+    ],
+    "steel-string/normal/string-4/51/p": [
+      "INSGuitarSteel_StringD_Vel01_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-4/63/p": [
+      "INSGuitarSteel_StringD_Vel01_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-4/52/p": [
+      "INSGuitarSteel_StringD_Vel01_E3_01.wav"
+    ],
+    "steel-string/normal/string-4/64/p": [
+      "INSGuitarSteel_StringD_Vel01_E4_01.wav"
+    ],
+    "steel-string/normal/string-4/53/p": [
+      "INSGuitarSteel_StringD_Vel01_F3_01.wav"
+    ],
+    "steel-string/normal/string-4/65/p": [
+      "INSGuitarSteel_StringD_Vel01_F4_01.wav"
+    ],
+    "steel-string/normal/string-4/54/p": [
+      "INSGuitarSteel_StringD_Vel01_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-4/66/p": [
+      "INSGuitarSteel_StringD_Vel01_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-4/55/p": [
+      "INSGuitarSteel_StringD_Vel01_G3_01.wav"
+    ],
+    "steel-string/normal/string-4/67/p": [
+      "INSGuitarSteel_StringD_Vel01_G4_01.wav"
+    ],
+    "steel-string/normal/string-4/56/p": [
+      "INSGuitarSteel_StringD_Vel01_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-4/68/p": [
+      "INSGuitarSteel_StringD_Vel01_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-4/57/mf": [
+      "INSGuitarSteel_StringD_Vel02_A3_01.wav"
+    ],
+    "steel-string/normal/string-4/69/mf": [
+      "INSGuitarSteel_StringD_Vel02_A4_01.wav"
+    ],
+    "steel-string/normal/string-4/58/mf": [
+      "INSGuitarSteel_StringD_Vel02_As3_01.wav"
+    ],
+    "steel-string/normal/string-4/70/mf": [
+      "INSGuitarSteel_StringD_Vel02_As4_01.wav"
+    ],
+    "steel-string/normal/string-4/59/mf": [
+      "INSGuitarSteel_StringD_Vel02_B3_01.wav"
+    ],
+    "steel-string/normal/string-4/60/mf": [
+      "INSGuitarSteel_StringD_Vel02_C4_01.wav"
+    ],
+    "steel-string/normal/string-4/61/mf": [
+      "INSGuitarSteel_StringD_Vel02_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-4/50/mf": [
+      "INSGuitarSteel_StringD_Vel02_D3_01.wav"
+    ],
+    "steel-string/normal/string-4/62/mf": [
+      "INSGuitarSteel_StringD_Vel02_D4_01.wav"
+    ],
+    "steel-string/normal/string-4/51/mf": [
+      "INSGuitarSteel_StringD_Vel02_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-4/63/mf": [
+      "INSGuitarSteel_StringD_Vel02_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-4/52/mf": [
+      "INSGuitarSteel_StringD_Vel02_E3_01.wav"
+    ],
+    "steel-string/normal/string-4/64/mf": [
+      "INSGuitarSteel_StringD_Vel02_E4_01.wav"
+    ],
+    "steel-string/normal/string-4/53/mf": [
+      "INSGuitarSteel_StringD_Vel02_F3_01.wav"
+    ],
+    "steel-string/normal/string-4/65/mf": [
+      "INSGuitarSteel_StringD_Vel02_F4_01.wav"
+    ],
+    "steel-string/normal/string-4/54/mf": [
+      "INSGuitarSteel_StringD_Vel02_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-4/66/mf": [
+      "INSGuitarSteel_StringD_Vel02_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-4/55/mf": [
+      "INSGuitarSteel_StringD_Vel02_G3_01.wav"
+    ],
+    "steel-string/normal/string-4/67/mf": [
+      "INSGuitarSteel_StringD_Vel02_G4_01.wav"
+    ],
+    "steel-string/normal/string-4/56/mf": [
+      "INSGuitarSteel_StringD_Vel02_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-4/68/mf": [
+      "INSGuitarSteel_StringD_Vel02_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-4/57/f": [
+      "INSGuitarSteel_StringD_Vel03_A3_01.wav"
+    ],
+    "steel-string/normal/string-4/69/f": [
+      "INSGuitarSteel_StringD_Vel03_A4_01.wav"
+    ],
+    "steel-string/normal/string-4/58/f": [
+      "INSGuitarSteel_StringD_Vel03_As3_01.wav"
+    ],
+    "steel-string/normal/string-4/70/f": [
+      "INSGuitarSteel_StringD_Vel03_As4_01.wav"
+    ],
+    "steel-string/normal/string-4/59/f": [
+      "INSGuitarSteel_StringD_Vel03_B3_01.wav"
+    ],
+    "steel-string/normal/string-4/60/f": [
+      "INSGuitarSteel_StringD_Vel03_C4_01.wav"
+    ],
+    "steel-string/normal/string-4/61/f": [
+      "INSGuitarSteel_StringD_Vel03_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-4/50/f": [
+      "INSGuitarSteel_StringD_Vel03_D3_01.wav"
+    ],
+    "steel-string/normal/string-4/62/f": [
+      "INSGuitarSteel_StringD_Vel03_D4_01.wav"
+    ],
+    "steel-string/normal/string-4/51/f": [
+      "INSGuitarSteel_StringD_Vel03_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-4/63/f": [
+      "INSGuitarSteel_StringD_Vel03_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-4/52/f": [
+      "INSGuitarSteel_StringD_Vel03_E3_01.wav"
+    ],
+    "steel-string/normal/string-4/64/f": [
+      "INSGuitarSteel_StringD_Vel03_E4_01.wav"
+    ],
+    "steel-string/normal/string-4/53/f": [
+      "INSGuitarSteel_StringD_Vel03_F3_01.wav"
+    ],
+    "steel-string/normal/string-4/65/f": [
+      "INSGuitarSteel_StringD_Vel03_F4_01.wav"
+    ],
+    "steel-string/normal/string-4/54/f": [
+      "INSGuitarSteel_StringD_Vel03_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-4/66/f": [
+      "INSGuitarSteel_StringD_Vel03_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-4/55/f": [
+      "INSGuitarSteel_StringD_Vel03_G3_01.wav"
+    ],
+    "steel-string/normal/string-4/67/f": [
+      "INSGuitarSteel_StringD_Vel03_G4_01.wav"
+    ],
+    "steel-string/normal/string-4/56/f": [
+      "INSGuitarSteel_StringD_Vel03_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-4/68/f": [
+      "INSGuitarSteel_StringD_Vel03_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-3/57/p": [
+      "INSGuitarSteel_StringG_Vel01_A3_01.wav"
+    ],
+    "steel-string/normal/string-3/69/p": [
+      "INSGuitarSteel_StringG_Vel01_A4_01.wav"
+    ],
+    "steel-string/normal/string-3/58/p": [
+      "INSGuitarSteel_StringG_Vel01_As3_01.wav"
+    ],
+    "steel-string/normal/string-3/70/p": [
+      "INSGuitarSteel_StringG_Vel01_As4_01.wav"
+    ],
+    "steel-string/normal/string-3/59/p": [
+      "INSGuitarSteel_StringG_Vel01_B3_01.wav"
+    ],
+    "steel-string/normal/string-3/71/p": [
+      "INSGuitarSteel_StringG_Vel01_B4_01.wav"
+    ],
+    "steel-string/normal/string-3/60/p": [
+      "INSGuitarSteel_StringG_Vel01_C4_01.wav"
+    ],
+    "steel-string/normal/string-3/72/p": [
+      "INSGuitarSteel_StringG_Vel01_C5_01.wav"
+    ],
+    "steel-string/normal/string-3/61/p": [
+      "INSGuitarSteel_StringG_Vel01_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-3/73/p": [
+      "INSGuitarSteel_StringG_Vel01_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-3/62/p": [
+      "INSGuitarSteel_StringG_Vel01_D4_01.wav"
+    ],
+    "steel-string/normal/string-3/74/p": [
+      "INSGuitarSteel_StringG_Vel01_D5_01.wav"
+    ],
+    "steel-string/normal/string-3/63/p": [
+      "INSGuitarSteel_StringG_Vel01_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-3/75/p": [
+      "INSGuitarSteel_StringG_Vel01_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-3/64/p": [
+      "INSGuitarSteel_StringG_Vel01_E4_01.wav"
+    ],
+    "steel-string/normal/string-3/65/p": [
+      "INSGuitarSteel_StringG_Vel01_F4_01.wav"
+    ],
+    "steel-string/normal/string-3/66/p": [
+      "INSGuitarSteel_StringG_Vel01_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-3/55/p": [
+      "INSGuitarSteel_StringG_Vel01_G3_01.wav"
+    ],
+    "steel-string/normal/string-3/67/p": [
+      "INSGuitarSteel_StringG_Vel01_G4_01.wav"
+    ],
+    "steel-string/normal/string-3/56/p": [
+      "INSGuitarSteel_StringG_Vel01_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-3/68/p": [
+      "INSGuitarSteel_StringG_Vel01_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-3/57/mf": [
+      "INSGuitarSteel_StringG_Vel02_A3_01.wav"
+    ],
+    "steel-string/normal/string-3/69/mf": [
+      "INSGuitarSteel_StringG_Vel02_A4_01.wav"
+    ],
+    "steel-string/normal/string-3/58/mf": [
+      "INSGuitarSteel_StringG_Vel02_As3_01.wav"
+    ],
+    "steel-string/normal/string-3/70/mf": [
+      "INSGuitarSteel_StringG_Vel02_As4_01.wav"
+    ],
+    "steel-string/normal/string-3/59/mf": [
+      "INSGuitarSteel_StringG_Vel02_B3_01.wav"
+    ],
+    "steel-string/normal/string-3/71/mf": [
+      "INSGuitarSteel_StringG_Vel02_B4_01.wav"
+    ],
+    "steel-string/normal/string-3/60/mf": [
+      "INSGuitarSteel_StringG_Vel02_C4_01.wav"
+    ],
+    "steel-string/normal/string-3/72/mf": [
+      "INSGuitarSteel_StringG_Vel02_C5_01.wav"
+    ],
+    "steel-string/normal/string-3/61/mf": [
+      "INSGuitarSteel_StringG_Vel02_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-3/73/mf": [
+      "INSGuitarSteel_StringG_Vel02_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-3/62/mf": [
+      "INSGuitarSteel_StringG_Vel02_D4_01.wav"
+    ],
+    "steel-string/normal/string-3/74/mf": [
+      "INSGuitarSteel_StringG_Vel02_D5_01.wav"
+    ],
+    "steel-string/normal/string-3/63/mf": [
+      "INSGuitarSteel_StringG_Vel02_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-3/75/mf": [
+      "INSGuitarSteel_StringG_Vel02_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-3/64/mf": [
+      "INSGuitarSteel_StringG_Vel02_E4_01.wav"
+    ],
+    "steel-string/normal/string-3/65/mf": [
+      "INSGuitarSteel_StringG_Vel02_F4_01.wav"
+    ],
+    "steel-string/normal/string-3/66/mf": [
+      "INSGuitarSteel_StringG_Vel02_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-3/55/mf": [
+      "INSGuitarSteel_StringG_Vel02_G3_01.wav"
+    ],
+    "steel-string/normal/string-3/67/mf": [
+      "INSGuitarSteel_StringG_Vel02_G4_01.wav"
+    ],
+    "steel-string/normal/string-3/56/mf": [
+      "INSGuitarSteel_StringG_Vel02_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-3/68/mf": [
+      "INSGuitarSteel_StringG_Vel02_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-3/57/f": [
+      "INSGuitarSteel_StringG_Vel03_A3_01.wav"
+    ],
+    "steel-string/normal/string-3/69/f": [
+      "INSGuitarSteel_StringG_Vel03_A4_01.wav"
+    ],
+    "steel-string/normal/string-3/58/f": [
+      "INSGuitarSteel_StringG_Vel03_As3_01.wav"
+    ],
+    "steel-string/normal/string-3/70/f": [
+      "INSGuitarSteel_StringG_Vel03_As4_01.wav"
+    ],
+    "steel-string/normal/string-3/59/f": [
+      "INSGuitarSteel_StringG_Vel03_B3_01.wav"
+    ],
+    "steel-string/normal/string-3/71/f": [
+      "INSGuitarSteel_StringG_Vel03_B4_01.wav"
+    ],
+    "steel-string/normal/string-3/60/f": [
+      "INSGuitarSteel_StringG_Vel03_C4_01.wav"
+    ],
+    "steel-string/normal/string-3/72/f": [
+      "INSGuitarSteel_StringG_Vel03_C5_01.wav"
+    ],
+    "steel-string/normal/string-3/61/f": [
+      "INSGuitarSteel_StringG_Vel03_Cs4_01.wav"
+    ],
+    "steel-string/normal/string-3/73/f": [
+      "INSGuitarSteel_StringG_Vel03_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-3/62/f": [
+      "INSGuitarSteel_StringG_Vel03_D4_01.wav"
+    ],
+    "steel-string/normal/string-3/74/f": [
+      "INSGuitarSteel_StringG_Vel03_D5_01.wav"
+    ],
+    "steel-string/normal/string-3/63/f": [
+      "INSGuitarSteel_StringG_Vel03_Ds4_01.wav"
+    ],
+    "steel-string/normal/string-3/75/f": [
+      "INSGuitarSteel_StringG_Vel03_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-3/64/f": [
+      "INSGuitarSteel_StringG_Vel03_E4_01.wav"
+    ],
+    "steel-string/normal/string-3/65/f": [
+      "INSGuitarSteel_StringG_Vel03_F4_01.wav"
+    ],
+    "steel-string/normal/string-3/66/f": [
+      "INSGuitarSteel_StringG_Vel03_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-3/55/f": [
+      "INSGuitarSteel_StringG_Vel03_G3_01.wav"
+    ],
+    "steel-string/normal/string-3/67/f": [
+      "INSGuitarSteel_StringG_Vel03_G4_01.wav"
+    ],
+    "steel-string/normal/string-3/56/f": [
+      "INSGuitarSteel_StringG_Vel03_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-3/68/f": [
+      "INSGuitarSteel_StringG_Vel03_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-1/69/p": [
+      "INSGuitarSteel_StringHighE_Vel01_A4_01.wav"
+    ],
+    "steel-string/normal/string-1/81/p": [
+      "INSGuitarSteel_StringHighE_Vel01_A5_01.wav"
+    ],
+    "steel-string/normal/string-1/70/p": [
+      "INSGuitarSteel_StringHighE_Vel01_As4_01.wav"
+    ],
+    "steel-string/normal/string-1/82/p": [
+      "INSGuitarSteel_StringHighE_Vel01_As5_01.wav"
+    ],
+    "steel-string/normal/string-1/71/p": [
+      "INSGuitarSteel_StringHighE_Vel01_B4_01.wav"
+    ],
+    "steel-string/normal/string-1/83/p": [
+      "INSGuitarSteel_StringHighE_Vel01_B5_01.wav"
+    ],
+    "steel-string/normal/string-1/72/p": [
+      "INSGuitarSteel_StringHighE_Vel01_C5_01.wav"
+    ],
+    "steel-string/normal/string-1/84/p": [
+      "INSGuitarSteel_StringHighE_Vel01_C6_01.wav"
+    ],
+    "steel-string/normal/string-1/73/p": [
+      "INSGuitarSteel_StringHighE_Vel01_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-1/74/p": [
+      "INSGuitarSteel_StringHighE_Vel01_D5_01.wav"
+    ],
+    "steel-string/normal/string-1/75/p": [
+      "INSGuitarSteel_StringHighE_Vel01_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-1/64/p": [
+      "INSGuitarSteel_StringHighE_Vel01_E4_01.wav"
+    ],
+    "steel-string/normal/string-1/76/p": [
+      "INSGuitarSteel_StringHighE_Vel01_E5_01.wav"
+    ],
+    "steel-string/normal/string-1/65/p": [
+      "INSGuitarSteel_StringHighE_Vel01_F4_01.wav"
+    ],
+    "steel-string/normal/string-1/77/p": [
+      "INSGuitarSteel_StringHighE_Vel01_F5_01.wav"
+    ],
+    "steel-string/normal/string-1/66/p": [
+      "INSGuitarSteel_StringHighE_Vel01_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-1/78/p": [
+      "INSGuitarSteel_StringHighE_Vel01_Fs5_01.wav"
+    ],
+    "steel-string/normal/string-1/67/p": [
+      "INSGuitarSteel_StringHighE_Vel01_G4_01.wav"
+    ],
+    "steel-string/normal/string-1/79/p": [
+      "INSGuitarSteel_StringHighE_Vel01_G5_01.wav"
+    ],
+    "steel-string/normal/string-1/68/p": [
+      "INSGuitarSteel_StringHighE_Vel01_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-1/80/p": [
+      "INSGuitarSteel_StringHighE_Vel01_Gs5_01.wav"
+    ],
+    "steel-string/normal/string-1/69/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_A4_01.wav"
+    ],
+    "steel-string/normal/string-1/81/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_A5_01.wav"
+    ],
+    "steel-string/normal/string-1/70/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_As4_01.wav"
+    ],
+    "steel-string/normal/string-1/82/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_As5_01.wav"
+    ],
+    "steel-string/normal/string-1/71/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_B4_01.wav"
+    ],
+    "steel-string/normal/string-1/83/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_B5_01.wav"
+    ],
+    "steel-string/normal/string-1/72/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_C5_01.wav"
+    ],
+    "steel-string/normal/string-1/84/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_C6_01.wav"
+    ],
+    "steel-string/normal/string-1/73/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-1/74/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_D5_01.wav"
+    ],
+    "steel-string/normal/string-1/75/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-1/64/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_E4_01.wav"
+    ],
+    "steel-string/normal/string-1/76/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_E5_01.wav"
+    ],
+    "steel-string/normal/string-1/65/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_F4_01.wav"
+    ],
+    "steel-string/normal/string-1/77/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_F5_01.wav"
+    ],
+    "steel-string/normal/string-1/66/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-1/78/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_Fs5_01.wav"
+    ],
+    "steel-string/normal/string-1/67/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_G4_01.wav"
+    ],
+    "steel-string/normal/string-1/79/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_G5_01.wav"
+    ],
+    "steel-string/normal/string-1/68/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-1/80/mf": [
+      "INSGuitarSteel_StringHighE_Vel02_Gs5_01.wav"
+    ],
+    "steel-string/normal/string-1/69/f": [
+      "INSGuitarSteel_StringHighE_Vel03_A4_01.wav"
+    ],
+    "steel-string/normal/string-1/81/f": [
+      "INSGuitarSteel_StringHighE_Vel03_A5_01.wav"
+    ],
+    "steel-string/normal/string-1/70/f": [
+      "INSGuitarSteel_StringHighE_Vel03_As4_01.wav"
+    ],
+    "steel-string/normal/string-1/82/f": [
+      "INSGuitarSteel_StringHighE_Vel03_As5_01.wav"
+    ],
+    "steel-string/normal/string-1/71/f": [
+      "INSGuitarSteel_StringHighE_Vel03_B4_01.wav"
+    ],
+    "steel-string/normal/string-1/83/f": [
+      "INSGuitarSteel_StringHighE_Vel03_B5_01.wav"
+    ],
+    "steel-string/normal/string-1/72/f": [
+      "INSGuitarSteel_StringHighE_Vel03_C5_01.wav"
+    ],
+    "steel-string/normal/string-1/84/f": [
+      "INSGuitarSteel_StringHighE_Vel03_C6_01.wav"
+    ],
+    "steel-string/normal/string-1/73/f": [
+      "INSGuitarSteel_StringHighE_Vel03_Cs5_01.wav"
+    ],
+    "steel-string/normal/string-1/74/f": [
+      "INSGuitarSteel_StringHighE_Vel03_D5_01.wav"
+    ],
+    "steel-string/normal/string-1/75/f": [
+      "INSGuitarSteel_StringHighE_Vel03_Ds5_01.wav"
+    ],
+    "steel-string/normal/string-1/64/f": [
+      "INSGuitarSteel_StringHighE_Vel03_E4_01.wav"
+    ],
+    "steel-string/normal/string-1/76/f": [
+      "INSGuitarSteel_StringHighE_Vel03_E5_01.wav"
+    ],
+    "steel-string/normal/string-1/65/f": [
+      "INSGuitarSteel_StringHighE_Vel03_F4_01.wav"
+    ],
+    "steel-string/normal/string-1/77/f": [
+      "INSGuitarSteel_StringHighE_Vel03_F5_01.wav"
+    ],
+    "steel-string/normal/string-1/66/f": [
+      "INSGuitarSteel_StringHighE_Vel03_Fs4_01.wav"
+    ],
+    "steel-string/normal/string-1/78/f": [
+      "INSGuitarSteel_StringHighE_Vel03_Fs5_01.wav"
+    ],
+    "steel-string/normal/string-1/67/f": [
+      "INSGuitarSteel_StringHighE_Vel03_G4_01.wav"
+    ],
+    "steel-string/normal/string-1/79/f": [
+      "INSGuitarSteel_StringHighE_Vel03_G5_01.wav"
+    ],
+    "steel-string/normal/string-1/68/f": [
+      "INSGuitarSteel_StringHighE_Vel03_Gs4_01.wav"
+    ],
+    "steel-string/normal/string-1/80/f": [
+      "INSGuitarSteel_StringHighE_Vel03_Gs5_01.wav"
+    ],
+    "steel-string/normal/string-6/45/p": [
+      "INSGuitarSteel_StringLowE_Vel01_A2_01.wav"
+    ],
+    "steel-string/normal/string-6/57/p": [
+      "INSGuitarSteel_StringLowE_Vel01_A3_01.wav"
+    ],
+    "steel-string/normal/string-6/46/p": [
+      "INSGuitarSteel_StringLowE_Vel01_As2_01.wav"
+    ],
+    "steel-string/normal/string-6/58/p": [
+      "INSGuitarSteel_StringLowE_Vel01_As3_01.wav"
+    ],
+    "steel-string/normal/string-6/59/p": [
+      "INSGuitarSteel_StringLowE_Vel01_B3_01.wav"
+    ],
+    "steel-string/normal/string-6/48/p": [
+      "INSGuitarSteel_StringLowE_Vel01_C3_01.wav"
+    ],
+    "steel-string/normal/string-6/60/p": [
+      "INSGuitarSteel_StringLowE_Vel01_C4_01.wav"
+    ],
+    "steel-string/normal/string-6/49/p": [
+      "INSGuitarSteel_StringLowE_Vel01_Cs3_01.wav"
+    ],
+    "steel-string/normal/string-6/50/p": [
+      "INSGuitarSteel_StringLowE_Vel01_D3_01.wav"
+    ],
+    "steel-string/normal/string-6/51/p": [
+      "INSGuitarSteel_StringLowE_Vel01_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-6/40/p": [
+      "INSGuitarSteel_StringLowE_Vel01_E2_01.wav"
+    ],
+    "steel-string/normal/string-6/52/p": [
+      "INSGuitarSteel_StringLowE_Vel01_E3_01.wav"
+    ],
+    "steel-string/normal/string-6/41/p": [
+      "INSGuitarSteel_StringLowE_Vel01_F2_01.wav"
+    ],
+    "steel-string/normal/string-6/53/p": [
+      "INSGuitarSteel_StringLowE_Vel01_F3_01.wav"
+    ],
+    "steel-string/normal/string-6/42/p": [
+      "INSGuitarSteel_StringLowE_Vel01_Fs2_01.wav"
+    ],
+    "steel-string/normal/string-6/54/p": [
+      "INSGuitarSteel_StringLowE_Vel01_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-6/43/p": [
+      "INSGuitarSteel_StringLowE_Vel01_G2_01.wav"
+    ],
+    "steel-string/normal/string-6/55/p": [
+      "INSGuitarSteel_StringLowE_Vel01_G3_01.wav"
+    ],
+    "steel-string/normal/string-6/44/p": [
+      "INSGuitarSteel_StringLowE_Vel01_Gs2_01.wav"
+    ],
+    "steel-string/normal/string-6/56/p": [
+      "INSGuitarSteel_StringLowE_Vel01_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-6/45/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_A2_01.wav"
+    ],
+    "steel-string/normal/string-6/57/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_A3_01.wav"
+    ],
+    "steel-string/normal/string-6/46/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_As2_01.wav"
+    ],
+    "steel-string/normal/string-6/58/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_As3_01.wav"
+    ],
+    "steel-string/normal/string-6/59/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_B3_01.wav"
+    ],
+    "steel-string/normal/string-6/48/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_C3_01.wav"
+    ],
+    "steel-string/normal/string-6/60/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_C4_01.wav"
+    ],
+    "steel-string/normal/string-6/49/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_Cs3_01.wav"
+    ],
+    "steel-string/normal/string-6/50/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_D3_01.wav"
+    ],
+    "steel-string/normal/string-6/51/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-6/40/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_E2_01.wav"
+    ],
+    "steel-string/normal/string-6/52/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_E3_01.wav"
+    ],
+    "steel-string/normal/string-6/41/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_F2_01.wav"
+    ],
+    "steel-string/normal/string-6/53/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_F3_01.wav"
+    ],
+    "steel-string/normal/string-6/42/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_Fs2_01.wav"
+    ],
+    "steel-string/normal/string-6/54/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-6/43/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_G2_01.wav"
+    ],
+    "steel-string/normal/string-6/55/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_G3_01.wav"
+    ],
+    "steel-string/normal/string-6/44/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_Gs2_01.wav"
+    ],
+    "steel-string/normal/string-6/56/mf": [
+      "INSGuitarSteel_StringLowE_Vel02_Gs3_01.wav"
+    ],
+    "steel-string/normal/string-6/45/f": [
+      "INSGuitarSteel_StringLowE_Vel03_A2_01.wav"
+    ],
+    "steel-string/normal/string-6/57/f": [
+      "INSGuitarSteel_StringLowE_Vel03_A3_01.wav"
+    ],
+    "steel-string/normal/string-6/46/f": [
+      "INSGuitarSteel_StringLowE_Vel03_As2_01.wav"
+    ],
+    "steel-string/normal/string-6/58/f": [
+      "INSGuitarSteel_StringLowE_Vel03_As3_01.wav"
+    ],
+    "steel-string/normal/string-6/59/f": [
+      "INSGuitarSteel_StringLowE_Vel03_B3_01.wav"
+    ],
+    "steel-string/normal/string-6/48/f": [
+      "INSGuitarSteel_StringLowE_Vel03_C3_01.wav"
+    ],
+    "steel-string/normal/string-6/60/f": [
+      "INSGuitarSteel_StringLowE_Vel03_C4_01.wav"
+    ],
+    "steel-string/normal/string-6/49/f": [
+      "INSGuitarSteel_StringLowE_Vel03_Cs3_01.wav"
+    ],
+    "steel-string/normal/string-6/50/f": [
+      "INSGuitarSteel_StringLowE_Vel03_D3_01.wav"
+    ],
+    "steel-string/normal/string-6/51/f": [
+      "INSGuitarSteel_StringLowE_Vel03_Ds3_01.wav"
+    ],
+    "steel-string/normal/string-6/40/f": [
+      "INSGuitarSteel_StringLowE_Vel03_E2_01.wav"
+    ],
+    "steel-string/normal/string-6/52/f": [
+      "INSGuitarSteel_StringLowE_Vel03_E3_01.wav"
+    ],
+    "steel-string/normal/string-6/41/f": [
+      "INSGuitarSteel_StringLowE_Vel03_F2_01.wav"
+    ],
+    "steel-string/normal/string-6/53/f": [
+      "INSGuitarSteel_StringLowE_Vel03_F3_01.wav"
+    ],
+    "steel-string/normal/string-6/42/f": [
+      "INSGuitarSteel_StringLowE_Vel03_Fs2_01.wav"
+    ],
+    "steel-string/normal/string-6/54/f": [
+      "INSGuitarSteel_StringLowE_Vel03_Fs3_01.wav"
+    ],
+    "steel-string/normal/string-6/43/f": [
+      "INSGuitarSteel_StringLowE_Vel03_G2_01.wav"
+    ],
+    "steel-string/normal/string-6/55/f": [
+      "INSGuitarSteel_StringLowE_Vel03_G3_01.wav"
+    ],
+    "steel-string/normal/string-6/44/f": [
+      "INSGuitarSteel_StringLowE_Vel03_Gs2_01.wav"
+    ],
+    "steel-string/normal/string-6/56/f": [
+      "INSGuitarSteel_StringLowE_Vel03_Gs3_01.wav"
+    ]
+  }
+}

@@ -203,6 +203,12 @@ Across the 448 guitar and bass recordings from C2 to A5, 445 are one pluck each.
 are the softest high Gretsch notes, which never reach the input floor and are not read at all. Each
 recording started again a second into itself is a second pluck, every time.
 
+With the whole bass, the low guitar notes and the steel-string added on 2026-12-27, 1,224 of 1,232 are
+one pluck each. The new ones that are not are five steel-string notes on strings 3 and 4 that swell a
+second time. The steel-string also showed something the Gretsch does not: a note from D5 up, picked very
+softly, begins under the sound of the guitar's body, at about 100 Hz, and is read as that for its first
+fifth of a second. The tuner waits for a reading to settle, and no open string does it.
+
 On a pluck, or a silence, the reading starts over: the smoother is cleared, the note is named in
 full again, and the chime can play again.
 

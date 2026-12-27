@@ -92,7 +92,10 @@ const DEFAULT_CHORD_VOICE_SETTINGS = { chordVoice: 'zira', chordVoicePercent: 50
 
 // Time between strings in a strum, in milliseconds, wherever a file states no brush speed. The
 // range and default match clampStrumSpacingMs in src/shared/audioTrack.mjs.
-const DEFAULT_PLAYBACK_SETTINGS = { strumSpacingMs: 20 };
+//
+// The guitar that plays guitar parts: GUITARS in src/shared/recordingChoice.mjs, the first the default.
+const GUITARS = ['green-gretsch', 'steel-string'];
+const DEFAULT_PLAYBACK_SETTINGS = { strumSpacingMs: 20, guitar: GUITARS[0] };
 
 function readStrumSpacingMs(value, fallback) {
     const number = Number(value);
@@ -156,6 +159,7 @@ async function loadAppState() {
             chordVoicePercent: Number.isFinite(parsed.chordVoicePercent)
                 ? parsed.chordVoicePercent : DEFAULT_CHORD_VOICE_SETTINGS.chordVoicePercent,
             strumSpacingMs: readStrumSpacingMs(parsed.strumSpacingMs, DEFAULT_PLAYBACK_SETTINGS.strumSpacingMs),
+            guitar: GUITARS.includes(parsed.guitar) ? parsed.guitar : DEFAULT_PLAYBACK_SETTINGS.guitar,
             strummingPatterns: readStrummingPatterns(parsed.strummingPatterns),
             exercises: readExercises(parsed.exercises)
         };
@@ -251,15 +255,17 @@ ipcMain.handle('settings:get', () => ({
     chordVoice: appState.chordVoice,
     chordVoicePercent: appState.chordVoicePercent,
     strumSpacingMs: appState.strumSpacingMs,
+    guitar: appState.guitar,
     strummingPatterns: appState.strummingPatterns,
     exercises: appState.exercises
 }));
 
-/** The playback settings. Clamped here, as the chord voice is, since this is what is stored. */
+/** The playback settings, any of them. Checked here, as the chord voice is, since this is what is stored. */
 ipcMain.handle('settings:save-playback', async (_event, settings) => {
     appState.strumSpacingMs = readStrumSpacingMs(settings?.strumSpacingMs, appState.strumSpacingMs);
+    if (GUITARS.includes(settings?.guitar)) appState.guitar = settings.guitar;
     await saveAppState();
-    return { strumSpacingMs: appState.strumSpacingMs };
+    return { strumSpacingMs: appState.strumSpacingMs, guitar: appState.guitar };
 });
 
 /**

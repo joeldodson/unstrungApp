@@ -14,6 +14,7 @@
     "build:web-audio": "node scripts/build-web-audio.mjs",
     "start:wav-audio": "npm run build:web-audio && npm run build:renderer && electron . --wav-audio",
     "fetch:gretsch-techniques": "node scripts/fetch-gretsch-techniques.mjs",
+    "fetch:steel-guitar": "node scripts/fetch-steel-guitar.mjs",
     "make:recordings": "node scripts/make-recordings.mjs",
     "measure:tuning": "node scripts/audio/measure-tuning.mjs",
     "build:test-songs": "node scripts/build-test-songs.mjs",

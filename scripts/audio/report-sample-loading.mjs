@@ -4,15 +4,16 @@
 //   npm run build:web-audio
 //   node scripts/audio/report-sample-loading.mjs [song file or folder ...]
 //
-// Without a song it reads the made-up ones in scripts/test-songs. The first figures are for the whole
-// track. "One take" is what it would be with no round robins, every repeat of a note playing the same
-// recording, as until 2026-12-27.
+// Without a song it reads the made-up ones in scripts/test-songs. The figures are for the whole track, on
+// each guitar there is to choose, the first the default; a bass track is the same on either. "One take" is
+// what it would be with no round robins, every repeat of a note playing the same recording, as until
+// 2026-12-27.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildAudioTrack } from '../../src/shared/audioTrack.mjs';
-import { takeOf } from '../../src/shared/recordingChoice.mjs';
+import { GUITARS, takeOf, trackKind } from '../../src/shared/recordingChoice.mjs';
 import { extractScoreMetadata } from '../../src/shared/scoreMetadata.mjs';
 import { ASSETS_ROOT } from '../lib/recordings.mjs';
 import { wavFormat } from '../tuner/wav.mjs';
@@ -53,11 +54,15 @@ const say = ({ count, download, memory }) => `${count} recordings, ${download.to
 for (const file of files) {
     const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(fs.readFileSync(file)));
     for (const { index, name } of extractScoreMetadata(score).tracks) {
-        const { notes } = buildAudioTrack(score, index);
-        const all = new Set(notes.map(note => takeOf(recordings, note)).filter(Boolean));
-        const one = new Set(notes.map(note => takeOf(recordings, { ...note, take: 0 })).filter(Boolean));
-        console.log(`${path.basename(file)}, ${name}, ${notes.length} notes`);
-        console.log(`  ${say(total([...all]))}`);
-        console.log(`  one take: ${say(total([...one]))}`);
+        const guitars = trackKind(score.tracks[index]) === 'bass' ? ['bass'] : GUITARS;
+        for (const [i, guitar] of guitars.entries()) {
+            const { notes, stops } = buildAudioTrack(score, index, { guitar });
+            const sounds = [...notes, ...stops.filter(stop => stop.release)];
+            const all = new Set(sounds.map(note => takeOf(recordings, note)).filter(Boolean));
+            const one = new Set(sounds.map(note => takeOf(recordings, { ...note, take: 0 })).filter(Boolean));
+            if (i === 0) console.log(`${path.basename(file)}, ${name}, ${notes.length} notes`);
+            console.log(`  ${guitar}: ${say(total([...all]))}`);
+            if (one.size < all.size) console.log(`    one take: ${say(total([...one]))}`);
+        }
     }
 }

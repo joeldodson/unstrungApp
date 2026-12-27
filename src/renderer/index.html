@@ -165,35 +165,53 @@
 
         <p>
             Plays real recorded notes ascending in pitch, using the samples bundled with unstrung.
-            A guitar track plays the green Gretsch guitar, and a bass track the bass guitar.
+            A guitar track plays the green Gretsch or the steel-string acoustic, whichever is chosen in
+            Settings, and a bass track the bass guitar.
         </p>
 
         <p>
             Each normal note was recorded at multiple <strong>velocity layers</strong> — how hard the string was
             picked (soft, medium, or loud), which genuinely sound different from each other, not just
             quieter or louder, and several <strong>round robins</strong>: repeat takes of the same note and
-            velocity, so a repeated note doesn't sound identical every time it's played.
+            velocity, so a repeated note doesn't sound identical every time it's played. The steel-string
+            has one take of each, but recordings of the same note on every string that has it.
         </p>
 
         <p>
-            The guitar samples are from the
+            The Gretsch samples are from the
             <a href="https://github.com/sfzinstruments/karoryfer.black-and-green-guitars">Black And Green Guitars</a>
             sample pack by Karoryfer Lecolds. The bass samples are from
             <a href="https://github.com/sfzinstruments/karoryfer.black-and-blue-basses">Black And Blue Basses</a>,
-            by the same creator.
+            by the same creator. The steel-string samples are from
+            <a href="https://github.com/facebookincubator/Meta-open-sound">Meta Open Sound</a>.
         </p>
 
         <p>
-            The guitar was recorded from E2, its lowest string, to D6. Its notes from B1 to D#2, for a
+            The Gretsch was recorded from E2, its lowest string, to D6. Its notes from B1 to D#2, for a
             guitar tuned lower, are made from its E2, slowed down. The bass was recorded from B0 to E4,
-            and its F4, F#4 and G4 are made from its E4, sped up.
+            and its F4, F#4 and G4 are made from its E4, sped up. The steel-string was recorded to fret
+            20 of each string. Its notes lower than each open string are made from the open string, and
+            its C#6 and D6 from its C6.
         </p>
 
         <p>
             <label for="guitar-samples-instrument-select">Instrument</label>
             <select id="guitar-samples-instrument-select">
                 <option value="green-gretsch" selected>Green Gretsch guitar, B1 to D6</option>
+                <option value="steel-string">Steel-string acoustic guitar, B1 to D6</option>
                 <option value="bass">Bass guitar, B0 to G4</option>
+            </select>
+        </p>
+
+        <p>
+            <label for="guitar-samples-string-select">String</label>
+            <select id="guitar-samples-string-select">
+                <option value="6" selected>String 6, low E</option>
+                <option value="5">String 5, A</option>
+                <option value="4">String 4, D</option>
+                <option value="3">String 3, G</option>
+                <option value="2">String 2, B</option>
+                <option value="1">String 1, high E</option>
             </select>
         </p>
 
@@ -993,6 +1011,17 @@
                     than over it, which is usually what you want while playing along.
                 </p>
             </details>
+
+            <h2>Instruments</h2>
+
+            <p>
+                <label for="settings-guitar-select">Guitar</label>
+                <select id="settings-guitar-select" aria-describedby="settings-guitar-hint">
+                    <option value="green-gretsch" selected>Green Gretsch</option>
+                    <option value="steel-string">Steel-string acoustic</option>
+                </select>
+                <span id="settings-guitar-hint">For songs, progressions and chords.</span>
+            </p>
 
             <h2>Strumming</h2>
 

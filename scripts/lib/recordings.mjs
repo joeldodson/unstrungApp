@@ -16,6 +16,9 @@ export const TUNING_PATH = path.join(ASSETS_ROOT, 'samples', 'tuning.json');
 /** The notes scripts/make-recordings.mjs makes, by name. */
 export const MADE_MAP_PATH = path.join(ASSETS_ROOT, 'samples', 'made.json');
 
+/** The steel-string guitar, and recordings.json, which names its recordings. */
+export const STEEL_ROOT = path.join(ASSETS_ROOT, 'samples', 'meta-steel-guitar');
+
 const GRETSCH_PROGRAMS = 'samples/green-gretsch/Programs';
 const greenMap = name => `modules/maps_green/${name}.sfz`;
 
@@ -44,7 +47,11 @@ export async function packTakesByName() {
         const base = path.join(ASSETS_ROOT, programsDir);
         sources.push({ instrument, technique, regions: parseSfzRegions(await fs.readFile(path.join(base, map), 'utf8')), base });
     }
-    return new Map([...buildSampleMap(sources)].map(([name, regions]) => [name, regions.map(regionFile)]));
+    const steel = JSON.parse(await fs.readFile(path.join(STEEL_ROOT, 'recordings.json'), 'utf8')).recordings;
+    return new Map([
+        ...[...buildSampleMap(sources)].map(([name, regions]) => [name, regions.map(regionFile)]),
+        ...Object.entries(steel).map(([name, files]) => [name, files.map(file => path.join(STEEL_ROOT, file))])
+    ]);
 }
 
 /** The same for everything there is to play: the packs' recordings, and the notes made from them. */

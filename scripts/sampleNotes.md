@@ -43,7 +43,7 @@ Run it when recordings are added or changed, and look at what it lists before co
 
 ## Which instrument plays
 
-A guitar track plays the guitar, B1 to D6, and a bass track the bass, B0 to G4.
+A guitar track plays the guitar chosen in Settings, B1 to D6, and a bass track the bass, B0 to G4.
 Only a note past the end of its own instrument goes to the other.
 The choice is made in `src/shared/recordingChoice.mjs`, which names every recording.
 Until 2026-12-27 pitch alone decided, the bass below E2 and the guitar from there up,
@@ -58,10 +58,23 @@ Hammer-ons and releases begin in the middle of a sound, and click unless they ar
 Staccato notes are too short for the usual reading of their tuning, and releases have no note in them;
 the top of `scripts/audio/measure-tuning.mjs` says what is done instead.
 
+## The steel-string
+
+`npm run fetch:steel-guitar` fetched Meta Steel Guitar 1.0.1 and checked it against its published checksums.
+It is a download of 661 MB, all in one archive.
+The WAVs are stereo and as they came, in `src/assets/samples/meta-steel-guitar`, and the build mixes them to mono.
+`recordings.json` beside them says what each is of, since the pack's own map chooses strings by a MIDI controller.
+
+It is recorded string by string, so its names have the string in them, as in `steel-string/normal/string-2/64/p`.
+Which string plays a note is worked out by `steelString` in `src/shared/recordingChoice.mjs`.
+The ranges written there must agree with the recordings there are,
+which `scripts/audio/check-recording-choice.mjs` checks.
+
 ## Notes no pack has
 
 `npm run make:recordings` makes them from the nearest note there is, played slower or faster:
-the guitar's D#2 down to B1 from its E2, for each technique, and the bass's F4 to G4 from its E4.
+the guitar's D#2 down to B1 from its E2, for each technique, the bass's F4 to G4 from its E4,
+and the steel-string's lowered open strings and its C#6 and D6.
 They are WAVs in a `made` folder beside the ones they come from,
 named in `src/assets/samples/made.json`, and committed.
 Measure the tuning again after running it.

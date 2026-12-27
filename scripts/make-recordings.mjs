@@ -2,8 +2,8 @@
 //
 //   npm run make:recordings
 //
-// Writes WAVs in a "made" folder beside the recordings they come from, in the same format, and
-// src/assets/samples/made.json, which names them. All of it is committed. From there they are like any
+// Writes WAVs in a "made" folder beside the recordings they come from, in the same format but always in
+// mono, as they are played, and src/assets/samples/made.json, which names them. All of it is committed. From there they are like any
 // other recording: npm run measure:tuning measures them, and the build tunes and encodes them.
 //
 // Pitch and speed change together, as when a sampler plays a note off its own key. Joel compared that
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import ffmpegPath from 'ffmpeg-static';
 import {
-    ANY_LOUDNESS, BASS, GREEN_GRETSCH, HAMMER_ON, RELEASE, STACCATO, recordingName
+    ANY_LOUDNESS, BASS, GREEN_GRETSCH, HAMMER_ON, RELEASE, STACCATO, STEEL_STRING, recordingName
 } from '../src/shared/recordingChoice.mjs';
 import { ASSETS_ROOT, MADE_MAP_PATH, assetPath, packTakesByName } from './lib/recordings.mjs';
 import { wavFormat } from './tuner/wav.mjs';
@@ -26,7 +26,7 @@ const run = promisify(execFile);
 const LOUDNESSES = ['p', 'mf', 'f'];
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-const B1 = 35, E2 = 40, E4 = 64, G4 = 67;
+const B1 = 35, E2 = 40, E4 = 64, G4 = 67, C6 = 84;
 
 // What is made: the notes, and the recordings each is made from, one for each loudness or technique.
 const MAKE = [
@@ -35,7 +35,15 @@ const MAKE = [
     ...[HAMMER_ON, STACCATO, RELEASE].map(technique => (
         { from: { instrument: GREEN_GRETSCH, technique, midi: E2, velocity: ANY_LOUDNESS }, notes: range(B1, E2 - 1) })),
     // The top three frets of a 24-fret bass.
-    ...LOUDNESSES.map(velocity => ({ from: { instrument: BASS, midi: E4, velocity }, notes: range(E4 + 1, G4) }))
+    ...LOUDNESSES.map(velocity => ({ from: { instrument: BASS, midi: E4, velocity }, notes: range(E4 + 1, G4) })),
+    // The steel-string has a recording for each string: string 6 down as far as the Gretsch, the others as
+    // far as any tuning in TUNINGS lowers them, and the two notes the Gretsch has above its highest.
+    ...LOUDNESSES.flatMap(velocity => [
+        { from: { instrument: STEEL_STRING, string: 6, midi: E2, velocity }, notes: range(B1, E2 - 1) },
+        ...[[5, 45], [4, 50], [3, 55], [2, 59], [1, E4]].map(([string, open]) => (
+            { from: { instrument: STEEL_STRING, string, midi: open, velocity }, notes: range(open - 2, open - 1) })),
+        { from: { instrument: STEEL_STRING, string: 1, midi: C6, velocity }, notes: range(C6 + 1, C6 + 2) }
+    ])
 ];
 
 const packs = await packTakesByName();
@@ -69,7 +77,7 @@ async function make({ source, target, semitones }) {
         '-af', `asetrate=${Math.round(sampleRate * 2 ** (semitones / 12))},aresample=${sampleRate}:filter_size=64`,
         // Nothing in the file that changes from one run to the next.
         '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
-        '-c:a', 'pcm_s24le', target
+        '-ac', '1', '-c:a', 'pcm_s24le', target
     ]);
 }
 

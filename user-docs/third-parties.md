@@ -59,10 +59,10 @@ I looked into generating more realistic sounds by passing MIDI through various t
 That would have added more complicated dependencies, which could affect cross-platform support.
 So instead, I found real recordings of guitar notes online.
 
-The samples come from two free libraries by Karoryfer Lecolds.
-Both are released under CC0, so there's nothing to license and nothing to pay.
+The samples come from three free libraries, two by Karoryfer Lecolds and one from Meta.
+All are released under CC0, so there's nothing to license and nothing to pay.
 
-The guitar is from [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), recorded by Brian Wood.
+The first guitar is from [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), recorded by Brian Wood.
 unstrung uses the samples of the green Gretsch Anniversary.
 The normal picking samples are 430 recordings covering E2 up to D6.
 There are 470 more of the same notes played as hammer-ons, staccato notes and releases, a release being the sound of a string let go.
@@ -70,13 +70,20 @@ unstrung makes the five notes from D#2 down to B1, for guitars tuned lower, by s
 Each note was recorded at three volumes, soft, medium and loud, with up to four separate recordings of the same note at the same volume.
 Playing the same note twice in a row uses a different recording each time, which is why repeated notes sound like someone playing rather than a sound being replayed.
 
-The bass is from [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses), by the same creator and also released under CC0.
+The second guitar is a steel-string acoustic, from [Meta Open Sound](https://github.com/facebookincubator/Meta-open-sound).
+It's 375 recordings, every note of each string from open to fret 20 but one, at the same three volumes.
+Each was recorded once, so a repeated note sounds the same.
+But E4 on string 2 and E4 on string 1 are different recordings, and a tab says which one to play.
+unstrung makes the notes lower than each open string, for other tunings, by slowing down the open string.
+It makes C#6 and D6, the two highest notes, by speeding up the recordings of C6.
+
+The bass is from [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses), by Karoryfer Lecolds too.
 unstrung uses its "dark black" bass, 504 recordings covering B0 up to E4, with the same three volumes and four takes each.
 It makes F4, F#4 and G4, the top three frets of a 24-fret bass, by speeding up the recordings of E4.
 
-A guitar track plays the guitar and a bass track plays the bass.
+A guitar track plays the guitar you choose in Settings, and a bass track plays the bass.
 Only a note past the end of what its own instrument covers goes to the other, such as a note below B1 on a guitar.
-Together the two cover every semitone from B0 to D6.
+Together they cover every semitone from B0 to D6.
 
 Nothing is being modeled or approximated, so it sounds like a guitar without any further work.
 It also needs no plugins and no synthesizer.

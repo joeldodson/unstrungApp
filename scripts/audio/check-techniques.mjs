@@ -102,6 +102,20 @@ console.log('\n=== Dead notes ===');
     check('and on the bass, which has no releases', bass.stops.length === 1 && !bass.stops[0].recording && near(bass.notes[0].ringSeconds, 1));
 }
 
+console.log('\n=== On the steel-string ===');
+{
+    const track = trackOf(['5.3{h}.4 7.3{h}.4 5.3.4 5.3{st}.4', '3.6.4 x.6.4 r.2'], { guitar: 'steel-string' });
+    const [picked, hammered, pulled, staccato, low] = track.notes;
+    check('hammer-ons and pull-offs play its normal recordings, past the attack and faded in', !picked.skip &&
+        hammered.recording === 'steel-string/normal/string-3/62/f' && pulled.recording === 'steel-string/normal/string-3/60/f' &&
+        [hammered, pulled].every(n => n.skip > 0 && n.fadeIn > 0 && near(n.level, picked.level)), show(track.notes));
+    check('a staccato note ends at half its length', near(staccato.maxRing, 0.5), show([staccato]));
+    check('a muted note stops the string and sounds nothing', near(low.ringSeconds, 1) && track.stops.length === 1 && !track.stops[0].release);
+    check('the whole guitar plays at one level, lower than recorded', track.notes.every(n => near(n.level, picked.level)) && picked.level < 1, show(track.notes));
+    check('an accent is as much louder as on the Gretsch', near(trackOf(['5.3{ac}.1'], { guitar: 'steel-string' }).notes[0].level / picked.level,
+        trackOf(['5.3{ac}.1']).notes[0].level));
+}
+
 console.log('\n=== The Techniques test song ===');
 {
     const { bytes } = await readTestSong('Techniques.gp');

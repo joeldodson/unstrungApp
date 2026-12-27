@@ -109,6 +109,7 @@ It passed every time it was run after that, and nothing explains it.
 - `scripts/progressions/verify-track-start-measure.mjs`
 - `scripts/progressions/verify-window-title.mjs`
 - `scripts/settings/verify-default-folder-field.mjs`
+- `scripts/settings/verify-guitar-choice.mjs`, the Guitar setting: a song, a progression, the Chord Library, a pattern preview and the Guitar Samples dialog on the steel-string
 - `scripts/settings/verify-strum-spacing.mjs`
 - `scripts/songs/verify-accents.mjs`
 - `scripts/songs/verify-chord-symbols-in-app.mjs`

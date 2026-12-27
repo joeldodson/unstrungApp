@@ -347,7 +347,7 @@ A song that starts with a pickup, a short first measure, clicks only on the beat
 
 Before a pickup, Count in counts a whole measure, then the beats before the pickup comes in: 1 2 3 4 1 2, and a two-beat pickup comes in on 3.
 A change made before the first chord sounds starts the count-in again from its first click.
-That's a new tempo, the metronome, Loop, a move to another measure, the strum spacing or the voice in Settings, or a progression's strumming pattern or feel.
+That's a new tempo, the metronome, Loop, a move to another measure, the strum spacing, the guitar or the voice in Settings, or a progression's strumming pattern or feel.
 With Count in unchecked, the silent measure before the first chord starts again in the same way.
 
 When the measures have played Times to play times, playback stops and says how many times it played.
@@ -393,6 +393,10 @@ A collapsed section, About the Audio Track, gives how many notes the track has, 
 
 #### How a Track Sounds
 
+A guitar track plays one of two guitars, the green Gretsch or a steel-string acoustic, whichever you choose in Settings.
+The green Gretsch is an electric guitar, and the one you hear unless you change it.
+A bass track plays the bass.
+
 unstrung plays exactly the notes the file writes.
 Tab often prints a chord over a single bass note and leaves the rest to the player, and unstrung plays that bass note alone.
 The chord is in the measure heading and the track's Chord Symbols, so you can strum it yourself if that's what the tab means.
@@ -400,23 +404,25 @@ The chord is in the measure heading and the track's Chord Symbols, so you can st
 Each string rings until it's played again, or until a muted note, written x, on that string stops it.
 A muted note stops whatever its string was ringing, as damping it with the hand does.
 So a muted strum, called a chuck, cuts off the chord before it, and strings it doesn't touch ring on.
-On a guitar track you hear the string being let go, a short quiet sound.
-A bass track has no recordings of that, so a muted note there is silent.
+On the Gretsch you hear the string being let go, a short quiet sound.
+There are no recordings of that for the steel-string or the bass, so a muted note there is silent.
 
 Where the file marks them, these are played differently from picked notes:
 
 - **Hammer-on,** where a finger comes down on a higher fret to sound the next note.
-  A guitar track plays recordings of hammer-ons.
+  The Gretsch plays recordings of hammer-ons.
 - **Pull-off,** where a finger leaves the string to sound a lower one.
   There are no recordings of pull-offs, so the note is played without the sound of the pick at its start.
-  Hammer-ons on a bass track are played this way too.
+  Hammer-ons on the steel-string and the bass are played this way too.
 - **Staccato,** a note cut short.
-  A guitar track plays recordings of staccato notes, and a bass track stops the note halfway through its written length.
+  The Gretsch plays recordings of staccato notes, and the steel-string and the bass stop the note halfway through its written length.
 
 Accented notes are played half as loud again as the notes around them, and heavy accents louder still.
 Loudness otherwise comes from the dynamics the file writes, its markings for how loud to play.
 
-Most notes were recorded several times over, and a repeated note plays a different recording each time, as it does when a person plays it.
+On the Gretsch and the bass, most notes were recorded several times over, and a repeated note plays a different recording each time, as it does when a person plays it.
+The steel-string has one recording of each note at each loudness, so a repeated note there sounds the same.
+But it was recorded string by string, so the same note sounds different on another string, as it does on a real guitar.
 A track plays the same recordings each time through, so a passage you repeat sounds the same.
 
 A song the file marks as swung or shuffled is played that way, measure by measure, wherever the file marks it.
@@ -1078,14 +1084,15 @@ Listen to Guitar Samples, in the Chords submenu, opens the Guitar Samples dialog
 
 You can choose:
 
-- **Instrument:** the green Gretsch guitar, from B1 to D6, or the bass guitar, from B0 to G4.
-  A guitar track plays the Gretsch, and a bass track plays the bass.
+- **Instrument:** the green Gretsch guitar or the steel-string acoustic guitar, both from B1 to D6, or the bass guitar, from B0 to G4.
+  Settings has the choice of which guitar your songs, progressions and chords play.
   Notes lower than E2, the open sixth string in standard tuning, are for guitars tuned lower.
-- **Technique,** for the guitar: normal notes, hammer-ons, staccato or releases.
+- **String,** for the steel-string: which of its six strings to hear, from a little lower than open to its highest recording.
+- **Technique,** for the Gretsch: normal notes, hammer-ons, staccato or releases.
   A release is the short sound of a string being let go.
 - **Velocity layer,** for normal notes: soft, medium or loud.
   Each was recorded separately and sounds different, not only quieter or louder.
-- **Number of round robins to play per note.**
+- **Number of round robins to play per note,** for the Gretsch and the bass.
   Round robins are separate recordings of the same note, which is why a repeated note doesn't sound identical every time.
 - **Time between notes,** in seconds.
 - **Announce note names while playing.**
@@ -1555,6 +1562,11 @@ Names are spoken in words: B flat 7 sharp eleventh, C 7 flat fifth, G sus 4 add 
 The voice and volume are used everywhere names are spoken, the Chord Library as well as chord progressions and songs, from the moment unstrung starts.
 A change to either is taken up at once by a track or progression that's already open.
 If one is playing, it carries on from where it is, and the next names are in the new voice.
+
+Under the Instruments heading is **Guitar,** the guitar that plays songs, progressions, exercises and the chords in the Chord Library.
+It's Green Gretsch or Steel-string acoustic, and Green Gretsch by default.
+Bass tracks play the bass either way.
+Changing it while something plays carries on from the same place on the other guitar, after a moment to load its samples if it hasn't played them before.
 
 Under the Strumming heading is **Time between strings in a strum, in milliseconds,** from 0 to 50, and 20 by default.
 A strum sounds its strings one after another, as a pick crosses them, and this is the time from one string to the next.

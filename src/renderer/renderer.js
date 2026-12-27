@@ -9,7 +9,8 @@ import {
     DEFAULT_STRUM_SPACING_MS
 } from '../shared/audioTrack.mjs';
 import {
-    assignTakes, recordingFor, recordedPitches, recordingName, takeOf, ANY_LOUDNESS, BASS, GREEN_GRETSCH
+    assignTakes, recordingFor, recordingLevel, recordedPitches, recordingName, takeOf, ANY_LOUDNESS, BASS,
+    GREEN_GRETSCH, GUITARS, STEEL_STRING
 } from '../shared/recordingChoice.mjs';
 import { silentWav } from '../shared/silentWav.mjs';
 import helpContent from '../assets/help/help-content.json';
@@ -702,6 +703,7 @@ window.unstrung.onFileOpenError(handleFileOpenError);
 // --- Green Gretsch guitar sample playback (Tools menu) ---
 const guitarSamplesDialog = document.getElementById('guitar-samples-dialog');
 const guitarSamplesInstrumentSelect = document.getElementById('guitar-samples-instrument-select');
+const guitarSamplesStringSelect = document.getElementById('guitar-samples-string-select');
 const guitarSamplesTechniqueSelect = document.getElementById('guitar-samples-technique-select');
 const guitarSamplesVelocitySelect = document.getElementById('guitar-samples-velocity-select');
 const guitarSamplesRoundRobinSelect = document.getElementById('guitar-samples-roundrobin-select');
@@ -715,12 +717,13 @@ const GUITAR_SAMPLES_PLAY_LABEL = 'Play Notes';
 const GUITAR_SAMPLES_STOP_LABEL = 'Stop';
 
 // What each instrument has recorded, by technique and loudness, with the most round robins there are of any
-// note. The Gretsch's soft notes have only 2.
+// note. The Gretsch's soft notes have only 2. The steel-string is recorded string by string.
 const RECORDED_SETS = {
     [GREEN_GRETSCH]: {
         normal: { p: 2, mf: 4, f: 4 },
         'hammer-on': { [ANY_LOUDNESS]: 2 }, staccato: { [ANY_LOUDNESS]: 4 }, release: { [ANY_LOUDNESS]: 4 }
     },
+    [STEEL_STRING]: { normal: { p: 1, mf: 1, f: 1 } },
     [BASS]: { normal: { p: 4, mf: 4, f: 4 } }
 };
 
@@ -776,22 +779,25 @@ async function loadRecordingsOnce() {
     return recordings;
 }
 
-/** What the dialog's choices come to: { instrument, technique, velocity }, as recordingName takes them. */
+/** What the dialog's choices come to: { instrument, string, technique, velocity }, as recordingName takes them. */
 function guitarSamplesChoice() {
     const instrument = guitarSamplesInstrumentSelect.value;
     const technique = guitarSamplesTechniqueSelect.value;
     const sets = RECORDED_SETS[instrument];
+    const string = instrument === STEEL_STRING ? guitarSamplesStringSelect.value : null;
     return Object.hasOwn(sets[technique] ?? {}, ANY_LOUDNESS)
-        ? { instrument, technique, velocity: ANY_LOUDNESS }
-        : { instrument, technique: 'normal', velocity: guitarSamplesVelocitySelect.value };
+        ? { instrument, string, technique, velocity: ANY_LOUDNESS }
+        : { instrument, string, technique: 'normal', velocity: guitarSamplesVelocitySelect.value };
 }
 
 /** Shows only the choices the instrument and the technique leave, and how many round robins there are. */
 function updateGuitarSamplesChoices() {
-    const { instrument, technique, velocity } = guitarSamplesChoice();
+    const { instrument, string, technique, velocity } = guitarSamplesChoice();
+    guitarSamplesStringSelect.closest('p').hidden = string === null;
     guitarSamplesTechniqueSelect.closest('p').hidden = Object.keys(RECORDED_SETS[instrument]).length === 1;
     guitarSamplesVelocitySelect.closest('p').hidden = velocity === ANY_LOUDNESS;
     const max = RECORDED_SETS[instrument][technique][velocity];
+    guitarSamplesRoundRobinSelect.closest('p').hidden = max === 1;
     const previousValue = Number(guitarSamplesRoundRobinSelect.value) || 1;
     guitarSamplesRoundRobinSelect.replaceChildren();
     for (let i = 1; i <= max; i++) {
@@ -836,7 +842,7 @@ async function loadGuitarSampleBuffer(file) {
     }
 }
 
-function scheduleGuitarSampleNote(buffer, at, ringSeconds, masterGain) {
+function scheduleGuitarSampleNote(buffer, at, ringSeconds, level, masterGain) {
     const context = getGuitarSamplesContext();
     const source = context.createBufferSource();
     source.buffer = buffer;
@@ -844,8 +850,8 @@ function scheduleGuitarSampleNote(buffer, at, ringSeconds, masterGain) {
     const release = Math.min(GUITAR_SAMPLES_RELEASE_SECONDS, ringSeconds / 2);
     const gain = context.createGain();
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(GUITAR_SAMPLES_GAIN, at + GUITAR_SAMPLES_FADE_IN_SECONDS);
-    gain.gain.setValueAtTime(GUITAR_SAMPLES_GAIN, at + ringSeconds - release);
+    gain.gain.linearRampToValueAtTime(GUITAR_SAMPLES_GAIN * level, at + GUITAR_SAMPLES_FADE_IN_SECONDS);
+    gain.gain.setValueAtTime(GUITAR_SAMPLES_GAIN * level, at + ringSeconds - release);
     gain.gain.linearRampToValueAtTime(0, at + ringSeconds);
 
     source.connect(gain).connect(masterGain);
@@ -856,7 +862,7 @@ function scheduleGuitarSampleNote(buffer, at, ringSeconds, masterGain) {
 
 async function playGuitarSamples() {
     const myToken = guitarSamplesPlaybackToken;
-    const { instrument, technique, velocity } = guitarSamplesChoice();
+    const choice = guitarSamplesChoice();
     const roundRobinCount = Number(guitarSamplesRoundRobinSelect.value) || 1;
     const announceNoteNames = guitarSamplesAnnounceCheckbox.checked;
 
@@ -876,8 +882,10 @@ async function playGuitarSamples() {
 
     const all = await loadRecordingsOnce();
     if (myToken !== guitarSamplesPlaybackToken) return;
-    const notes = recordedPitches(Object.keys(all).filter(name => name.startsWith(`${instrument}/${technique}/`)))
-        .map(midi => ({ label: pitchName(midi), recording: recordingName({ instrument, technique, midi, velocity }) }));
+    // Every pitch there is a recording of by what was chosen.
+    const notes = recordedPitches(Object.keys(all))
+        .map(midi => ({ label: pitchName(midi), recording: recordingName({ ...choice, midi }) }))
+        .filter(({ recording }) => Object.hasOwn(all, recording));
 
     // One entry for each note and take, in the order the pack steps through its takes.
     const sequence = notes.flatMap(note => Array.from({ length: roundRobinCount }, (_, take) =>
@@ -902,7 +910,7 @@ async function playGuitarSamples() {
             if (announceNoteNames) guitarSamplesStatusElement.textContent = note.label;
             // Keep onsets on a steady grid, but never schedule in the past if loading fell behind.
             onset = Math.max(onset, context.currentTime);
-            scheduleGuitarSampleNote(buffer, onset, ringSeconds, masterGain);
+            scheduleGuitarSampleNote(buffer, onset, ringSeconds, recordingLevel(note.recording), masterGain);
         }
 
         const nextOnset = onset + onsetSeconds;
@@ -919,7 +927,9 @@ async function playGuitarSamples() {
     }
 }
 
-for (const select of [guitarSamplesInstrumentSelect, guitarSamplesTechniqueSelect, guitarSamplesVelocitySelect]) {
+for (const select of [
+    guitarSamplesInstrumentSelect, guitarSamplesStringSelect, guitarSamplesTechniqueSelect, guitarSamplesVelocitySelect
+]) {
     select.addEventListener('change', updateGuitarSamplesChoices);
 }
 
@@ -1180,7 +1190,7 @@ settingsChordVolumeInput.addEventListener('change', saveChordVoiceSettings);
  * docs/one-player.md, decision 14.
  *
  * Read at startup with the other settings. Changing it carries on from the same place in anything
- * playing, as a tempo change does; see applyStrumSpacing.
+ * playing, as a tempo change does; see applyPlaybackSettings.
  */
 let strumSpacingMs = DEFAULT_STRUM_SPACING_MS;
 const settingsStrumSpacingInput = document.getElementById('settings-strum-spacing-input');
@@ -1201,10 +1211,25 @@ async function saveStrumSpacingSetting() {
     settingsStrumSpacingInput.value = String(saved.strumSpacingMs);
     if (saved.strumSpacingMs === strumSpacingMs) return;
     strumSpacingMs = saved.strumSpacingMs;
-    applyStrumSpacing();
+    applyPlaybackSettings();
 }
 
 settingsStrumSpacingInput.addEventListener('change', saveStrumSpacingSetting);
+
+/**
+ * The guitar that plays guitar parts, one of GUITARS in recordingChoice.mjs: songs, progressions, the
+ * pattern preview, exercises and the Chord Library's Play. Read and applied as the strum spacing is.
+ */
+let chosenGuitar = GUITARS[0];
+const settingsGuitarSelect = document.getElementById('settings-guitar-select');
+
+settingsGuitarSelect.addEventListener('change', async () => {
+    const saved = await window.unstrung.savePlaybackSettings({ guitar: settingsGuitarSelect.value });
+    settingsGuitarSelect.value = saved.guitar;
+    if (saved.guitar === chosenGuitar) return;
+    chosenGuitar = saved.guitar;
+    applyPlaybackSettings();
+});
 
 settingsOkButton.addEventListener('click', () => settingsDialog.close());
 
@@ -1232,6 +1257,7 @@ async function openSettingsDialog() {
     settingsChordVoiceSelect.value = chordVoiceSettings.chordVoice;
     settingsChordVolumeInput.value = String(chordVoiceSettings.chordVoicePercent);
     settingsStrumSpacingInput.value = String(strumSpacingMs);
+    settingsGuitarSelect.value = chosenGuitar;
     settingsFilesStatusElement.textContent = '';
     activateSettingsTab('general');
     settingsDialog.showModal();
@@ -1293,6 +1319,7 @@ function requireFileAccess(element) {
     };
     chordVoiceSettings = readChordVoiceSettings(settings);
     strumSpacingMs = clampStrumSpacingMs(settings.strumSpacingMs ?? DEFAULT_STRUM_SPACING_MS);
+    if (GUITARS.includes(settings.guitar)) chosenGuitar = settings.guitar;
 })();
 // --- end Settings dialog ---
 // --- Chord library (Tools menu) ---
@@ -1882,7 +1909,8 @@ function buildStrokePlan(voicing, direction) {
             midi: STANDARD_TUNING_MIDI[entry.string] + entry.fret,
             velocity: 'mf'
         };
-        return { ...note, recording: recordingFor(note), delaySeconds: index * strumSpacingSeconds() };
+        const recording = recordingFor(note, { guitar: chosenGuitar });
+        return { ...note, recording, level: recordingLevel(recording), delaySeconds: index * strumSpacingSeconds() };
     });
 }
 
@@ -1979,7 +2007,7 @@ async function playChordSelection(voicings, label, spokenNames = []) {
         const buffer = noteBuffer(note);
         if (!buffer) continue;
         const scheduled = scheduleGuitarNote(context, masterGain, buffer,
-            { when: start + note.startSeconds, ring: note.ringSeconds });
+            { when: start + note.startSeconds, ring: note.ringSeconds, level: note.level });
         if (scheduled) transport.sources.push(scheduled);
     }
 
@@ -2738,13 +2766,13 @@ const KEPT_TIMELINES = 12;
 
 function deriveAudioTrack(state) {
     const cache = state.trackCache;
-    const cacheKey = `${state.targetTempo}:${strumSpacingMs}`;
+    const cacheKey = `${state.targetTempo}:${strumSpacingMs}:${chosenGuitar}`;
     let audioTrack = cache.get(cacheKey);
     if (!audioTrack) {
         audioTrack = buildAudioTrack(state.score, state.trackIndex,
             {
                 targetTempo: state.targetTempo * state.quarterScale, strumSpacingSeconds: strumSpacingSeconds(),
-                releases: state.releases
+                releases: state.releases, guitar: chosenGuitar
             });
         if (!audioTrack) return audioTrack;
         if (state.recall) setRecallGaps(audioTrack, state.recall);
@@ -5647,14 +5675,15 @@ function setChordPracticeFeel(state, feel) {
 }
 
 /**
- * Strums everything again with the strum spacing setting just changed.
+ * Plays everything again with the strum spacing or the guitar just changed.
  *
- * Every player on the audio track player, a song's track, a progression or the pattern preview,
- * is rebuilt, since the spacing is in its note times, and carries on from the same place if
- * playing; bar times do not depend on it, so the position in seconds still holds. None counts in,
- * unless it was still counting in, and the count of times through is kept. The Chords item takes it from its next strum.
+ * Every player on the audio track player, a song's track, a progression or the pattern preview, is
+ * rebuilt, since the spacing is in its note times and the guitar in its recordings, and carries on from
+ * the same place if playing, once it has the recordings. Bar times depend on neither, so the position in
+ * seconds still holds. None counts in, unless it was still counting in, and the count of times through
+ * is kept. The Chords item takes the change from its next Play.
  */
-function applyStrumSpacing() {
+function applyPlaybackSettings() {
     // Songs, progressions and the pattern preview all play on the track player.
     for (const { state } of audioTransports) {
         if (!state?.audioTrack) continue;
@@ -5662,7 +5691,12 @@ function applyStrumSpacing() {
         const fresh = wasPlaying && pauseAudioTrackPlayback(state);
         state.audioTrack = deriveAudioTrack(state);
         state.rangeCache = null;
-        if (wasPlaying && state.ready) startAudioTrackPlayback(state, state.anchorSeconds, { fresh });
+        if (!wasPlaying) continue;
+        // Through the loading a Play does, since another guitar's samples may not be here yet.
+        if (state === patternPreview.state) playPatternPreview(state, { from: state.anchorSeconds, fresh });
+        else {
+            playAudioTrackWhenReady(state, () => startAudioTrackPlayback(state, state.anchorSeconds, { fresh }), { quiet: true });
+        }
     }
 }
 
@@ -7064,15 +7098,26 @@ async function startPatternPreview(button, pattern, beatsPerBar, { beatUnit = nu
     state.audioTrack = deriveAudioTrack(state);
     state.lastMeasure = state.audioTrack.barCount;
     patternPreview.state = state;
-    await loadAudioTrackSamples(state);
-    if (myToken !== patternPreview.token) return;
+    await playPatternPreview(state);
+}
+
+/** Loads the preview's samples and starts it, unless it has been stopped by then, or says why it cannot play. */
+async function playPatternPreview(state, { from = 0, fresh = false } = {}) {
+    // Again where the guitar was changed meanwhile.
+    let track;
+    do {
+        track = state.audioTrack;
+        await loadAudioTrackSamples(state);
+        if (state !== patternPreview.state) return;
+    } while (state.audioTrack !== track);
     const problem = selectionProblem(state, { loaded: true });
     if (problem) {
+        const { button } = patternPreview;
         stopPatternPreview();
         announcePatternPreview(button, problem);
         return;
     }
-    startAudioTrackPlayback(state, 0);
+    startAudioTrackPlayback(state, from, { fresh });
 }
 
 /** Says why a preview cannot play, where its Play button is: the pattern dialog, or the item. */

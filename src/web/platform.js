@@ -20,6 +20,7 @@
 // The version is put in at build time by scripts/build-web.mjs.
 /* global __UNSTRUNG_VERSION__ */
 import { MAX_PROGRESSION_FILE_BYTES, MAX_PATTERN_FILE_BYTES } from '../shared/fileLimits.mjs';
+import { GUITARS } from '../shared/recordingChoice.mjs';
 
 const VERSION = typeof __UNSTRUNG_VERSION__ === 'string' ? __UNSTRUNG_VERSION__ : 'unknown';
 
@@ -137,6 +138,8 @@ const DEFAULT_SETTINGS = {
     terseBeatDescriptions: false, autoCollapseOnTabChange: true, chordVoice: 'zira', chordVoicePercent: 50,
     // Time between strings in a strum, in milliseconds; see clampStrumSpacingMs in audioTrack.mjs.
     strumSpacingMs: 20,
+    // The guitar that plays guitar parts, one of GUITARS in recordingChoice.mjs.
+    guitar: GUITARS[0],
     // The player's own strumming patterns, { name, timeSignature, text } each.
     strummingPatterns: [],
     // What was last chosen in each exercise's dialog, by the exercise's name.
@@ -710,7 +713,9 @@ window.unstrung = {
         const number = Number(value);
         const changes = value === null || String(value).trim() === '' || !Number.isFinite(number)
             ? {} : { strumSpacingMs: Math.max(0, Math.min(50, Math.round(number))) };
-        return { strumSpacingMs: writeSettings(changes).strumSpacingMs };
+        if (GUITARS.includes(settings?.guitar)) changes.guitar = settings.guitar;
+        const { strumSpacingMs, guitar } = writeSettings(changes);
+        return { strumSpacingMs, guitar };
     },
 
     saveExerciseChoices: async (name, choices) => {

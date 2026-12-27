@@ -18,7 +18,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
-import { HAMMER_ON, RELEASE, STACCATO, recordedPitches, recordingFor } from '../../src/shared/recordingChoice.mjs';
+import { HAMMER_ON, RELEASE, STACCATO, STEEL_STRING, recordedPitches, recordingFor } from '../../src/shared/recordingChoice.mjs';
 import { APP_DIR, launchApp } from '../lib/app-ui.mjs';
 import { TUNING_PATH } from '../lib/recordings.mjs';
 
@@ -68,10 +68,18 @@ try {
     check('drop tunings are covered down to drop A', keys.includes(33) && keys.includes(35) && keys.includes(38));
     const asked = keys.flatMap(midi => ['p', 'mf', 'f'].flatMap(velocity => ['guitar', 'bass'].flatMap(kind =>
         ['normal', HAMMER_ON, STACCATO, RELEASE].map(technique => recordingFor({ midi, velocity, technique }, { kind })))));
+    for (let string = 1; string <= 6; string++) {
+        for (const midi of keys.filter(key => key >= 35)) {
+            // Every fret a pitch could be written at on that string.
+            for (let fret = 0; fret <= 24; fret++) {
+                for (const velocity of ['p', 'mf', 'f']) asked.push(recordingFor({ midi, velocity, string, fret }, { guitar: STEEL_STRING }));
+            }
+        }
+    }
     const gaps = asked.filter(name => !(shipped.map.recordings[name]?.length > 0));
     check('every note has all three loudnesses', gaps.length === 0, gaps.join(', '));
-    check('and there is no recording that nothing asks for', names.every(name => asked.includes(name)),
-        names.filter(name => !asked.includes(name)).join(', '));
+    const unasked = new Set(names).difference(new Set(asked));
+    check('and there is no recording that nothing asks for', unasked.size === 0, [...unasked].join(', '));
 
     console.log('=== Every recording, measured as it is played ===');
     // Its return value would be the bundle itself, which cannot be sent back.

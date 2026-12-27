@@ -224,6 +224,159 @@
       "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr2_up3.wav",
       "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr3_up3.wav",
       "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr4_up3.wav"
+    ],
+    "steel-string/normal/string-6/35/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel01_E2_01_down5.wav"
+    ],
+    "steel-string/normal/string-6/36/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel01_E2_01_down4.wav"
+    ],
+    "steel-string/normal/string-6/37/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel01_E2_01_down3.wav"
+    ],
+    "steel-string/normal/string-6/38/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel01_E2_01_down2.wav"
+    ],
+    "steel-string/normal/string-6/39/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel01_E2_01_down1.wav"
+    ],
+    "steel-string/normal/string-5/43/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringA_Vel01_A2_01_down2.wav"
+    ],
+    "steel-string/normal/string-5/44/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringA_Vel01_A2_01_down1.wav"
+    ],
+    "steel-string/normal/string-4/48/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringD_Vel01_D3_01_down2.wav"
+    ],
+    "steel-string/normal/string-4/49/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringD_Vel01_D3_01_down1.wav"
+    ],
+    "steel-string/normal/string-3/53/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringG_Vel01_G3_01_down2.wav"
+    ],
+    "steel-string/normal/string-3/54/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringG_Vel01_G3_01_down1.wav"
+    ],
+    "steel-string/normal/string-2/57/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringB_Vel01_B3_01_down2.wav"
+    ],
+    "steel-string/normal/string-2/58/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringB_Vel01_B3_01_down1.wav"
+    ],
+    "steel-string/normal/string-1/62/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel01_E4_01_down2.wav"
+    ],
+    "steel-string/normal/string-1/63/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel01_E4_01_down1.wav"
+    ],
+    "steel-string/normal/string-1/85/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel01_C6_01_up1.wav"
+    ],
+    "steel-string/normal/string-1/86/p": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel01_C6_01_up2.wav"
+    ],
+    "steel-string/normal/string-6/35/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel02_E2_01_down5.wav"
+    ],
+    "steel-string/normal/string-6/36/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel02_E2_01_down4.wav"
+    ],
+    "steel-string/normal/string-6/37/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel02_E2_01_down3.wav"
+    ],
+    "steel-string/normal/string-6/38/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel02_E2_01_down2.wav"
+    ],
+    "steel-string/normal/string-6/39/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel02_E2_01_down1.wav"
+    ],
+    "steel-string/normal/string-5/43/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringA_Vel02_A2_01_down2.wav"
+    ],
+    "steel-string/normal/string-5/44/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringA_Vel02_A2_01_down1.wav"
+    ],
+    "steel-string/normal/string-4/48/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringD_Vel02_D3_01_down2.wav"
+    ],
+    "steel-string/normal/string-4/49/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringD_Vel02_D3_01_down1.wav"
+    ],
+    "steel-string/normal/string-3/53/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringG_Vel02_G3_01_down2.wav"
+    ],
+    "steel-string/normal/string-3/54/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringG_Vel02_G3_01_down1.wav"
+    ],
+    "steel-string/normal/string-2/57/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringB_Vel02_B3_01_down2.wav"
+    ],
+    "steel-string/normal/string-2/58/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringB_Vel02_B3_01_down1.wav"
+    ],
+    "steel-string/normal/string-1/62/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel02_E4_01_down2.wav"
+    ],
+    "steel-string/normal/string-1/63/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel02_E4_01_down1.wav"
+    ],
+    "steel-string/normal/string-1/85/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel02_C6_01_up1.wav"
+    ],
+    "steel-string/normal/string-1/86/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel02_C6_01_up2.wav"
+    ],
+    "steel-string/normal/string-6/35/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel03_E2_01_down5.wav"
+    ],
+    "steel-string/normal/string-6/36/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel03_E2_01_down4.wav"
+    ],
+    "steel-string/normal/string-6/37/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel03_E2_01_down3.wav"
+    ],
+    "steel-string/normal/string-6/38/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel03_E2_01_down2.wav"
+    ],
+    "steel-string/normal/string-6/39/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel03_E2_01_down1.wav"
+    ],
+    "steel-string/normal/string-5/43/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringA_Vel03_A2_01_down2.wav"
+    ],
+    "steel-string/normal/string-5/44/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringA_Vel03_A2_01_down1.wav"
+    ],
+    "steel-string/normal/string-4/48/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringD_Vel03_D3_01_down2.wav"
+    ],
+    "steel-string/normal/string-4/49/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringD_Vel03_D3_01_down1.wav"
+    ],
+    "steel-string/normal/string-3/53/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringG_Vel03_G3_01_down2.wav"
+    ],
+    "steel-string/normal/string-3/54/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringG_Vel03_G3_01_down1.wav"
+    ],
+    "steel-string/normal/string-2/57/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringB_Vel03_B3_01_down2.wav"
+    ],
+    "steel-string/normal/string-2/58/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringB_Vel03_B3_01_down1.wav"
+    ],
+    "steel-string/normal/string-1/62/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel03_E4_01_down2.wav"
+    ],
+    "steel-string/normal/string-1/63/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel03_E4_01_down1.wav"
+    ],
+    "steel-string/normal/string-1/85/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel03_C6_01_up1.wav"
+    ],
+    "steel-string/normal/string-1/86/f": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel03_C6_01_up2.wav"
     ]
   }
 }
