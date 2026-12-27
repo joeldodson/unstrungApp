@@ -49,6 +49,17 @@ function differsFromIndex(file) {
     }
 }
 
+/**
+ * A file's text with its line endings made alike, or null if there is no file.
+ *
+ * The scripts write LF, and Git on Windows checks files out with CRLF. Writing a file again when only
+ * that differs changes its size, so Git takes it as edited and refuses to switch branches, though
+ * there is nothing to commit. It happened on 2026-12-26.
+ */
+function textOf(file) {
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : null;
+}
+
 const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'unstrung-pre-commit-'));
 process.on('exit', () => fs.rmSync(copy, { recursive: true, force: true }));
 execFileSync('git', ['checkout-index', '-z', '--stdin', `--prefix=${copy.split(path.sep).join('/')}/`],
@@ -59,7 +70,7 @@ for (const { script, output } of GENERATED) {
     try {
         fs.mkdirSync(path.dirname(path.join(copy, output)), { recursive: true });
         execFileSync(process.execPath, [path.join(copy, script)], { cwd: copy, stdio: 'pipe' });
-        fs.copyFileSync(path.join(copy, output), output);
+        if (textOf(path.join(copy, output)) !== textOf(output)) fs.copyFileSync(path.join(copy, output), output);
     } catch (error) {
         // Blocking is deliberate: letting the commit through would mean committing whatever stale
         // copy is on disk, which is the problem this hook exists to prevent.
