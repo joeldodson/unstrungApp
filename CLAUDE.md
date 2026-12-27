@@ -175,6 +175,25 @@ file, under a level 2 heading with the release's title and the date it
 was published, its own sections moved down to level 3. Commit that with
 the release.
 
+`user-docs/release-history.md` is the short version for users, in the Help
+menu and on the site. Update it before building the release's assets,
+since they carry it:
+
+- **Headings.** Major releases are level 2, "Release 0". Minor releases
+  are level 3, newest first. Only the current minor release has patch
+  headings, at level 4, the .0 patch included: "Release 0.14" at level 3,
+  then "Release 0.14.0, 2026-12-25" at level 4. Dates are ISO 8601.
+- **A new patch release** gets a level 4 heading above the earlier ones.
+- **A new minor release** becomes the current one. Summarize the points of
+  the one it replaces directly under that one's level 3 heading, remove
+  its patch headings, and put the date of its .0 release on the level 3
+  heading: "Release 0.13, 2026-12-24".
+- **Points.** Say what was introduced and what it's for, and little more.
+  A big idea and its first use are a point each, as Exercises and Chord
+  Recall are in 0.14. Don't add detail to fill out a list; a light release
+  can have one or two points. Seven is the most for an older release, ten
+  if it really held a lot, and five for a patch release.
+
 A release has three assets: `npm run dist` makes the installer and the
 portable build in `release/`, and `npm run build:web` makes
 `release/Unstrung-web-<version>.tar.gz`, the web version that

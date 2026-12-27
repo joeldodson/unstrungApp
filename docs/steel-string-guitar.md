@@ -714,7 +714,7 @@ Built 2026-12-27, and not yet heard by Joel:
 
 - **The first Play on a phone.** It takes longer than it did, since a track asks for up to four times as many
   recordings. After that the browser has them. The wait has not been measured. Joel judges it when he tests
-  the next release from the site, and it is changed if it is too long. Starting with one take of each note,
+  0.15.0, released 2026-12-27, from the site, and it is changed if it is too long. Starting with one take of each note,
   the others joining as they arrive, was the alternative.
 
 ## Left for later

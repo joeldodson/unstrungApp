@@ -10,6 +10,53 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.15.0 - Steel-string Guitar and Full Bass
+
+Published 2026-12-27.
+
+0.15.0 adds a steel-string acoustic guitar, plays bass tracks on a bass from their lowest note to their highest, and tunes every recording unstrung plays.
+
+### A Steel-string Acoustic Guitar
+
+unstrung now has two guitars: the green Gretsch, an electric guitar and still the one you hear by default, and a steel-string acoustic. Guitar, under Instruments in Settings, chooses the one that plays songs, progressions, exercises, strumming patterns and the Chord Library.
+
+g, a new playback key, goes to the other guitar and says its name. You can press it while something plays, and it carries on from the same place on the other guitar.
+
+The steel-string was recorded string by string, so the same note sounds different on another string, as it does on a real guitar. The recordings are from Meta Open Sound.
+
+### Bass Tracks
+
+A bass track now plays the bass throughout. Before, its notes from E2 up were played on the guitar.
+
+Guitar tracks stay on the guitar as well, down to B1, so a guitar in a lowered tuning such as drop D no longer changes to the bass for its lowest notes.
+
+### Hammer-ons, Pull-offs, Staccato and Muted Notes
+
+Where a song file marks them, these now sound different from picked notes. The Gretsch has its own recordings of hammer-ons, staccato notes and strings being let go. The rest are made from normal notes: a pull-off, for example, is played without the sound of the pick.
+
+A muted note, written x, is now heard on the Gretsch, as the short sound of the strings being let go. That goes for muted strums in progressions too. On the steel-string and the bass it's still silent.
+
+### Recordings in Tune
+
+Some of the recordings were slightly out of tune, by as much as a quarter of a semitone. Each one is now corrected, so notes and chords are in tune with each other, and with your guitar when it's in tune.
+
+They're also compressed in the desktop app, as they already were in the web version. The installer is about half its earlier size, even with the second guitar.
+
+A song loads more recordings than it did, so the first Play in the web version can take longer. After that the browser keeps them.
+
+### Chord Recall and Beginner Chords
+
+- Chords from outside the key now come up about as often as the others. They're chosen when you create the exercise, at least two with occasional, and more in a longer exercise. Before, you might hear one only once, or not at all.
+- Beginner no longer has barre chords, in Chord Recall or Generate Practice Progression. F is played as the small F on four strings. Some keys are no longer offered at Beginner, because too few of their chords can be played without a barre.
+
+### Listen to Guitar Samples
+
+Listen to Guitar Samples has moved from the Chords submenu to the Help submenu. It now has a choice of instrument and technique, and can play the steel-string's six strings by string or by fret.
+
+### Help
+
+Release History, a new help document, says what each release of unstrung added and changed.
+
 ## unstrung 0.14.0 - Chord Recall, the First Exercise
 
 Published 2026-12-25.

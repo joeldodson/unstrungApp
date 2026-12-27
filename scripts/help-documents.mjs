@@ -11,6 +11,7 @@ export const HELP_DOCUMENTS = [
     { id: 'what-is-unstrung', menuLabel: 'What Is unstrung?' },
     { id: 'screen-reader-users', menuLabel: 'Screen Reader Users' },
     { id: 'features', menuLabel: 'Features' },
+    { id: 'release-history', menuLabel: 'Release History' },
     { id: 'resources', menuLabel: 'Resources' },
     { id: 'third-parties', menuLabel: 'Third Party Components' }
 ];
