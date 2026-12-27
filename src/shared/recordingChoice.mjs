@@ -11,11 +11,13 @@
  * recording, its round robins, share its name.
  *
  * The build names every recording with `recordingName`, in the map the app and the web version load
- * them from. Playing asks for one by the name `recordingFor` gives. In between, the name is only
- * compared: nothing takes it apart but `recordedPitches`. So a new instrument or technique is added
- * where the name is made, and loading, keeping and reporting recordings do not change.
+ * them from, which lists each one's takes. Playing asks for one by the name `recordingFor` gives, and
+ * `takeOf` says which file that is. So a new instrument or technique is added where the name is made, and
+ * loading, keeping and reporting recordings do not change.
  *
- * Until 2026-12-26 pitch and loudness alone chose a recording. See part 2 of docs/steel-string-guitar.md.
+ * Until 2026-12-26 pitch and loudness alone chose a recording: the bass below E2 and the guitar from
+ * there up, whatever the track, so a bass line crossing E2 changed instrument. See parts 2 and 3 of
+ * docs/steel-string-guitar.md.
  *
  * No file access and no DOM here.
  */
@@ -23,8 +25,12 @@
 export const GREEN_GRETSCH = 'green-gretsch';
 export const BASS = 'bass';
 
-/** The guitar's lowest recorded note, E2. */
-const LOWEST_GUITAR_MIDI = 40;
+// The guitar plays down to B1, the lowest string of a seven-string, on notes made from its E2, and the
+// bass up to G4, the 24th fret of its highest string, on notes made from its E4.
+const LOWEST_GUITAR_MIDI = 35;
+const HIGHEST_BASS_MIDI = 67;
+/** A guitar's open low string, E2. */
+const LOW_E_MIDI = 40;
 
 // General MIDI's basses. alphaTab gives a part that names no instrument program 0, a piano.
 const FIRST_BASS_PROGRAM = 32, LAST_BASS_PROGRAM = 39, NO_PROGRAM = 0;
@@ -34,9 +40,12 @@ export function recordingName({ instrument, technique = 'normal', string = null,
     return [instrument, technique, ...(string === null ? [] : [`string-${string}`]), midi, velocity].join('/');
 }
 
+/** The pitch of the recording a name is for, as a MIDI number. */
+export const recordedPitch = name => Number(name.split('/').at(-2));
+
 /** The pitches, as MIDI numbers from the lowest, that a list of recording names covers between them. */
 export function recordedPitches(names) {
-    return [...new Set([...names].map(name => Number(name.split('/').at(-2))))].sort((a, b) => a - b);
+    return [...new Set([...names].map(recordedPitch))].sort((a, b) => a - b);
 }
 
 /**
@@ -50,7 +59,7 @@ export function trackKind(track) {
     if (program >= FIRST_BASS_PROGRAM && program <= LAST_BASS_PROGRAM) return 'bass';
     if (program !== NO_PROGRAM) return 'guitar';
     const tuning = track.staves?.[0]?.tuning ?? [];
-    return (tuning.length === 4 || tuning.length === 5) && Math.min(...tuning) < LOWEST_GUITAR_MIDI ? 'bass' : 'guitar';
+    return (tuning.length === 4 || tuning.length === 5) && Math.min(...tuning) < LOW_E_MIDI ? 'bass' : 'guitar';
 }
 
 /**
@@ -60,11 +69,37 @@ export function trackKind(track) {
  * `kind` is the kind of track it is in, 'guitar' or 'bass', from `trackKind`. `guitar` is the guitar
  * chosen to play guitar parts; there is only the Gretsch as yet.
  *
- * As yet the pitch alone chooses the instrument, whatever the kind of track: the bass below E2, the
- * guitar from there up. Part 3 of docs/steel-string-guitar.md has the kind choose it instead.
+ * The kind of track chooses the instrument, for all its notes. Only a note past the end of what its own
+ * instrument plays goes to the other: below B1 on a guitar, above G4 on a bass.
  *
  * A note outside the range recorded is named like any other, and no recording has that name.
  */
 export function recordingFor({ midi, velocity }, { kind = 'guitar', guitar = GREEN_GRETSCH } = {}) {
-    return recordingName({ instrument: midi < LOWEST_GUITAR_MIDI ? BASS : guitar, midi, velocity });
+    const onBass = kind === 'bass' ? midi <= HIGHEST_BASS_MIDI : midi < LOWEST_GUITAR_MIDI;
+    return recordingName({ instrument: onBass ? BASS : guitar, midi, velocity });
+}
+
+/**
+ * Puts `take` on each note, counting from 0 how many times its recording has been asked for before, so a
+ * repeated note steps through the takes there are, as a player never plays it quite the same way twice.
+ *
+ * `notes` are in the order they sound. Counted once for a whole track, so a passage sounds the same
+ * each time it is played.
+ */
+export function assignTakes(notes) {
+    const counts = new Map();
+    for (const note of notes) {
+        note.take = counts.get(note.recording) ?? 0;
+        counts.set(note.recording, note.take + 1);
+    }
+    return notes;
+}
+
+/**
+ * The file that plays a note, { recording, take }, from the takes listed for every recording, by name,
+ * or undefined where there is no such recording. A pack's order can use a file more than once.
+ */
+export function takeOf(recordings, { recording, take = 0 }) {
+    const takes = recordings[recording];
+    return takes?.[take % takes.length];
 }

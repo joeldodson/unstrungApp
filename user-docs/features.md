@@ -404,6 +404,9 @@ So a muted strum, called a chuck, cuts off the chord before it, and strings it d
 Accented notes are played half as loud again as the notes around them, and heavy accents louder still.
 Loudness otherwise comes from the dynamics the file writes, its markings for how loud to play.
 
+Most notes were recorded several times over, and a repeated note plays a different recording each time, as it does when a person plays it.
+A track plays the same recordings each time through, so a passage you repeat sounds the same.
+
 A song the file marks as swung or shuffled is played that way, measure by measure, wherever the file marks it.
 With triplet eighths, the feel Song Summary calls "triplet eighths (swung)", each pair of eighth notes is played long then short.
 The second comes two thirds of the way through the beat instead of halfway.
@@ -1060,11 +1063,12 @@ In a tuning other than standard, unstrung still names the chord from its notes, 
 Every note unstrung plays is a real recording, called a sample.
 Some were slightly out of tune as they were recorded, so unstrung corrects them.
 Listen to Guitar Samples, in the Chords submenu, opens the Guitar Samples dialog, which plays them in order from lowest to highest.
-From E2 up the notes are a green Gretsch guitar; from B0 to D#2 they're a bass guitar.
-E2 is the lowest note of a guitar in standard tuning, its open sixth string.
 
 You can choose:
 
+- **Instrument:** the green Gretsch guitar, from B1 to D6, or the bass guitar, from B0 to G4.
+  A guitar track plays the Gretsch, and a bass track plays the bass.
+  Notes lower than E2, the open sixth string in standard tuning, are for guitars tuned lower.
 - **Velocity layer:** soft, medium or loud.
   Each was recorded separately and sounds different, not only quieter or louder.
 - **Number of round robins to play per note.**

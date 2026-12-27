@@ -1,11 +1,9 @@
-// Fetches the bass samples that fill in below the guitar's lowest note, and writes the map
-// unstrung reads them through.
+// Fetches the bass samples, and writes the map unstrung reads them through.
 //
-// The guitar pack bottoms out at E2 (MIDI 40), which is a guitar's low E. Anything below that had
-// no sample at all: every bass track failed to build, and so did a guitar in any drop tuning.
-// Black And Blue Basses is the same author, the same CC0 licence and the same recording setup as
-// the guitars already bundled, so its "darkblack" bass in its plain "reg" articulation drops in
-// beside them. Only the notes below the guitar are taken; from E2 up the guitar samples are used.
+// Black And Blue Basses is the same author, the same CC0 licence and the same recording setup as the
+// Gretsch, so its "darkblack" bass in its plain "reg" articulation sits beside it. Every note it has is
+// taken, B0 to E4. Until 2026-12-26 only those below E2 were, and a bass track changed to the guitar
+// there: see docs/steel-string-guitar.md.
 //
 // THE OCTAVE. Upstream's own .sfz maps place these samples an octave above where they sound,
 // because they are written for bass notation, which sounds an octave below what is written. The
@@ -19,6 +17,7 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { download, fetchMissing } from './lib/download.mjs';
 
 const REPO = 'sfzinstruments/karoryfer.black-and-blue-basses';
 const RAW = `https://raw.githubusercontent.com/${REPO}/main`;
@@ -27,23 +26,13 @@ const RAW = `https://raw.githubusercontent.com/${REPO}/main`;
 // notation. Ours are at sounding pitch, as the guitar's are.
 const OCTAVE_CORRECTION = -12;
 
-// The lowest note the bundled guitar covers. Taking the bass strictly below it keeps one sample
-// per pitch, so nothing has to decide between two libraries at playback time.
-const GUITAR_LOWEST_KEY = 40;
-
 // The velocity tiers unstrung plays. Upstream also records "mp", which nothing here can ask for,
-// so it is left behind rather than costing 43 MB in the repository.
+// so it is left behind rather than costing 100 MB in the repository.
 const VELOCITIES = ['p', 'mf', 'f'];
 
 const ROOT = path.join(import.meta.dirname, '..', 'src', 'assets', 'samples', 'black-and-blue-bass');
 const SAMPLES_DIR = path.join(ROOT, 'Samples', 'darkblack', 'reg');
 const MAP_PATH = path.join(ROOT, 'Programs', 'modules', 'maps_black', 'reg.sfz');
-
-async function download(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${url}`);
-    return Buffer.from(await response.arrayBuffer());
-}
 
 /** Regions from one of upstream's per-velocity maps, already corrected to sounding pitch. */
 function parseRegions(text) {
@@ -67,8 +56,7 @@ const wanted = [];
 for (const velocity of VELOCITIES) {
     const url = `${RAW}/Programs/maps/darkblack_reg_${velocity}_map.sfz`;
     process.stdout.write(`reading ${path.basename(url)}\n`);
-    const regions = parseRegions((await download(url)).toString('latin1'))
-        .filter(region => region.key < GUITAR_LOWEST_KEY);
+    const regions = parseRegions((await download(url)).toString('latin1'));
     for (const region of regions) wanted.push({ ...region, velocity });
 }
 
@@ -77,19 +65,9 @@ const files = [...new Set(wanted.map(r => r.file))];
 console.log(`${keys.length} notes, MIDI ${keys[0]} to ${keys.at(-1)}, in ${files.length} recordings`);
 
 await fs.mkdir(SAMPLES_DIR, { recursive: true });
-let fetched = 0, skipped = 0;
-for (const file of files) {
-    const target = path.join(SAMPLES_DIR, file);
-    try {
-        await fs.access(target);
-        skipped++;
-        continue;
-    } catch { /* not there yet */ }
-    await fs.writeFile(target, await download(`${RAW}/Samples/darkblack/reg/${file}`));
-    fetched++;
-    if (fetched % 25 === 0) process.stdout.write(`  ${fetched} downloaded\n`);
-}
-console.log(`downloaded ${fetched}, already present ${skipped}`);
+await fetchMissing(files.map(file => ({
+    url: `${RAW}/Samples/darkblack/reg/${file}`, target: path.join(SAMPLES_DIR, file)
+})));
 
 // Written in the shape of the guitar pack's own ord.sfz, so one parser reads both: a region per
 // take, sample paths relative to the Programs directory, and the round-robin order kept as
@@ -103,8 +81,6 @@ const lines = [
     '// Keys are twelve semitones below upstream\'s maps, which are written for bass notation and',
     '// so sit an octave above where these recordings actually sound. These are sounding pitch,',
     '// matching the guitar pack beside them.',
-    '//',
-    `// Only notes below MIDI ${GUITAR_LOWEST_KEY} are here; from there up the guitar samples cover the range.`,
     ''
 ];
 // How many takes each note and velocity actually cycles through. Upstream's per-velocity maps

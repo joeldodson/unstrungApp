@@ -328,9 +328,6 @@ function fetchJsonOnce(url, notFound = () => `Could not fetch ${url}`) {
 
 const sampleMap = fetchJsonOnce('audio/sample-map.json');
 
-// Where each recording has reached in its round-robin cycle, by name, as in the desktop app.
-const roundRobinCursors = new Map();
-
 const voices = fetchJsonOnce('audio/speech/voices.json');
 const speechManifests = new Map();
 
@@ -528,17 +525,10 @@ window.unstrung = {
     onFileOpened: fileOpened.add,
     onFileOpenError: fileOpenError.add,
 
-    // The guitar and bass recordings, by the names src/shared/recordingChoice.mjs gives them.
-    getGuitarSampleNames: async () => Object.keys((await sampleMap()).recordings),
-    // The whole recording, as in the desktop app.
-    getGuitarSampleAudio: async name => {
-        const { recordings } = await sampleMap();
-        if (!Object.hasOwn(recordings, name)) throw new Error(`There is no recording named ${name}`);
-        const takes = recordings[name];
-        const next = ((roundRobinCursors.get(name) ?? -1) + 1) % takes.length;
-        roundRobinCursors.set(name, next);
-        return fetchAudio(takes[next]);
-    },
+    // The guitar and bass recordings: the files of each one's takes, by the names
+    // src/shared/recordingChoice.mjs gives them, and the whole audio of one file, as in the desktop app.
+    getGuitarRecordings: async () => (await sampleMap()).recordings,
+    getGuitarSampleAudio: fetchAudio,
 
     // Spoken chord names.
     listSpokenVoices: async () => {

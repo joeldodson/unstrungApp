@@ -270,11 +270,13 @@ const parts = [
         await click(page, PLAY);
         await playing(page);
         await click(page, PLAY);
-        const before = samples.asked.length;
+        // A note has several takes, twang_f3_mf_rr1 to rr4, and a repeated one loads them all.
+        const notes = () => new Set(samples.asked.map(url => url.replace(/_rr\d+(?=\.)/, ''))).size;
+        const before = notes();
         await choosePattern(page, TAB_PATTERN, 'Down Only');
         await click(page, PLAY);
         await playing(page);
-        check('Play loads the two low notes the new pattern adds', samples.asked.length === before + 2,
+        check('Play loads the two low notes the new pattern adds', notes() === before + 2,
             `${before} before, ${samples.asked.length} after`);
     }),
 

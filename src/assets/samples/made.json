@@ -1,0 +1,149 @@
+{
+  "about": "The notes no sample pack has, by name, made from one it does. Written by scripts/make-recordings.mjs.",
+  "recordings": {
+    "green-gretsch/normal/35/p": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down5.wav"
+    ],
+    "green-gretsch/normal/36/p": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down4.wav"
+    ],
+    "green-gretsch/normal/37/p": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down3.wav"
+    ],
+    "green-gretsch/normal/38/p": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down2.wav"
+    ],
+    "green-gretsch/normal/39/p": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_p_rr2_down1.wav"
+    ],
+    "green-gretsch/normal/35/mf": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr1_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr2_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr3_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr4_down5.wav"
+    ],
+    "green-gretsch/normal/36/mf": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr1_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr2_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr3_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr4_down4.wav"
+    ],
+    "green-gretsch/normal/37/mf": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr1_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr2_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr3_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr4_down3.wav"
+    ],
+    "green-gretsch/normal/38/mf": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr1_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr2_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr3_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr4_down2.wav"
+    ],
+    "green-gretsch/normal/39/mf": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr1_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr2_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr3_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_mf_rr4_down1.wav"
+    ],
+    "green-gretsch/normal/35/f": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr1_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr2_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr3_down5.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr4_down5.wav"
+    ],
+    "green-gretsch/normal/36/f": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr1_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr2_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr3_down4.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr4_down4.wav"
+    ],
+    "green-gretsch/normal/37/f": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr1_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr2_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr3_down3.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr4_down3.wav"
+    ],
+    "green-gretsch/normal/38/f": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr1_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr2_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr3_down2.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr4_down2.wav"
+    ],
+    "green-gretsch/normal/39/f": [
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr1_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr2_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr3_down1.wav",
+      "green-gretsch/Samples/green/ord/made/twang_e3_f_rr4_down1.wav"
+    ],
+    "bass/normal/65/p": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr1_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr2_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr3_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr4_up1.wav"
+    ],
+    "bass/normal/66/p": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr1_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr2_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr3_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr4_up2.wav"
+    ],
+    "bass/normal/67/p": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr1_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr2_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr3_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_p_rr4_up3.wav"
+    ],
+    "bass/normal/65/mf": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr1_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr2_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr3_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr4_up1.wav"
+    ],
+    "bass/normal/66/mf": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr1_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr2_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr3_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr4_up2.wav"
+    ],
+    "bass/normal/67/mf": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr1_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr2_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr3_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_mf_rr4_up3.wav"
+    ],
+    "bass/normal/65/f": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr1_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr2_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr3_up1.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr4_up1.wav"
+    ],
+    "bass/normal/66/f": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr1_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr2_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr3_up2.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr4_up2.wav"
+    ],
+    "bass/normal/67/f": [
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr1_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr2_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr3_up3.wav",
+      "black-and-blue-bass/Samples/darkblack/reg/made/darkblack_e5_f_rr4_up3.wav"
+    ]
+  }
+}

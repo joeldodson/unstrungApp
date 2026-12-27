@@ -64,13 +64,17 @@ Both are released under CC0, so there's nothing to license and nothing to pay.
 
 The guitar is from [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), recorded by Brian Wood.
 unstrung uses only the normal picking samples of the green Gretsch Anniversary, 430 recordings covering E2 up to D6.
+It makes the five notes from D#2 down to B1, for guitars tuned lower, by slowing down the recordings of E2.
 Each note was recorded at three volumes, soft, medium and loud, with up to four separate recordings of the same note at the same volume.
 Playing the same note twice in a row uses a different recording each time, which is why repeated notes sound like someone playing rather than a sound being replayed.
 
-Below E2, the lowest note on a guitar, unstrung uses [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses), by the same creator and also released under CC0.
-The seventeen notes from B0 up to D#2 come from its "dark black" bass, 204 recordings with the same three volumes and four takes each.
-Together the two cover every semitone from B0 to D6, which reaches the low B of a five-string bass and every drop tuning down to drop A.
-There is a slight change in sound between D#2 and E2, where the recordings switch instrument.
+The bass is from [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses), by the same creator and also released under CC0.
+unstrung uses its "dark black" bass, 504 recordings covering B0 up to E4, with the same three volumes and four takes each.
+It makes F4, F#4 and G4, the top three frets of a 24-fret bass, by speeding up the recordings of E4.
+
+A guitar track plays the guitar and a bass track plays the bass.
+Only a note past the end of what its own instrument covers goes to the other, such as a note below B1 on a guitar.
+Together the two cover every semitone from B0 to D6.
 
 Nothing is being modeled or approximated, so it sounds like a guitar without any further work.
 It also needs no plugins and no synthesizer.

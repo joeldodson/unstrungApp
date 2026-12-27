@@ -24,11 +24,14 @@ import { decodeWav } from '../tuner/wav.mjs';
 // Worth a look when a take reads this far from the middle of its note's takes.
 const FAR_FROM_OTHERS_CENTS = 5;
 
+/** A recording's instrument, technique, string and pitch: all of its name but the loudness. */
+const noteOf = name => name.slice(0, name.lastIndexOf('/'));
+
 if (!isMainThread) {
     const results = [];
-    for (const { file, key } of workerData) {
+    for (const { file, key, name } of workerData) {
         const { samples, sampleRate } = decodeWav(await fs.readFile(file));
-        results.push({ file, key, error: recordingError(samples, sampleRate, key) });
+        results.push({ file, key, note: noteOf(name), error: recordingError(samples, sampleRate, key) });
     }
     parentPort.postMessage(results);
 } else {
@@ -50,9 +53,9 @@ if (!isMainThread) {
     const cents = {};
     const borrowed = [];
     const notable = [];
-    for (const { file, key, error } of results) {
+    for (const { file, note, error } of results) {
         const name = assetPath(file).replace(/^samples\//, '');
-        const others = results.filter(r => r.key === key && r.file !== file && r.error).map(r => r.error.cents);
+        const others = results.filter(r => r.note === note && r.file !== file && r.error).map(r => r.error.cents);
         if (!error && others.length === 0) throw new Error(`${name} could not be read, nor any other take of its note`);
         const usual = others.length > 0 ? median(others) : error.cents;
         cents[name] = round(error ? error.cents : usual);

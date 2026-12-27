@@ -62,6 +62,9 @@ It sends play and pause through Windows to whichever copy of the app Windows lis
 `verify-metronome.mjs` and `verify-chord-practice.mjs` measure timing, and each failed one check under the same load.
 All five passed on their own.
 
+On 2026-12-27 `verify-dialog-descriptions.mjs` ended once with "Target page, context or browser has been closed", after its third dialog, with nothing else driving the app.
+It passed every time it was run after that, and nothing explains it.
+
 - `scripts/accessibility/verify-dialog-descriptions.mjs`
 - `scripts/accessibility/verify-list-roles.mjs`
 - `scripts/audio/verify-note-timing.mjs`
@@ -135,6 +138,7 @@ The first two drive the Electron app instead when not given `--web` and an addre
 These are Node only but are reports rather than checks, so `npm test` does not run them:
 
 - `scripts/audio/report-progression-levels.mjs`, how loud a progression is on the audio track player against chord practice's player, from the bundled guitar samples
+- `scripts/audio/report-sample-loading.mjs`, how many recordings a song loads before it plays, with their size to download and in memory
 - `scripts/progressions/report-rebuild-time.mjs`, how long a 256-measure progression takes to rebuild when its pattern changes
 
 `scripts/songs/survey-features.mjs <folder>` is a report too: which features the song files in a folder have, and which of those no test song has.

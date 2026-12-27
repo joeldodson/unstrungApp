@@ -5,13 +5,16 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { BASS, GREEN_GRETSCH } from '../../src/shared/recordingChoice.mjs';
+import { BASS, GREEN_GRETSCH, recordedPitch } from '../../src/shared/recordingChoice.mjs';
 import { parseSfzRegions, buildSampleMap } from '../../src/shared/sampleMap.mjs';
 
 export const ASSETS_ROOT = path.join(import.meta.dirname, '..', '..', 'src', 'assets');
 
 /** How far each recording is out of tune, written by scripts/audio/measure-tuning.mjs. */
 export const TUNING_PATH = path.join(ASSETS_ROOT, 'samples', 'tuning.json');
+
+/** The notes scripts/make-recordings.mjs makes, by name. */
+export const MADE_MAP_PATH = path.join(ASSETS_ROOT, 'samples', 'made.json');
 
 // Each pack's instrument, its folder of maps, which the sample paths in a map are relative to, and the
 // map used.
@@ -26,31 +29,35 @@ const SAMPLE_MAPS = [
 /** A path under src/assets, written with forward slashes, as it is in the JSON and on the web. */
 export const assetPath = absolute => path.relative(ASSETS_ROOT, absolute).split(path.sep).join('/');
 
-/** The regions of the packs' maps by recording name, as buildSampleMap gives them. */
-async function regionsByName() {
+const regionFile = region => path.resolve(region.base, region.sample.replace(/\\/g, '/'));
+
+/** The takes of every recording in the packs, as WAV paths in round-robin order, by recording name. */
+export async function packTakesByName() {
     const sources = [];
     for (const { instrument, programsDir, map } of SAMPLE_MAPS) {
         const base = path.join(ASSETS_ROOT, programsDir);
         sources.push({ instrument, regions: parseSfzRegions(await fs.readFile(path.join(base, map), 'utf8')), base });
     }
-    return buildSampleMap(sources);
+    return new Map([...buildSampleMap(sources)].map(([name, regions]) => [name, regions.map(regionFile)]));
 }
 
-const regionFile = region => path.resolve(region.base, region.sample.replace(/\\/g, '/'));
-
-/** Every recording's takes, as WAV paths in round-robin order: a Map of recording name to a list. */
+/** The same for everything there is to play: the packs' recordings, and the notes made from them. */
 export async function takesByName() {
-    return new Map([...await regionsByName()].map(([name, regions]) => [name, regions.map(regionFile)]));
+    const { recordings } = JSON.parse(await fs.readFile(MADE_MAP_PATH, 'utf8'));
+    return new Map([...await packTakesByName(), ...Object.entries(recordings).map(([name, files]) =>
+        [name, files.map(file => path.join(ASSETS_ROOT, 'samples', file))])]);
 }
 
-/** Every recording once, as { file, key }, though a round-robin cycle may use one more than once. */
+/** Every recording once, as { file, key, name }, though a round-robin cycle may use one more than once. */
 export async function mappedRecordings() {
     const files = new Map();
-    for (const region of [...(await regionsByName()).values()].flat()) {
-        const file = regionFile(region);
-        // It is tuned to its note, so it can have only one.
-        if (files.has(file) && files.get(file) !== region.key) throw new Error(`${assetPath(file)} is mapped to two notes`);
-        files.set(file, region.key);
+    for (const [name, takes] of await takesByName()) {
+        const key = recordedPitch(name);
+        for (const file of takes) {
+            // It is tuned to its note, so it can have only one.
+            if (files.has(file) && files.get(file).key !== key) throw new Error(`${assetPath(file)} is mapped to two notes`);
+            files.set(file, { file, key, name });
+        }
     }
-    return [...files].map(([file, key]) => ({ file, key }));
+    return [...files.values()];
 }

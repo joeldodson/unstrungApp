@@ -1,10 +1,12 @@
 // Checks which recording each note plays (src/shared/recordingChoice.mjs), against the sample packs' own
 // maps and every track of the made-up songs in scripts/test-songs:
 //
-// - From B0 to D6, at each loudness, there is a recording by the name playing asks for, it is of that
-//   pitch, and it is the bass's below E2 and the Gretsch's from there up. Outside that there is none.
+// - From B0 to D6, at each loudness, on a guitar track and a bass track, there is a recording by the name
+//   playing asks for, of that pitch, on the instrument of the track. Outside that there is none.
 // - No recording is left that no note can ask for.
 // - Every note of every guitar and bass track carries the name of a recording of its own pitch.
+// - A bass line and a drop D riff that cross E2 are each on one instrument throughout.
+// - A repeated note steps through its recording's takes, the same way each time the track is built.
 // - The kind of track: what the file says, and for a part that names no instrument its strings.
 //
 //   node scripts/audio/check-recording-choice.mjs
@@ -13,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildAudioTrack } from '../../src/shared/audioTrack.mjs';
-import { recordedPitches, recordingFor, recordingName, trackKind } from '../../src/shared/recordingChoice.mjs';
+import { assignTakes, recordedPitches, recordingFor, recordingName, takeOf, trackKind } from '../../src/shared/recordingChoice.mjs';
 import { extractScoreMetadata } from '../../src/shared/scoreMetadata.mjs';
 import { assetPath, mappedRecordings, takesByName } from '../lib/recordings.mjs';
 
@@ -26,34 +28,38 @@ const check = (label, condition, detail = '') => {
     console.log(`  ${condition ? 'ok  ' : 'FAIL'}  ${label}${condition || !detail ? '' : `  -- ${detail}`}`);
 };
 
-const LOW_B = 23, LOW_E = 40, HIGH_D = 86;
+const LOWEST = 23, B1 = 35, G4 = 67, HIGHEST = 86;
 const VELOCITIES = ['p', 'mf', 'f'];
 const takes = await takesByName();
+const takesList = Object.fromEntries(takes);
 const pitchOf = new Map((await mappedRecordings()).map(({ file, key }) => [file, key]));
 
 console.log('\n=== Every pitch and loudness ===');
 {
     const wrong = [], asked = new Set();
-    for (let midi = LOW_B; midi <= HIGH_D; midi++) {
-        for (const velocity of VELOCITIES) {
-            const name = recordingFor({ midi, velocity });
-            asked.add(name);
-            const files = takes.get(name) ?? [];
-            const pack = `samples/${midi < LOW_E ? 'black-and-blue-bass' : 'green-gretsch'}/`;
-            const right = files.length > 0 && files.every(file => pitchOf.get(file) === midi &&
-                assetPath(file).startsWith(pack) && path.basename(file).includes(`_${velocity}_rr`));
-            if (!right) wrong.push(name);
+    for (const kind of ['guitar', 'bass']) {
+        for (let midi = LOWEST; midi <= HIGHEST; midi++) {
+            const onBass = kind === 'bass' ? midi <= G4 : midi < B1;
+            for (const velocity of VELOCITIES) {
+                const name = recordingFor({ midi, velocity }, { kind });
+                asked.add(name);
+                const files = takes.get(name) ?? [];
+                const pack = `samples/${onBass ? 'black-and-blue-bass' : 'green-gretsch'}/`;
+                const right = files.length > 0 && files.every(file => pitchOf.get(file) === midi &&
+                    assetPath(file).startsWith(pack) && path.basename(file).includes(`_${velocity}_rr`));
+                if (!right) wrong.push(`${kind}: ${name}`);
+            }
         }
     }
-    check('B0 to D6 play a recording of their pitch and loudness, the bass below E2 and the Gretsch from there',
+    check('B0 to D6 play a recording of their pitch and loudness, a guitar track the Gretsch from B1 and a bass track the bass to G4',
         wrong.length === 0, wrong.join(', '));
-    check('a semitone past either end has no recording', [LOW_B - 1, HIGH_D + 1].every(midi =>
-        VELOCITIES.every(velocity => !takes.has(recordingFor({ midi, velocity })))));
+    check('a semitone past either end has no recording', [LOWEST - 1, HIGHEST + 1].every(midi => VELOCITIES.every(velocity =>
+        ['guitar', 'bass'].every(kind => !takes.has(recordingFor({ midi, velocity }, { kind }))))));
     const unasked = [...takes.keys()].filter(name => !asked.has(name));
     check('there is no recording that no note can ask for', unasked.length === 0, unasked.join(', '));
     const pitches = recordedPitches(takes.keys());
-    check('the pitches read from the names are B0 to D6, in order', pitches.length === HIGH_D - LOW_B + 1 &&
-        pitches.every((midi, i) => midi === LOW_B + i), pitches.join(' '));
+    check('the pitches read from the names are B0 to D6, in order', pitches.length === HIGHEST - LOWEST + 1 &&
+        pitches.every((midi, i) => midi === LOWEST + i), pitches.join(' '));
 }
 
 console.log('\n=== Names ===');
@@ -83,6 +89,39 @@ console.log('\n=== Every note of the test songs ===');
         }
     }
     check(`all ${notes} notes of ${tracks} tracks name a recording of their own pitch`, notes > 0 && wrong.length === 0, wrong.slice(0, 5).join('; '));
+}
+
+console.log('\n=== One instrument throughout ===');
+{
+    const { Settings, importer } = alphaTab;
+    const read = tex => importer.ScoreLoader.loadAlphaTex(tex, new Settings());
+    const instruments = score => {
+        const { notes } = buildAudioTrack(score, 0);
+        return { pitches: notes.map(n => n.midi), names: [...new Set(notes.map(n => n.recording.split('/')[0]))].join(' and ') };
+    };
+    // Four strings from E1, up past E2 and its octave; and a riff from an open D2 to A2.
+    const bass = instruments(read('\\track "Bass" \\instrument 33 \\tuning G2 D2 A1 E1\n0.4.8 3.4.8 0.3.8 0.2.8 2.2.8 0.1.8 2.1.8 9.1.8'));
+    check('a bass line from E1 to E3 is on the bass', bass.names === 'bass' && Math.min(...bass.pitches) === 28 && Math.max(...bass.pitches) === 52,
+        `${bass.names}: ${bass.pitches.join(' ')}`);
+    const dropD = instruments(read('\\track "Guitar" \\instrument 25 \\tuning E4 B3 G3 D3 A2 D2\n0.6.8 1.6.8 2.6.8 3.6.8 0.5.8 0.6.8 0.4.8 2.6.8'));
+    check('a drop D riff from D2 to D3 is on the guitar', dropD.names === 'green-gretsch' && Math.min(...dropD.pitches) === 38 && Math.max(...dropD.pitches) === 50,
+        `${dropD.names}: ${dropD.pitches.join(' ')}`);
+}
+
+console.log('\n=== Repeated notes ===');
+{
+    const { Settings, importer } = alphaTab;
+    const score = importer.ScoreLoader.loadAlphaTex('\\tempo 120\n2.3.8 2.3.8 2.3.8 2.3.8 2.3.8 5.3.8 2.3.8 5.3.8', new Settings());
+    const played = () => buildAudioTrack(score, 0).notes.map(note => path.basename(takeOf(takesList, note)));
+    const files = played();
+    const A3 = files.filter((_, i) => i !== 5 && i !== 7);
+    check('a note played six times goes through its four takes in the pack\'s order, and round again',
+        A3.join() === [0, 1, 2, 3, 0, 1].map(take => path.basename(takesList['green-gretsch/normal/57/f'][take])).join(), A3.join(', '));
+    check('and another note has a count of its own', files[5] !== files[7], `${files[5]}, ${files[7]}`);
+    check('building the track again plays the same takes', played().join() === files.join());
+    const soft = assignTakes(Array.from({ length: 3 }, () => ({ recording: 'green-gretsch/normal/57/p' }))).map(note => takeOf(takesList, note));
+    check('a soft note, with two takes, alternates them', soft[0] !== soft[1] && soft[2] === soft[0]);
+    check('a note with no recording has no file', takeOf(takesList, { recording: 'green-gretsch/normal/99/f', take: 2 }) === undefined);
 }
 
 console.log('\n=== The kind of track ===');

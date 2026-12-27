@@ -45,7 +45,7 @@ would become on the web:
 | Menu signals | `onFileOpened`, `onFileOpenError`, `onCloseCurrentTab`, `onAboutOpen`, `onHelpOpen`, `onGuitarSamplesOpen`, `onChordPracticeOpen`, `onChordLibraryOpen`, `onFretsToChordOpen`, `onSettingsOpen`, `onOpenSavedProgression`, `onNewProgression` | An in-page menu or buttons calling the same handlers. Needs care: a real menu bar is reliable with a screen reader, an in-page one has to be built well |
 | Opening song files | via `onFileOpened` from the File menu | `<input type="file">` or drag and drop; alphaTab parses the bytes the same way |
 | Static data | `getChordLibrary` | `fetch` of the JSON |
-| Samples | `getGuitarSampleNames`, `getGuitarSampleAudio` | `fetch` per note, kept in the Cache API. See the size section |
+| Samples | `getGuitarRecordings`, `getGuitarSampleAudio` | `fetch` per file, kept in the Cache API. See the size section |
 | Speech | `listSpokenVoices`, `getSpokenPhrases` | `fetch` per phrase, cached |
 | Settings | `getSettings`, `saveScreenReaderSettings`, `saveChordVoiceSettings`, recent files, default folder | IndexedDB or local storage. Recent files and the default Open folder mostly lose their meaning |
 | Saved progressions | `listProgressions`, `readProgression`, `saveProgression`, `openProgressionsFolder`, `chooseProgressionsDirectory`, `saveProgressionsDirectory` | File System Access API: `showDirectoryPicker`, handle stored in IndexedDB, so the tree still works. Chromium only; elsewhere, download and upload |

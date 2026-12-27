@@ -41,10 +41,18 @@ The WAVs are never changed.
 Run it when recordings are added or changed, and look at what it lists before committing the file.
 `docs/steel-string-guitar.md` has the reasoning.
 
-## The split point
+## Which instrument plays
 
-Guitar samples cover E2 up to D6; bass samples cover B0 up to D#2.
-Each pitch is covered by one instrument only, chosen by pitch alone,
-so there is no per-track decision about what kind of instrument is playing.
+A guitar track plays the guitar, B1 to D6, and a bass track the bass, B0 to G4.
+Only a note past the end of its own instrument goes to the other.
 The choice is made in `src/shared/recordingChoice.mjs`, which names every recording.
-The timbre changes slightly at the D#2/E2 boundary.
+Until 2026-12-27 pitch alone decided, the bass below E2 and the guitar from there up,
+so a bass line crossing E2 changed instrument.
+
+## Notes no pack has
+
+`npm run make:recordings` makes them from the nearest note there is, played slower or faster:
+the guitar's D#2 down to B1 from its E2, and the bass's F4 to G4 from its E4.
+They are WAVs in a `made` folder beside the ones they come from,
+named in `src/assets/samples/made.json`, and committed.
+Measure the tuning again after running it.

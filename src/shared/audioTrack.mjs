@@ -5,7 +5,7 @@
 // it can run standalone for testing, like scoreMetadata.mjs.
 
 import { scoreTempo } from './tempo.mjs';
-import { recordingFor, trackKind } from './recordingChoice.mjs';
+import { assignTakes, recordingFor, trackKind } from './recordingChoice.mjs';
 import { FEELS, feelPairTicks } from './strummingPatterns.mjs';
 
 // alphaTab's tick resolution: a quarter note is 960 ticks, so a 4/4 bar is 3840.
@@ -382,7 +382,8 @@ function tickToSeconds(tempoMap, tick) {
 
 /**
  * Extracts every sounded note of one track as { startSeconds, midi, string, fret, velocity,
- * recording }, `recording` being the name of the one that plays it: see recordingChoice.mjs.
+ * recording, take }: `recording` is the name of the one that plays it and `take` which of its takes.
+ * See recordingChoice.mjs.
  *
  * String numbers are converted to the guitarist convention on the way out: alphaTab counts
  * strings from the lowest pitch up, tab notation counts from the highest pitch down.
@@ -482,6 +483,7 @@ export function buildAudioTrack(score, trackIndex, {
     }
 
     notes.sort((a, b) => a.startSeconds - b.startSeconds || (a.string ?? 0) - (b.string ?? 0));
+    assignTakes(notes);
     stops.sort((a, b) => a.startSeconds - b.startSeconds || a.string - b.string);
 
     return {

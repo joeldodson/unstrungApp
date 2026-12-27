@@ -1,0 +1,85 @@
+// Makes the notes no sample pack has, from the nearest one that it does, played slower or faster.
+//
+//   npm run make:recordings
+//
+// Writes WAVs in a "made" folder beside the recordings they come from, in the same format, and
+// src/assets/samples/made.json, which names them. All of it is committed. From there they are like any
+// other recording: npm run measure:tuning measures them, and the build tunes and encodes them.
+//
+// Pitch and speed change together, as when a sampler plays a note off its own key. Joel compared that
+// with shifting the pitch alone, and with the bass, on 2026-12-26: see Lower tunings in
+// docs/steel-string-guitar.md. Run it again only if the notes it makes from, or the table, change.
+
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import ffmpegPath from 'ffmpeg-static';
+import { BASS, GREEN_GRETSCH, recordingName } from '../src/shared/recordingChoice.mjs';
+import { ASSETS_ROOT, MADE_MAP_PATH, assetPath, packTakesByName } from './lib/recordings.mjs';
+import { wavFormat } from './tuner/wav.mjs';
+
+const run = promisify(execFile);
+const LOUDNESSES = ['p', 'mf', 'f'];
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+const B1 = 35, E2 = 40, E4 = 64, G4 = 67;
+
+// What is made: the notes, and the recordings each is made from, one for each loudness or technique.
+const MAKE = [
+    // A guitar tuned down, to the lowest string of a seven-string.
+    ...LOUDNESSES.map(velocity => ({ from: { instrument: GREEN_GRETSCH, midi: E2, velocity }, notes: range(B1, E2 - 1) })),
+    // The top three frets of a 24-fret bass.
+    ...LOUDNESSES.map(velocity => ({ from: { instrument: BASS, midi: E4, velocity }, notes: range(E4 + 1, G4) }))
+];
+
+const packs = await packTakesByName();
+const recordings = {};
+const jobs = [];
+for (const { from, notes } of MAKE) {
+    const takes = packs.get(recordingName(from));
+    if (!takes) throw new Error(`There is no recording named ${recordingName(from)} to make notes from`);
+    for (const midi of notes) {
+        const name = recordingName({ ...from, midi });
+        if (packs.has(name)) throw new Error(`${name} is in a sample pack already`);
+        recordings[name] = takes.map(source => {
+            // Named after the note it comes from and how far it was moved, since the packs' own names are
+            // an octave above where their notes sound.
+            const semitones = midi - from.midi;
+            const file = `${path.basename(source, '.wav')}_${semitones < 0 ? 'down' : 'up'}${Math.abs(semitones)}.wav`;
+            const target = path.join(path.dirname(source), 'made', file);
+            if (!jobs.some(job => job.target === target)) jobs.push({ source, target, semitones });
+            return assetPath(target).replace(/^samples\//, '');
+        });
+    }
+}
+
+async function make({ source, target, semitones }) {
+    const { sampleRate, bits } = wavFormat(await fs.readFile(source));
+    if (bits !== 24) throw new Error(`${source} is ${bits}-bit, and only 24-bit is expected`);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await run(ffmpegPath, [
+        '-hide_banner', '-loglevel', 'error', '-y', '-i', source,
+        // Read as if at another rate, then put back to its own.
+        '-af', `asetrate=${Math.round(sampleRate * 2 ** (semitones / 12))},aresample=${sampleRate}:filter_size=64`,
+        // Nothing in the file that changes from one run to the next.
+        '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact',
+        '-c:a', 'pcm_s24le', target
+    ]);
+}
+
+const waiting = [...jobs];
+await Promise.all(Array.from({ length: Math.max(1, os.availableParallelism() - 1) }, async () => {
+    while (waiting.length > 0) await make(waiting.shift());
+}));
+
+await fs.writeFile(MADE_MAP_PATH, `${JSON.stringify({
+    about: 'The notes no sample pack has, by name, made from one it does. Written by scripts/make-recordings.mjs.',
+    recordings
+}, null, 2)}\n`);
+
+let bytes = 0;
+for (const { target } of jobs) bytes += (await fs.stat(target)).size;
+console.log(`${Object.keys(recordings).length} notes made, ${jobs.length} recordings, ${(bytes / 1e6).toFixed(1)} MB`);
+console.log(`named in ${path.relative(path.join(ASSETS_ROOT, '..', '..'), MADE_MAP_PATH)}`);

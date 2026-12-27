@@ -737,8 +737,8 @@ async function openFileFromDialog(window) {
 // plays. They are in dist-web/audio, from source and in the packaged app alike, and the WAVs are not
 // packaged. npm start and npm run dist both make them first.
 //
-// A recording is asked for by name. Which one plays a note is chosen in src/shared/recordingChoice.mjs,
-// where the bass and the guitar meet at E2; nothing here looks inside a name.
+// The page is given the list of them, the takes of every recording by its name, and asks for each file it
+// needs. Which recording and take play a note is chosen in src/shared/recordingChoice.mjs.
 const OPUS_ROOT = path.join(__dirname, '..', '..', 'dist-web', 'audio');
 
 // `npm run start:wav-audio` starts the app with --wav-audio, and everything is then played from the WAVs,
@@ -746,7 +746,7 @@ const OPUS_ROOT = path.join(__dirname, '..', '..', 'dist-web', 'audio');
 const WAV_ROOT = path.join(__dirname, '..', 'assets');
 const playWavs = !app.isPackaged && process.argv.includes('--wav-audio');
 
-// The files of every recording, by name, in round-robin order, as the build wrote it.
+// The files of every recording, by name, in round-robin order, as the build wrote it, and a Set of them all.
 let cachedSampleMap = null;
 async function getSampleMap() {
     if (!cachedSampleMap) {
@@ -757,31 +757,19 @@ async function getSampleMap() {
             if (error.code !== 'ENOENT' || app.isPackaged) throw error;
             throw new Error('The recordings have not been built. Run npm run build:web-audio, or npm start, which does.');
         }
-        cachedSampleMap = JSON.parse(text);
+        const { recordings } = JSON.parse(text);
+        cachedSampleMap = { recordings, files: new Set(Object.values(recordings).flat()) };
     }
     return cachedSampleMap;
 }
 
-// Where each recording has reached in its round-robin cycle, by name, so every one advances through
-// its own takes independently.
-const roundRobinCursors = new Map();
+ipcMain.handle('guitar-samples:get-recordings', async () => (await getSampleMap()).recordings);
 
-ipcMain.handle('guitar-samples:get-names', async () => Object.keys((await getSampleMap()).recordings));
-
-// Advances this recording to its next round-robin take, cycling in the order the sample
-// pack's seq_position opcodes define. Sequential cycling is the point of round robins: it
-// guarantees a repeated note varies, which random selection cannot, since random draws
-// regularly return the same recording twice in a row.
 // The recording comes whole, 6 to 7 seconds of it for most notes: Opus cannot be cut by bytes the way a WAV
 // can, and the playback code already stops a note when it wants it to stop.
-ipcMain.handle('guitar-samples:get-audio', async (_event, name) => {
-    const { recordings } = await getSampleMap();
-    if (!Object.hasOwn(recordings, name)) throw new Error(`There is no recording named ${name}`);
-    const takes = recordings[name];
-
-    const next = ((roundRobinCursors.get(name) ?? -1) + 1) % takes.length;
-    roundRobinCursors.set(name, next);
-    const file = takes[next];
+ipcMain.handle('guitar-samples:get-audio', async (_event, file) => {
+    // Only a file on the list is read, whatever the page asks for.
+    if (!(await getSampleMap()).files.has(file)) throw new Error(`There is no recording ${file}`);
     return new Uint8Array(await fs.readFile(playWavs
         ? path.join(WAV_ROOT, file.replace(/\.opus$/, '.wav'))
         : path.join(OPUS_ROOT, file)));

@@ -101,7 +101,7 @@ try {
     const gap = notes.length === 9 ? notes[5].when - notes[0].when : 0;
     check('the upstroke comes 0.9 seconds after the downstroke', Math.abs(gap - 0.9) < 0.02, `${gap.toFixed(3)} s`);
     const decoded = await page.evaluate(() => window.__decodes) - decodesBefore;
-    check('one recording is decoded for each of its five pitches', decoded === 5, `${decoded} decoded`);
+    check('one recording is decoded for each of its notes, the upstroke playing another take', decoded === 9, `${decoded} decoded`);
 
     // An interruption while the chord still rings stops it, and it stays stopped when the sound is back.
     await page.evaluate(() => window.__context.suspend());

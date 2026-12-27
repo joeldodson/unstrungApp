@@ -4,8 +4,7 @@
 // it, and measured, so this covers the map, the encoding and the tuning together:
 //
 // 1. The range: B0 to D6, no gaps, three loudnesses each, by the names playing asks for them under.
-// 2. The octave. Two packs are pooled by pitch, the bass below the guitar's low E and the guitar from
-//    there up. The bass pack's own .sfz maps sit an octave above where its recordings sound, because
+// 2. The octave. The bass pack's own .sfz maps sit an octave above where its recordings sound, because
 //    they are written for bass notation, and the guitar pack's do not. Getting that wrong would play
 //    every bass note an octave high and nothing would throw.
 // 3. The tuning: within 3 cents once settled. The recordings are up to 25 cents out as they were
@@ -57,7 +56,9 @@ try {
     if (shipped.packaged) check('the WAVs are not packaged', shipped.wavs.length === 0, shipped.wavs.join(', '));
 
     console.log('=== The pooled range the app reports ===');
-    const names = await page.evaluate(() => window.unstrung.getGuitarSampleNames());
+    const listed = await page.evaluate(() => window.unstrung.getGuitarRecordings());
+    check('the app lists what was built', JSON.stringify(listed) === JSON.stringify(shipped.map.recordings));
+    const names = Object.keys(listed);
     const keys = recordedPitches(names);
     console.log(`  ${keys.length} notes, ${noteName(keys[0])} (${keys[0]}) to ${noteName(keys.at(-1))} (${keys.at(-1)})`);
     check('reaches the low B of a 5-string bass', keys[0] === 23, `lowest is ${noteName(keys[0])}`);
@@ -65,7 +66,8 @@ try {
     check('every semitone in between is covered', keys.every((k, i) => i === 0 || k === keys[i - 1] + 1));
     check('a 4-string bass low E is there', keys.includes(28));
     check('drop tunings are covered down to drop A', keys.includes(33) && keys.includes(35) && keys.includes(38));
-    const asked = keys.flatMap(midi => ['p', 'mf', 'f'].map(velocity => recordingFor({ midi, velocity })));
+    const asked = keys.flatMap(midi => ['p', 'mf', 'f'].flatMap(velocity =>
+        ['guitar', 'bass'].map(kind => recordingFor({ midi, velocity }, { kind }))));
     const gaps = asked.filter(name => !(shipped.map.recordings[name]?.length > 0));
     check('every note has all three loudnesses', gaps.length === 0, gaps.join(', '));
     check('and there is no recording that nothing asks for', names.every(name => asked.includes(name)),
@@ -82,22 +84,21 @@ try {
         const seen = new Set();
         const work = async () => {
             while (jobs.length > 0) {
-                const { name, key, files } = jobs.shift();
-                // The app steps through a recording's takes in the map's order, from the first.
+                const { key, name, files } = jobs.shift();
                 for (const file of files) {
+                    if (seen.has(file)) continue;
+                    seen.add(file);
                     try {
-                        const bytes = await window.unstrung.getGuitarSampleAudio(name);
-                        if (seen.has(file)) continue;
-                        seen.add(file);
+                        const bytes = await window.unstrung.getGuitarSampleAudio(file);
                         const buffer = await context.decodeAudioData(
                             bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
                         const samples = buffer.getChannelData(0);
                         results.push({
-                            key, file, error: recordingError(samples, buffer.sampleRate, key),
+                            key, name, file, error: recordingError(samples, buffer.sampleRate, key),
                             octaves: octavesOff(samples, buffer.sampleRate, key)
                         });
                     } catch (error) {
-                        results.push({ key, file, failed: error.message });
+                        results.push({ key, name, file, failed: error.message });
                     }
                 }
             }
@@ -117,11 +118,9 @@ try {
         measured.length === Object.keys(cents).length && measured.every(r => wavName(r.file) in cents));
 
     // One take that dies away may read an octave up. A note mapped wrongly reads so in all of them.
-    const wrongOctave = keys.filter(key => {
-        const takes = measured.filter(r => r.key === key && !r.failed);
-        return takes.filter(r => r.octaves === 0).length <= takes.length / 2;
-    });
-    check('every note sounds in its own octave', wrongOctave.length === 0, wrongOctave.map(noteName).join(', '));
+    const notes = Map.groupBy(measured.filter(r => !r.failed), r => r.name.slice(0, r.name.lastIndexOf('/')));
+    const wrongOctave = [...notes].filter(([, takes]) => takes.filter(r => r.octaves === 0).length <= takes.length / 2);
+    check('every note of every instrument sounds in its own octave', wrongOctave.length === 0, wrongOctave.map(([note]) => note).join(', '));
 
     const unread = measured.filter(r => !r.failed && !r.error && !borrowed.includes(wavName(r.file)));
     check('every recording can be read, bar those listed as not', unread.length === 0, list(unread));

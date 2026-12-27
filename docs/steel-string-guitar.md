@@ -1,8 +1,8 @@
 # Two guitars and a bass: the plan for unstrung's recordings
 
-A plan, written 2026-12-26. Parts 1 and 2 were built the same day, on the branch `steelStringGuitar`,
-and part 1 is waiting for Joel to listen to it: see Part 1, as built, and Part 2, as built. The rest is
-not built. It proposes:
+A plan, written 2026-12-26, and built on the branch `steelStringGuitar` from that day on. Each part under
+Steps has a section after it, such as Part 1, as built, that says what was made and measured. What was
+assumed along the way, and what Joel has yet to hear, is under Assumptions and things to check. The plan:
 
 - compressing the desktop app's recordings, as the web version's are;
 - playing bass tracks on the bass and guitar tracks on a guitar, whatever the pitch, so neither
@@ -15,7 +15,7 @@ not built. It proposes:
 
 Joel decided on 2026-12-26 to have both guitars, the Gretsch and the steel-string. A setting chooses,
 and the Gretsch is the default. The open questions were settled the same day: see Settled questions.
-Development is on the branch `steelStringGuitar`; the notes stay on main.
+Development is on the branch `steelStringGuitar`, and since 2026-12-27 these notes are too.
 
 ## How this came about
 
@@ -342,7 +342,7 @@ Five parts, in order. Each part can be released by itself, and each step checked
 
 ### Part 1, as built
 
-Built 2026-12-26. Not yet listened to by Joel.
+Built 2026-12-26. Joel listened to it on 2026-12-27 and it sounds fine.
 
 - **Measuring.** `npm run measure:tuning` writes `src/assets/samples/tuning.json`, about 10 seconds. It is
   run only when recordings are added or changed, and the build stops on a recording with no entry.
@@ -416,6 +416,38 @@ The first two go together: once a guitar track stops borrowing the bass, it need
 11. **Checks.** The pitch of every new recording, the bass's octave above all. A bass line and a drop D
     riff that cross E2, each on one instrument throughout. The range covered stays B0 to D6, so every
     song that plays today still plays.
+
+### Part 3, as built
+
+Built 2026-12-27.
+
+- **The bass** is all there: 504 recordings of 42 notes, B0 to E4, from 204 of 17.
+- **The made notes** are 86 recordings, 67 MB: the guitar's B1 to D#2 and the bass's F4 to G4. The first are
+  from the open E2, the others from E4. `npm run make:recordings` makes them, from a table in
+  `scripts/make-recordings.mjs`. They are in a `made` folder beside the recordings they come from, and
+  `src/assets/samples/made.json` names them. A made note is out of tune by what its source is, up to 21
+  cents, and is measured and corrected like any other.
+- **The track chooses,** in `recordingFor`. A guitar track plays the guitar from B1 up and the bass below
+  that. A bass track plays the bass up to G4 and the guitar above that.
+- **Repeated notes.** `buildAudioTrack` counts how often each recording has been asked for and puts the count
+  on the note, as `take`. The Chords item does the same for what it plays. The app gives the page the list
+  of files by name, `getGuitarRecordings`, and `takeOf` picks the file. So the page asks for files, and
+  nothing in `src/main/main.js` or `src/web/platform.js` keeps count.
+- **Loading.** A long song asks for up to four times as many recordings. A track of 4,920 notes on 16
+  pitches takes 64 recordings, 5.0 MB, where it took 16 and 1.3 MB. Decoded they are 75 MB, from 19. In
+  Edge slowed to a quarter speed, the time from the first Play to the first note:
+
+  | Connection | Before | After |
+  | --- | --- | --- |
+  | 20 Mbps | 1.0 s | 2.6 s |
+  | 5 Mbps | 2.7 s | 8.6 s |
+
+  That is the first time only: after it the browser has them. `scripts/audio/report-sample-loading.mjs`
+  gives the counts and sizes for any song.
+- **Memory.** Decoded recordings used to be kept until the app closed. Now, past 300 MB, the ones used
+  longest ago are let go, never any the present track needs. Each Play loads what it lacks.
+- **Checked:** every recording loads, is in its own octave, and is within 1.6 cents. A bass line from E1 to
+  E3 is on the bass throughout, and a drop D riff on the guitar. The range is still B0 to D6.
 
 ### Part 4: the Gretsch's other recordings
 

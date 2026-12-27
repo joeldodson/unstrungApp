@@ -19,6 +19,7 @@ import path from 'node:path';
 import { songFromProgression, songToAlphaTex } from '../../src/shared/songScore.mjs';
 import { patternsFor } from '../../src/shared/strummingPatterns.mjs';
 import { APP_DIR, launchApp, runMenuCommand } from '../lib/app-ui.mjs';
+import { nameRecordings } from '../lib/recording-names.mjs';
 
 const library = JSON.parse(await readFile(path.join(APP_DIR, 'src', 'assets', 'chords', 'chord-library.json'), 'utf8'));
 
@@ -74,14 +75,16 @@ const clickInPanel = label => page.evaluate(text => {
     [...panel.querySelectorAll('button')].find(b => b.textContent === text).click();
 }, label);
 
-// Notes every start of a recorded sound, with a number for its recording.
+// Notes every start of a recorded sound, with its recording's name, which a note's takes share. A
+// progression plays the medium ones.
+await page.waitForTimeout(800);
+const named = await nameRecordings(page, ['green-gretsch/normal/']);
+check('every recording can be told from the rest', named.files === named.known && named.files > 0, `${named.known} of ${named.files}`);
 await page.evaluate(() => {
-    const buffers = new Map();
     window.__starts = [];
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when, ...rest) {
-        if (!buffers.has(this.buffer)) buffers.set(this.buffer, buffers.size);
-        this.__entry = { buffer: buffers.get(this.buffer), when: when ?? 0 };
+        this.__entry = { recording: window.__recordingOf(this.buffer)?.name ?? null, when: when ?? 0 };
         window.__starts.push(this.__entry);
         return start.call(this, when, ...rest);
     };
@@ -103,9 +106,9 @@ async function strumGaps() {
     await clickInPanel('Pause');
     const starts = await page.evaluate(() => window.__starts);
     const counts = new Map();
-    for (const { buffer } of starts) counts.set(buffer, (counts.get(buffer) ?? 0) + 1);
+    for (const { recording } of starts) counts.set(recording, (counts.get(recording) ?? 0) + 1);
     const most = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    const whens = [...new Set(starts.filter(s => s.buffer === most).map(s => Math.round(s.when * 1000) / 1000))].sort((a, b) => a - b);
+    const whens = [...new Set(starts.filter(s => s.recording === most).map(s => Math.round(s.when * 1000) / 1000))].sort((a, b) => a - b);
     return whens.slice(1).map((when, index) => Math.round((when - whens[index]) * 1000) / 1000);
 }
 const near = (value, wanted) => Math.abs(value - wanted) < 0.012;
@@ -313,9 +316,9 @@ try {
         await page.click('#pattern-play-button');
         const starts = await page.evaluate(() => window.__starts);
         const counts = new Map();
-        for (const { buffer } of starts) counts.set(buffer, (counts.get(buffer) ?? 0) + 1);
+        for (const { recording } of starts) counts.set(recording, (counts.get(recording) ?? 0) + 1);
         const most = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-        const whens = [...new Set(starts.filter(s => s.buffer === most).map(s => Math.round(s.when * 1000) / 1000))].sort((a, b) => a - b);
+        const whens = [...new Set(starts.filter(s => s.recording === most).map(s => Math.round(s.when * 1000) / 1000))].sort((a, b) => a - b);
         return whens.slice(1).map((when, index) => Math.round((when - whens[index]) * 1000) / 1000);
     };
     await clickInPanel('New Pattern');

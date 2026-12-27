@@ -1,9 +1,10 @@
 // Counts the guitar samples the Chord Library decodes for one chord, down then up, and again.
 //
 // Since 2026-11-13 the Chords item's Play loads its samples as the track player does
-// (loadFullSample in src/renderer/renderer.js): the whole mf recording of each pitch, decoded once
-// and used by every note of that pitch, in the desktop app and the web version alike. So a
-// five-string chord decodes five recordings the first time and none after.
+// (loadFullSample in src/renderer/renderer.js): each take whole, decoded once and used by every note that
+// plays it, in the desktop app and the web version alike. Since 2026-12-27 a repeated note steps through
+// its takes, so a five-string chord decodes nine the first time, five for the stroke down and another
+// take of four for the stroke up, and none after.
 //
 // Before that it had its own loading. The desktop app asked for each recording cut to the length
 // the note needed, so each length was its own sample; and until 2026-11-11 the web version, which
@@ -86,7 +87,8 @@ try {
         return (await page.evaluate(() => window.__decodes)) - before;
     };
 
-    // C major's first voicing plays five strings, each a different pitch, all at mf.
+    // C major's first voicing plays five strings down and the four highest up, each a different pitch, all
+    // at mf, which has four takes of these notes.
     const counts = [];
     for (const [voicings, label] of [[[0], 'voicing 1'], [[0], 'voicing 1 again'], [[0, 1], 'voicings 1 and 2'],
         [[1], 'voicing 2 alone'], [[0], 'voicing 1 alone once more']]) {
@@ -96,7 +98,7 @@ try {
         console.log(`  ${label}: ${decoded} decoded  (${list})`);
     }
 
-    check('the first play decodes each pitch once: five', counts[0] === 5, String(counts[0]));
+    check('the first play decodes each take once: nine', counts[0] === 9, String(counts[0]));
     check('playing it again decodes nothing', counts[1] === 0, String(counts[1]));
     check('voicing 2 alone, after both together, decodes nothing', counts[3] === 0, String(counts[3]));
     check('voicing 1 alone once more decodes nothing', counts[4] === 0, String(counts[4]));

@@ -8,7 +8,9 @@ import {
     buildAudioTrack, countInClicks, resolveRingLengths, ringLengthsInRange, clampStrumSpacingMs,
     DEFAULT_STRUM_SPACING_MS
 } from '../shared/audioTrack.mjs';
-import { recordingFor, recordedPitches } from '../shared/recordingChoice.mjs';
+import {
+    assignTakes, recordingFor, recordedPitches, recordingName, takeOf, BASS, GREEN_GRETSCH
+} from '../shared/recordingChoice.mjs';
 import { silentWav } from '../shared/silentWav.mjs';
 import helpContent from '../assets/help/help-content.json';
 import progressionModel from '../assets/progressions/progression-model.json';
@@ -699,6 +701,7 @@ window.unstrung.onFileOpenError(handleFileOpenError);
 
 // --- Green Gretsch guitar sample playback (Tools menu) ---
 const guitarSamplesDialog = document.getElementById('guitar-samples-dialog');
+const guitarSamplesInstrumentSelect = document.getElementById('guitar-samples-instrument-select');
 const guitarSamplesVelocitySelect = document.getElementById('guitar-samples-velocity-select');
 const guitarSamplesRoundRobinSelect = document.getElementById('guitar-samples-roundrobin-select');
 const guitarSamplesDurationInput = document.getElementById('guitar-samples-duration-input');
@@ -710,10 +713,13 @@ const guitarSamplesOkButton = document.getElementById('guitar-samples-ok-button'
 const GUITAR_SAMPLES_PLAY_LABEL = 'Play Normal Notes';
 const GUITAR_SAMPLES_STOP_LABEL = 'Stop';
 
-// "p" (soft) only ever has 2 recorded round-robins; "mf"/"f" have up to 4.
-const MAX_ROUND_ROBINS_BY_VELOCITY = { p: 2, mf: 4, f: 4 };
+// The most round robins there are of any note. The Gretsch's soft notes have only 2.
+const MAX_ROUND_ROBINS = {
+    [GREEN_GRETSCH]: { p: 2, mf: 4, f: 4 },
+    [BASS]: { p: 4, mf: 4, f: 4 }
+};
 
-let recordingNames = null;
+let recordings = null;
 let guitarSamplesDialogOpener = null;
 let guitarSamplesPlaybackToken = 0;
 
@@ -757,16 +763,14 @@ function waitSeconds(seconds) {
     return new Promise(resolve => setTimeout(resolve, Math.max(0, seconds * 1000)));
 }
 
-/** The names of every recording there is, as a Set. See src/shared/recordingChoice.mjs. */
-async function loadRecordingNamesOnce() {
-    if (!recordingNames) {
-        recordingNames = new Set(await window.unstrung.getGuitarSampleNames());
-    }
-    return recordingNames;
+/** The files of every recording's takes, by its name. See src/shared/recordingChoice.mjs. */
+async function loadRecordingsOnce() {
+    recordings ??= await window.unstrung.getGuitarRecordings();
+    return recordings;
 }
 
 function populateRoundRobinOptions() {
-    const max = MAX_ROUND_ROBINS_BY_VELOCITY[guitarSamplesVelocitySelect.value] ?? 4;
+    const max = MAX_ROUND_ROBINS[guitarSamplesInstrumentSelect.value][guitarSamplesVelocitySelect.value];
     const previousValue = Number(guitarSamplesRoundRobinSelect.value) || 1;
     guitarSamplesRoundRobinSelect.replaceChildren();
     for (let i = 1; i <= max; i++) {
@@ -801,9 +805,9 @@ function stopGuitarSamplePlayback() {
 }
 
 /** Never rejects: a failed note is reported so one bad sample can't abort the sequence. */
-async function loadGuitarSampleBuffer(recording) {
+async function loadGuitarSampleBuffer(file) {
     try {
-        const bytes = await window.unstrung.getGuitarSampleAudio(recording);
+        const bytes = await window.unstrung.getGuitarSampleAudio(file);
         const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
         return { buffer: await getGuitarSamplesContext().decodeAudioData(arrayBuffer) };
     } catch (error) {
@@ -830,6 +834,7 @@ function scheduleGuitarSampleNote(buffer, at, ringSeconds, masterGain) {
 
 async function playGuitarSamples() {
     const myToken = guitarSamplesPlaybackToken;
+    const instrument = guitarSamplesInstrumentSelect.value;
     const velocity = guitarSamplesVelocitySelect.value;
     const roundRobinCount = Number(guitarSamplesRoundRobinSelect.value) || 1;
     const announceNoteNames = guitarSamplesAnnounceCheckbox.checked;
@@ -848,14 +853,16 @@ async function playGuitarSamples() {
     guitarSamplesMasterGain = masterGain;
     guitarSamplesSources = [];
 
-    const notes = recordedPitches(await loadRecordingNamesOnce())
-        .map(midi => ({ label: pitchName(midi), recording: recordingFor({ midi, velocity }) }));
+    const all = await loadRecordingsOnce();
     if (myToken !== guitarSamplesPlaybackToken) return;
+    const notes = recordedPitches(Object.keys(all).filter(name => name.startsWith(`${instrument}/`)))
+        .map(midi => ({ label: pitchName(midi), recording: recordingName({ instrument, midi, velocity }) }));
 
-    // One entry per note per round-robin take; each fetch picks its own random take.
-    const sequence = notes.flatMap(note => Array.from({ length: roundRobinCount }, () => note));
+    // One entry for each note and take, in the order the pack steps through its takes.
+    const sequence = notes.flatMap(note => Array.from({ length: roundRobinCount }, (_, take) =>
+        ({ ...note, file: takeOf(all, { ...note, take }) })));
 
-    let pending = loadGuitarSampleBuffer(sequence[0].recording);
+    let pending = loadGuitarSampleBuffer(sequence[0].file);
     let onset = context.currentTime + 0.1;
 
     for (let i = 0; i < sequence.length; i++) {
@@ -865,7 +872,7 @@ async function playGuitarSamples() {
 
         // Start loading the next note now, so it is ready while this one is still ringing.
         if (i + 1 < sequence.length) {
-            pending = loadGuitarSampleBuffer(sequence[i + 1].recording);
+            pending = loadGuitarSampleBuffer(sequence[i + 1].file);
         }
 
         if (error) {
@@ -891,6 +898,7 @@ async function playGuitarSamples() {
     }
 }
 
+guitarSamplesInstrumentSelect.addEventListener('change', populateRoundRobinOptions);
 guitarSamplesVelocitySelect.addEventListener('change', populateRoundRobinOptions);
 
 guitarSamplesPlayButton.addEventListener('click', () => {
@@ -933,7 +941,7 @@ async function openGuitarSamplesDialog() {
     guitarSamplesDialog.showModal();
     guitarSamplesDialog.focus();
     guitarSamplesStatusElement.textContent = '';
-    await loadRecordingNamesOnce();
+    await loadRecordingsOnce();
 }
 
 // --- end Green Gretsch guitar sample playback ---
@@ -1756,8 +1764,12 @@ const UPSTROKE_DELAY_MS = 900;
 const CHORD_SEQUENCE_GAP_SECONDS = 2.2; // start of one chord to the next when comparing
 
 let sharedAudioContext = null;
-// Every guitar and bass recording decoded so far, by its name: see src/shared/recordingChoice.mjs.
+// The takes decoded, by their files, as the list of recordings names them, the ones used last at the
+// end. See keepRecordings.
 const sampleBufferCache = new Map();
+// A long song takes 75 to 150 MB, decoded. Past this much, the takes used longest ago are let go, so that
+// opening song after song does not fill a phone's memory.
+const MAX_DECODED_BYTES = 300e6;
 
 // The Chords item's transport, made at its first Play: the transports are declared further down.
 let chordsTransport = null;
@@ -1881,6 +1893,7 @@ function buildStrumSequence(voicings, leadSeconds = []) {
         }
     }
     notes.sort((a, b) => a.startSeconds - b.startSeconds);
+    assignTakes(notes);
     resolveRingLengths(notes);
     // `starts` is where each chord begins, which is what the spoken names are placed against.
     notes.chordStarts = starts;
@@ -1918,10 +1931,13 @@ async function playChordSelection(voicings, label, spokenNames = []) {
         : [];
     const plan = buildStrumSequence(voicings, leadSeconds);
 
-    // Each recording once, whole, as a track loads them: every note that asks for it uses it.
+    // Each take once, whole, as a track loads them: every note that plays it uses it.
     setChordStatus('Loading samples…');
     try {
-        await Promise.all([...new Set(plan.map(note => note.recording))].map(loadFullSample));
+        const all = await loadRecordingsOnce();
+        const files = new Set(plan.map(note => takeOf(all, note)));
+        await Promise.all([...files].map(loadFullSample));
+        keepRecordings(files);
     } catch (error) {
         if (myToken === transport.token) transport.loading = false;
         setChordStatus(`Could not load samples: ${error.message}`);
@@ -1938,7 +1954,7 @@ async function playChordSelection(voicings, label, spokenNames = []) {
 
     const start = context.currentTime + 0.05;
     for (const note of plan) {
-        const buffer = sampleBufferCache.get(note.recording);
+        const buffer = noteBuffer(note);
         if (!buffer) continue;
         const scheduled = scheduleGuitarNote(context, masterGain, buffer,
             { when: start + note.startSeconds, ring: note.ringSeconds });
@@ -2638,27 +2654,51 @@ function stopAudioTrackPlayback(state) {
     stopTransport(state.transport);
 }
 
+/** The decoded recording that plays a note, or undefined where there is none or it is not here yet. */
+const noteBuffer = note => (recordings ? sampleBufferCache.get(takeOf(recordings, note)) : undefined);
+
 /**
- * Fetches a whole recording, by name, once. A single AudioBuffer is reused by every note the
- * recording plays, so a track of hundreds of notes still only transfers a handful of samples, and the
- * per-note gain envelope decides how long each one actually sounds.
+ * Fetches a whole take, by its file, once. A single AudioBuffer is reused by every note it plays, so a
+ * track of hundreds of notes still only transfers a handful of samples, and the per-note gain envelope
+ * decides how long each one actually sounds.
  */
-async function loadFullSample(recording) {
-    if (sampleBufferCache.has(recording)) return sampleBufferCache.get(recording);
+async function loadFullSample(file) {
+    if (sampleBufferCache.has(file)) return sampleBufferCache.get(file);
     // Asked for again while still on its way, it is the same one. A failure is not kept.
-    if (!sampleLoads.has(recording)) {
-        sampleLoads.set(recording, (async () => {
-            const bytes = await window.unstrung.getGuitarSampleAudio(recording);
+    if (!sampleLoads.has(file)) {
+        sampleLoads.set(file, (async () => {
+            const bytes = await window.unstrung.getGuitarSampleAudio(file);
             const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
             const buffer = await getSharedAudioContext().decodeAudioData(arrayBuffer);
-            sampleBufferCache.set(recording, buffer);
+            sampleBufferCache.set(file, buffer);
             return buffer;
-        })().finally(() => sampleLoads.delete(recording)));
+        })().finally(() => sampleLoads.delete(file)));
     }
-    return sampleLoads.get(recording);
+    return sampleLoads.get(file);
 }
 
 const sampleLoads = new Map();
+
+/**
+ * Lets go of the takes used longest ago, past MAX_DECODED_BYTES, but none of `files`, the ones about to
+ * play. What is let go is loaded again when it is next asked for: every Play sees to that.
+ */
+function keepRecordings(files) {
+    for (const file of files) {
+        const buffer = sampleBufferCache.get(file);
+        if (!buffer) continue;
+        sampleBufferCache.delete(file);
+        sampleBufferCache.set(file, buffer);
+    }
+    const sizeOf = buffer => buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+    let bytes = 0;
+    for (const buffer of sampleBufferCache.values()) bytes += sizeOf(buffer);
+    for (const [file, buffer] of sampleBufferCache) {
+        if (bytes <= MAX_DECODED_BYTES || files.has(file)) return;
+        sampleBufferCache.delete(file);
+        bytes -= sizeOf(buffer);
+    }
+}
 // Practice tempo bounds, the same for the Metronome item: tempo.mjs.
 const AUDIO_TRACK_MIN_BPM = MIN_TEMPO;
 const AUDIO_TRACK_MAX_BPM = MAX_TEMPO;
@@ -3153,7 +3193,7 @@ function scheduleAudioTrackChunk(state, { fromSeconds, toSeconds, baseContext, h
         const startsInWindow = note.startSeconds >= fromSeconds - 1e-9 && note.startSeconds < toSeconds - 1e-9;
         if (!startsInWindow && !(includeRinging && note.startSeconds < fromSeconds)) continue;
 
-        const buffer = sampleBufferCache.get(note.recording);
+        const buffer = noteBuffer(note);
         if (!buffer) continue;
 
         const scheduled = scheduleGuitarNote(context, transport.masterGain, buffer, {
@@ -4369,18 +4409,16 @@ function summarizeMeasureNumbers(measureNumbers) {
     return groups.length > 6 ? groups.slice(0, 6).join(', ') + ', and more' : groups.join(', ');
 }
 
+/** Whether there is no recording for a note. Not known until the list of them is loaded. */
+const unrecorded = note => recordings !== null && takeOf(recordings, note) === undefined;
+
 /** Notes in the measures that play that no bundled recording covers. */
-function unplayableSelectionNotes(state) {
-    if (state.missingRecordings.size === 0) return [];
-    return rangeNotesFor(state).filter(n => state.missingRecordings.has(n.recording));
-}
+const unplayableSelectionNotes = state => rangeNotesFor(state).filter(unrecorded);
 
 /** Whether a note's recording exists but is not here: not asked for yet, or it failed to load. */
-function sampleUnloaded(state, { recording }) {
-    return !sampleBufferCache.has(recording) && !state.missingRecordings.has(recording);
-}
+const sampleUnloaded = note => !unrecorded(note) && !noteBuffer(note);
 
-const unloadedSelectionNotes = state => rangeNotesFor(state).filter(note => sampleUnloaded(state, note));
+const unloadedSelectionNotes = state => rangeNotesFor(state).filter(sampleUnloaded);
 
 /** The measures some notes are in, as "measure 5" or "measures 2 to 4, 6", in the numbers the item shows. */
 function measuresOfNotes(state, notes) {
@@ -4415,7 +4453,7 @@ function selectionProblem(state, { loaded = false } = {}) {
     }
     const unloaded = loaded ? unloadedSelectionNotes(state) : [];
     if (unloaded.length === 0) return null;
-    const count = new Set(unloaded.map(n => n.recording)).size;
+    const count = new Set(unloaded.map(n => (recordings ? takeOf(recordings, n) : n.recording))).size;
     return `${count} guitar ${count === 1 ? 'sample' : 'samples'} could not be loaded, for ` +
         `${measuresOfNotes(state, unloaded)}. ` + (window.unstrung.platform === 'web'
         ? 'Check the connection, then press Play to try again.' : 'Press Play to try again.');
@@ -4445,12 +4483,12 @@ async function prepareAudioTrack(state, { quiet = false } = {}) {
     }
     // Short, since the music is about to start under it.
     let readyText = quiet ? '' : 'Samples loaded.';
-    const uncovered = state.audioTrack.notes.filter(n => state.missingRecordings.has(n.recording));
+    const uncovered = state.audioTrack.notes.filter(unrecorded);
     if (uncovered.length > 0) {
         readyText += ` Notes in ${measuresOfNotes(state, uncovered)} have no guitar sample, so those` +
             ' measures cannot be played.';
     }
-    const unloaded = state.audioTrack.notes.filter(note => sampleUnloaded(state, note));
+    const unloaded = state.audioTrack.notes.filter(sampleUnloaded);
     if (unloaded.length > 0) {
         readyText += ` Some samples for ${measuresOfNotes(state, unloaded)} could not be loaded, and will be` +
             ' tried again on Play.';
@@ -4459,21 +4497,15 @@ async function prepareAudioTrack(state, { quiet = false } = {}) {
 }
 
 /**
- * Loads every recording the track plays and does not have yet, noting any there is none of, as for a
- * note outside the range recorded. One that failed for another reason, such as a lost
- * connection, is left to be tried again.
+ * Loads every take the track plays and does not have yet, and the list of them first. Whatever fails,
+ * as when the connection is lost, is left to be tried again.
  */
 async function loadAudioTrackSamples(state) {
-    const needed = [...new Set(state.audioTrack.notes.filter(note => sampleUnloaded(state, note))
-        .map(n => n.recording))];
-    const results = await Promise.allSettled(needed.map(loadFullSample));
-    const failed = needed.filter((_, index) => results[index].status === 'rejected');
-    if (failed.length > 0) {
-        // Not known where the list of recordings cannot be loaded either.
-        const recorded = await loadRecordingNamesOnce().catch(() => null);
-        for (const recording of failed) {
-            if (recorded && !recorded.has(recording)) state.missingRecordings.add(recording);
-        }
+    const all = await loadRecordingsOnce().catch(() => null);
+    if (all) {
+        const files = new Set(state.audioTrack.notes.map(note => takeOf(all, note)).filter(Boolean));
+        await Promise.allSettled([...files].map(loadFullSample));
+        keepRecordings(files);
     }
     state.ready = true;
 }
@@ -5171,8 +5203,6 @@ function newTrackPlayerState(fields) {
         anchorPass: 1,
         sections: [],
         rangeCache: null,
-        // The names notes ask for that no recording has. One that only failed to load is not among them.
-        missingRecordings: new Set(),
         // Each measure's chords as [{ name, beat }], printed and carried forward. `speech` holds
         // the recordings once loaded, in the voice of the moment, and `speechPlan` when to say them.
         harmonies: [],

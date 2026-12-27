@@ -20,9 +20,10 @@ contextBridge.exposeInMainWorld('unstrung', {
     onFileOpened: (callback) => ipcRenderer.on('files:opened', (_event, payload) => callback(payload)),
     onFileOpenError: (callback) => ipcRenderer.on('files:open-error', (_event, payload) => callback(payload)),
 
-    // The guitar and bass recordings, by the names src/shared/recordingChoice.mjs gives them.
-    getGuitarSampleNames: () => ipcRenderer.invoke('guitar-samples:get-names'),
-    getGuitarSampleAudio: name => ipcRenderer.invoke('guitar-samples:get-audio', name),
+    // The guitar and bass recordings: the files of each one's takes, by the names
+    // src/shared/recordingChoice.mjs gives them, and the audio of one file.
+    getGuitarRecordings: () => ipcRenderer.invoke('guitar-samples:get-recordings'),
+    getGuitarSampleAudio: file => ipcRenderer.invoke('guitar-samples:get-audio', file),
 
     // Spoken phrases, read from the recordings committed under src/assets/speech. Nothing is
     // synthesized at run time, which is what lets this work on an installed app and off Windows.
