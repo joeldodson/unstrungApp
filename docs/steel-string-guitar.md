@@ -1,7 +1,8 @@
 # Two guitars and a bass: the plan for unstrung's recordings
 
-A plan, written 2026-12-26. Part 1 was built the same day, on the branch `steelStringGuitar`, and is
-waiting for Joel to listen to it: see Part 1, as built. The rest is not built. It proposes:
+A plan, written 2026-12-26. Parts 1 and 2 were built the same day, on the branch `steelStringGuitar`,
+and part 1 is waiting for Joel to listen to it: see Part 1, as built, and Part 2, as built. The rest is
+not built. It proposes:
 
 - compressing the desktop app's recordings, as the web version's are;
 - playing bass tracks on the bass and guitar tracks on a guitar, whatever the pitch, so neither
@@ -377,6 +378,29 @@ Everything after this needs it, and it changes nothing anyone hears.
 7. **Loading by recording.** The renderer keeps, loads and reports failures by that name instead of by
    pitch: `loadFullSample`, `sampleUnloaded`, `loadAudioTrackSamples`, `unplayableSelectionNotes`,
    the track player and the Chords item.
+
+### Part 2, as built
+
+Built 2026-12-26. It changes nothing anyone hears.
+
+- **The names** are made in `src/shared/recordingChoice.mjs`, and read like
+  `green-gretsch/normal/52/mf` or `bass/normal/28/f`: instrument, technique, pitch as a MIDI number and
+  loudness. An instrument recorded string by string has `string-2` before the pitch. The takes of a
+  recording share its name.
+- **The choice is made once,** when the track is built. `buildAudioTrack` puts `recording` on each note, and
+  the Chords item and the Guitar Samples dialog ask for theirs the same way. Loading, keeping, playing and
+  reporting then only compare names.
+- **The kind of track,** guitar or bass, is worked out by `trackKind` in the same file, by the rule in A
+  bass track plays the bass, and given to `recordingFor`. It changes nothing yet: the bass still plays
+  below E2 and the guitar from there up. Part 3 changes that in `recordingFor` alone.
+- **`sample-map.json`** lists the files under each name, 192 of them. `getGuitarSampleNames` replaces
+  `getGuitarSampleNotes`, and both platforms look a name up without knowing what is in it.
+- **For part 5:** a player keeps the timelines it has built by tempo and strum spacing, in
+  `deriveAudioTrack`. The chosen guitar has to be added to that, or a changed setting plays the old one.
+- **Checked** by writing down every note the app schedules, before and after: every track of the test songs,
+  chords, a progression, a track that goes out of range and the Guitar Samples dialog. All 1,426 had the
+  same recording, start, length and level. `scripts/audio/check-recording-choice.mjs`, new, is one of the
+  checks `npm test` runs.
 
 ### Part 3: a whole bass, low notes for the guitar, and varied repeats
 

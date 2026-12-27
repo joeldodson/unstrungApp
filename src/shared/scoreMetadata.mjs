@@ -77,7 +77,7 @@ const NOTE_LETTER_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A',
 
 // realValue is a MIDI key number; this is the standard scientific-pitch-notation formula
 // (verified against real open strings: low E -> E2, high E -> E4, "c4" input -> C4/MIDI 60).
-function pitchName(realValue) {
+export function pitchName(realValue) {
     const octave = Math.floor(realValue / 12) - 1;
     return `${NOTE_LETTER_NAMES[realValue % 12]}${octave}`;
 }

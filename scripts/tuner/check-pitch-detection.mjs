@@ -18,7 +18,7 @@ import {
     OCTAVE_DOWN_READINGS
 } from '../../src/shared/pitchDetection.mjs';
 import { TUNINGS } from '../../src/shared/musicTheory.mjs';
-import { parseSfzRegions, buildSampleMap } from '../../src/shared/sampleMap.mjs';
+import { mappedRecordings } from '../lib/recordings.mjs';
 import { decodeWav } from './wav.mjs';
 
 let failures = 0;
@@ -112,31 +112,15 @@ check('silence reads as nothing', detectPitch(new Float32Array(2048), rate) === 
 
 console.log('=== The sample packs ===');
 
-const root = path.join(import.meta.dirname, '..', '..');
-const packs = [
-    path.join(root, 'src', 'assets', 'samples', 'green-gretsch', 'Programs'),
-    path.join(root, 'src', 'assets', 'samples', 'black-and-blue-bass', 'Programs')
-];
-const maps = ['modules/maps_green/ord.sfz', 'modules/maps_black/reg.sfz'];
-const sources = [];
-for (let i = 0; i < packs.length; i++) {
-    sources.push({ regions: parseSfzRegions(await readFile(path.join(packs[i], maps[i]), 'utf8')), base: packs[i] });
-}
-const files = new Map();
-for (const [key, byVelocity] of buildSampleMap(sources)) {
-    // From C2 to A5: the tuner's range, less the top, where the recordings die away quickly.
-    if (midiToFrequency(key) < TUNER_MIN_HZ + 5 || key > 81) continue;
-    for (const candidates of Object.values(byVelocity)) {
-        for (const region of candidates) files.set(path.resolve(region.base, region.sample), key);
-    }
-}
+// From C2 to A5: the tuner's range, less the top, where the recordings die away quickly.
+const recordings = (await mappedRecordings()).filter(({ key }) => midiToFrequency(key) >= TUNER_MIN_HZ + 5 && key <= 81);
 
 let read = 0;
 let wrongNote = 0;
 let unsteady = 0;
 const offsets = [];
 const problems = [];
-for (const [file, key] of files) {
+for (const { file, key } of recordings) {
     const { samples, sampleRate } = decodeWav(await readFile(file));
     const readings = [];
     for (const seconds of [0.2, 0.4, 0.6, 0.8]) {

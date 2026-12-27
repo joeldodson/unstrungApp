@@ -3,7 +3,7 @@
 // Every recording that ships is asked for through the app, decoded in its page as playback decodes
 // it, and measured, so this covers the map, the encoding and the tuning together:
 //
-// 1. The range: B0 to D6, no gaps, three loudnesses each.
+// 1. The range: B0 to D6, no gaps, three loudnesses each, by the names playing asks for them under.
 // 2. The octave. Two packs are pooled by pitch, the bass below the guitar's low E and the guitar from
 //    there up. The bass pack's own .sfz maps sit an octave above where its recordings sound, because
 //    they are written for bass notation, and the guitar pack's do not. Getting that wrong would play
@@ -19,6 +19,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
+import { recordedPitches, recordingFor } from '../../src/shared/recordingChoice.mjs';
 import { APP_DIR, launchApp } from '../lib/app-ui.mjs';
 import { TUNING_PATH } from '../lib/recordings.mjs';
 
@@ -56,34 +57,36 @@ try {
     if (shipped.packaged) check('the WAVs are not packaged', shipped.wavs.length === 0, shipped.wavs.join(', '));
 
     console.log('=== The pooled range the app reports ===');
-    const notes = await page.evaluate(() => window.unstrung.getGuitarSampleNotes());
-    const keys = notes.map(n => n.key).sort((a, b) => a - b);
+    const names = await page.evaluate(() => window.unstrung.getGuitarSampleNames());
+    const keys = recordedPitches(names);
     console.log(`  ${keys.length} notes, ${noteName(keys[0])} (${keys[0]}) to ${noteName(keys.at(-1))} (${keys.at(-1)})`);
     check('reaches the low B of a 5-string bass', keys[0] === 23, `lowest is ${noteName(keys[0])}`);
     check('still reaches the top of the guitar', keys.at(-1) === 86, `highest is ${noteName(keys.at(-1))}`);
     check('every semitone in between is covered', keys.every((k, i) => i === 0 || k === keys[i - 1] + 1));
     check('a 4-string bass low E is there', keys.includes(28));
     check('drop tunings are covered down to drop A', keys.includes(33) && keys.includes(35) && keys.includes(38));
-    const gaps = keys.filter(key => ['p', 'mf', 'f'].some(v => !(shipped.map.notes[key]?.[v]?.length > 0)));
-    check('every note has all three loudnesses', gaps.length === 0, gaps.map(noteName).join(', '));
+    const asked = keys.flatMap(midi => ['p', 'mf', 'f'].map(velocity => recordingFor({ midi, velocity })));
+    const gaps = asked.filter(name => !(shipped.map.recordings[name]?.length > 0));
+    check('every note has all three loudnesses', gaps.length === 0, gaps.join(', '));
+    check('and there is no recording that nothing asks for', names.every(name => asked.includes(name)),
+        names.filter(name => !asked.includes(name)).join(', '));
 
     console.log('=== Every recording, measured as it is played ===');
     // Its return value would be the bundle itself, which cannot be sent back.
     await page.evaluate(`${measuringCode}; window.__recordingPitch = recordingPitch; undefined;`);
-    const measured = await page.evaluate(async notesByKey => {
+    const measured = await page.evaluate(async recordings => {
         const { recordingError, octavesOff } = window.__recordingPitch;
         const context = new OfflineAudioContext(1, 1, 48000);
-        const jobs = Object.entries(notesByKey).flatMap(([key, byVelocity]) =>
-            Object.entries(byVelocity).map(([velocity, files]) => ({ key: Number(key), velocity, files })));
+        const jobs = Object.entries(recordings).map(([name, files]) => ({ name, key: Number(name.split('/').at(-2)), files }));
         const results = [];
         const seen = new Set();
         const work = async () => {
             while (jobs.length > 0) {
-                const { key, velocity, files } = jobs.shift();
-                // The app steps through a note's takes in the map's order, from the first.
+                const { name, key, files } = jobs.shift();
+                // The app steps through a recording's takes in the map's order, from the first.
                 for (const file of files) {
                     try {
-                        const bytes = await window.unstrung.getGuitarSampleAudio(key, velocity);
+                        const bytes = await window.unstrung.getGuitarSampleAudio(name);
                         if (seen.has(file)) continue;
                         seen.add(file);
                         const buffer = await context.decodeAudioData(
@@ -101,7 +104,7 @@ try {
         };
         await Promise.all(Array.from({ length: 6 }, work));
         return results;
-    }, shipped.map.notes);
+    }, shipped.map.recordings);
 
     const { borrowed, cents } = JSON.parse(await readFile(TUNING_PATH, 'utf8'));
     const wavName = file => file.replace(/^samples\//, '').replace(/\.opus$/, '.wav');

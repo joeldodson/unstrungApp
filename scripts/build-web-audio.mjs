@@ -9,8 +9,9 @@
 // Writes dist-web/audio, which is generated and not committed:
 //   samples/...            every recording the sample maps use, as .opus, in the same folders as
 //                          under src/assets/samples
-//   sample-map.json        which file plays for each MIDI key and velocity tier, in round-robin
-//                          order, read from the .sfz maps by src/shared/sampleMap.mjs
+//   sample-map.json        the files of every recording, under its name, in round-robin order, read
+//                          from the .sfz maps by src/shared/sampleMap.mjs. For the names see
+//                          src/shared/recordingChoice.mjs
 //   speech/<voice>/...     every spoken chord name, as .opus, and each voice's manifest.json with
 //                          its file names changed to .opus
 //   speech/voices.json     the voices, for the Settings dialog
@@ -37,7 +38,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import ffmpegPath from 'ffmpeg-static';
-import { ASSETS_ROOT, TUNING_PATH, assetPath, recordingsByKey } from './lib/recordings.mjs';
+import { ASSETS_ROOT, TUNING_PATH, assetPath, takesByName } from './lib/recordings.mjs';
 import { wavFormat } from './tuner/wav.mjs';
 
 const run = promisify(execFile);
@@ -140,17 +141,13 @@ async function outOfDate(jobs) {
 
 // --- Samples -------------------------------------------------------------------------------
 
-const sampleMap = { format: 1, velocities: ['p', 'mf', 'f'], notes: {} };
+const sampleMap = { format: 2, recordings: {} };
 const sampleFiles = new Set();
-for (const [key, byVelocity] of await recordingsByKey()) {
-    const entry = {};
-    for (const [velocity, wavs] of Object.entries(byVelocity)) {
-        entry[velocity] = wavs.map(wav => {
-            sampleFiles.add(wav);
-            return opusName(assetPath(wav));
-        });
-    }
-    sampleMap.notes[key] = entry;
+for (const [name, wavs] of await takesByName()) {
+    sampleMap.recordings[name] = wavs.map(wav => {
+        sampleFiles.add(wav);
+        return opusName(assetPath(wav));
+    });
 }
 
 const tuning = JSON.parse(await fs.readFile(TUNING_PATH, 'utf8')).cents;
@@ -239,6 +236,6 @@ console.log(`samples: ${sampleJobs.length} files (${samplesToEncode.length} enco
     `${mb(await totalBytes(sampleJobs.map(j => j.source)))} WAV -> ${mb(await totalBytes(sampleJobs.map(j => j.target)))} Opus`);
 console.log(`speech:  ${speechJobs.length} files (${speechToEncode.length} encoded, ${speechJobs.length - speechToEncode.length} up to date), ` +
     `${mb(await totalBytes(speechJobs.map(j => j.source)))} WAV -> ${mb(await totalBytes(speechJobs.map(j => j.target)))} Opus`);
-console.log(`keys:    ${Object.keys(sampleMap.notes).length}, voices: ${manifests.map(m => m.voice).join(', ')}`);
+console.log(`names:   ${Object.keys(sampleMap.recordings).length}, voices: ${manifests.map(m => m.voice).join(', ')}`);
 if (removed > 0) console.log(`removed: ${removed} files no longer used`);
 console.log(`output:  ${path.relative(root, outRoot)}, in ${((Date.now() - started) / 1000).toFixed(0)} s`);

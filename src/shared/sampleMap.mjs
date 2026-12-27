@@ -1,16 +1,12 @@
 /**
- * Which recording plays for each note, loudness and round robin, read from the sample packs' .sfz
- * maps.
+ * The recordings in the sample packs, by name, each with its takes in round-robin order, read from the
+ * packs' .sfz maps. The names are recordingChoice.mjs's.
  *
  * Read once, by scripts/build-web-audio.mjs, which ships the result as JSON for the desktop app and
  * the web version to play from. Text in, plain objects out: no file access here.
  */
 
-// Velocity tiers, confirmed directly against the sample filenames of both packs, which agree on
-// the <note>_<p|mf|f>_rr<N>.wav shape. On the guitar "p" always has 2 round-robins while "mf" and
-// "f" have 4 for most notes and 2 for the ten highest; the bass has 4 throughout. The bass also
-// records an "mp" tier, which nothing here can ask for and which is therefore not bundled.
-export const VELOCITY_LABELS = ['p', 'mf', 'f'];
+import { recordingName } from './recordingChoice.mjs';
 
 /**
  * Parses the <region> blocks of an .sfz map, honoring opcodes set on an enclosing <group> header
@@ -57,32 +53,35 @@ export function parseSfzRegions(text) {
     return regions;
 }
 
+// Velocity tiers, confirmed directly against the sample filenames of both packs, which agree on
+// the <note>_<p|mf|f>_rr<N>.wav shape. On the guitar "p" always has 2 round-robins while "mf" and
+// "f" have 4 for most notes and 2 for the ten highest; the bass has 4 throughout. The bass also
+// records an "mp" tier, which nothing here can ask for and which is therefore not bundled.
+const NORMAL_SAMPLE = /_(p|mf|f)_rr\d+\.wav$/i;
+
 /**
- * Groups the regions of one or more maps by MIDI key, then by velocity tier, each list in the
+ * Groups the regions of one or more maps by the recording each is a take of, each list in the
  * round-robin order the pack specifies.
  *
- * `sources` is a list of { regions, base }: `base` is whatever a region's sample path resolves
- * against, carried on each entry so two packs keep their own layouts and neither is rewritten.
+ * `sources` is a list of { instrument, regions, base }: `instrument` is the one the pack recorded, and
+ * `base` is whatever a region's sample path resolves against, carried on each entry so two packs keep
+ * their own layouts and neither is rewritten.
  * Note that a cycle can revisit the same file: several notes alternate two recordings across four
  * sequence positions, so a "4 round robin" note does not necessarily have four distinct takes.
  *
- * Returns a Map of key to { p, mf, f }, each an array of { ...region, base }.
+ * Returns a Map of recording name to an array of { ...region, base }.
  */
 export function buildSampleMap(sources) {
-    const byKey = new Map();
-    for (const { regions, base } of sources) {
+    const byName = new Map();
+    for (const { instrument, regions, base } of sources) {
         for (const region of regions) {
-            const match = region.sample.match(/_(p|mf|f)_rr\d+\.wav$/i);
+            const match = region.sample.match(NORMAL_SAMPLE);
             if (!match) continue;
-            const velocity = match[1].toLowerCase();
-            if (!byKey.has(region.key)) byKey.set(region.key, {});
-            (byKey.get(region.key)[velocity] ??= []).push({ ...region, base });
+            const name = recordingName({ instrument, midi: region.key, velocity: match[1].toLowerCase() });
+            if (!byName.has(name)) byName.set(name, []);
+            byName.get(name).push({ ...region, base });
         }
     }
-    for (const byVelocity of byKey.values()) {
-        for (const candidates of Object.values(byVelocity)) {
-            candidates.sort((a, b) => a.seqPosition - b.seqPosition);
-        }
-    }
-    return byKey;
+    for (const takes of byName.values()) takes.sort((a, b) => a.seqPosition - b.seqPosition);
+    return byName;
 }

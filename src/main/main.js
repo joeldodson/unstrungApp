@@ -737,11 +737,8 @@ async function openFileFromDialog(window) {
 // plays. They are in dist-web/audio, from source and in the packaged app alike, and the WAVs are not
 // packaged. npm start and npm run dist both make them first.
 //
-// Two packs, one pool. The guitar bottoms out at its own low E, MIDI 40, and everything below
-// that had no sample at all: a bass part could not be played, nor a guitar in a drop tuning. The
-// bass fills exactly that gap and stops where the guitar starts, so each pitch is still served by
-// one recording and nothing has to choose between them. The seam is audible -- a bass line
-// crossing E2 changes instrument -- and that is the accepted cost of not special-casing by track.
+// A recording is asked for by name. Which one plays a note is chosen in src/shared/recordingChoice.mjs,
+// where the bass and the guitar meet at E2; nothing here looks inside a name.
 const OPUS_ROOT = path.join(__dirname, '..', '..', 'dist-web', 'audio');
 
 // `npm run start:wav-audio` starts the app with --wav-audio, and everything is then played from the WAVs,
@@ -749,13 +746,7 @@ const OPUS_ROOT = path.join(__dirname, '..', '..', 'dist-web', 'audio');
 const WAV_ROOT = path.join(__dirname, '..', 'assets');
 const playWavs = !app.isPackaged && process.argv.includes('--wav-audio');
 
-const NOTE_LETTER_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-function midiKeyToPitchName(midiKey) {
-    const octave = Math.floor(midiKey / 12) - 1;
-    return `${NOTE_LETTER_NAMES[midiKey % 12]}${octave}`;
-}
-
-// Which files play for each note and velocity, in round-robin order, as the build wrote it.
+// The files of every recording, by name, in round-robin order, as the build wrote it.
 let cachedSampleMap = null;
 async function getSampleMap() {
     if (!cachedSampleMap) {
@@ -771,31 +762,26 @@ async function getSampleMap() {
     return cachedSampleMap;
 }
 
-// Where each note+velocity has reached in its round-robin cycle. Keyed "<midi>:<velocity>",
-// so every note advances through its own takes independently.
+// Where each recording has reached in its round-robin cycle, by name, so every one advances through
+// its own takes independently.
 const roundRobinCursors = new Map();
 
-ipcMain.handle('guitar-samples:get-notes', async () => {
-    const { notes } = await getSampleMap();
-    return Object.keys(notes).map(Number).sort((a, b) => a - b).map(key => ({ key, label: midiKeyToPitchName(key) }));
-});
+ipcMain.handle('guitar-samples:get-names', async () => Object.keys((await getSampleMap()).recordings));
 
-// Advances this note+velocity to its next round-robin take, cycling in the order the sample
+// Advances this recording to its next round-robin take, cycling in the order the sample
 // pack's seq_position opcodes define. Sequential cycling is the point of round robins: it
 // guarantees a repeated note varies, which random selection cannot, since random draws
 // regularly return the same recording twice in a row.
 // The recording comes whole, 6 to 7 seconds of it for most notes: Opus cannot be cut by bytes the way a WAV
 // can, and the playback code already stops a note when it wants it to stop.
-ipcMain.handle('guitar-samples:get-audio', async (_event, { key, velocity }) => {
-    const { velocities, notes } = await getSampleMap();
-    if (!velocities.includes(velocity)) throw new Error(`Unknown velocity "${velocity}"`);
-    const candidates = notes[key]?.[velocity];
-    if (!candidates || candidates.length === 0) throw new Error(`No "${velocity}" sample for key ${key}`);
+ipcMain.handle('guitar-samples:get-audio', async (_event, name) => {
+    const { recordings } = await getSampleMap();
+    if (!Object.hasOwn(recordings, name)) throw new Error(`There is no recording named ${name}`);
+    const takes = recordings[name];
 
-    const cursorKey = `${key}:${velocity}`;
-    const next = ((roundRobinCursors.get(cursorKey) ?? -1) + 1) % candidates.length;
-    roundRobinCursors.set(cursorKey, next);
-    const file = candidates[next];
+    const next = ((roundRobinCursors.get(name) ?? -1) + 1) % takes.length;
+    roundRobinCursors.set(name, next);
+    const file = takes[next];
     return new Uint8Array(await fs.readFile(playWavs
         ? path.join(WAV_ROOT, file.replace(/\.opus$/, '.wav'))
         : path.join(OPUS_ROOT, file)));

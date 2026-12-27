@@ -26,7 +26,7 @@ import { createTunerSpeech, createPluckDetector } from '../../src/shared/tunerSp
 import {
     detectPitch, frequencyToMidi, midiToFrequency, nearestNote, createPitchSmoother, TUNER_MIN_CLARITY
 } from '../../src/shared/pitchDetection.mjs';
-import { parseSfzRegions, buildSampleMap } from '../../src/shared/sampleMap.mjs';
+import { mappedRecordings } from '../lib/recordings.mjs';
 import { decodeWav } from './wav.mjs';
 
 let failures = 0;
@@ -55,24 +55,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Every recording in the guitar and bass packs for keys from `low` to `high`, as { file, key }. */
 async function packRecordings(low, high) {
-    const root = path.join(import.meta.dirname, '..', '..');
-    const packs = [
-        path.join(root, 'src', 'assets', 'samples', 'green-gretsch', 'Programs'),
-        path.join(root, 'src', 'assets', 'samples', 'black-and-blue-bass', 'Programs')
-    ];
-    const maps = ['modules/maps_green/ord.sfz', 'modules/maps_black/reg.sfz'];
-    const sources = [];
-    for (let i = 0; i < packs.length; i++) {
-        sources.push({ regions: parseSfzRegions(await readFile(path.join(packs[i], maps[i]), 'utf8')), base: packs[i] });
-    }
-    const found = new Map();
-    for (const [key, byVelocity] of buildSampleMap(sources)) {
-        if (key < low || key > high) continue;
-        for (const candidates of Object.values(byVelocity)) {
-            for (const region of candidates) found.set(path.resolve(region.base, region.sample), key);
-        }
-    }
-    return [...found].map(([file, key]) => ({ file, key }));
+    return (await mappedRecordings()).filter(({ key }) => key >= low && key <= high);
 }
 
 console.log('Once it settles');

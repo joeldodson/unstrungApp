@@ -46,4 +46,5 @@ Run it when recordings are added or changed, and look at what it lists before co
 Guitar samples cover E2 up to D6; bass samples cover B0 up to D#2.
 Each pitch is covered by one instrument only, chosen by pitch alone,
 so there is no per-track decision about what kind of instrument is playing.
+The choice is made in `src/shared/recordingChoice.mjs`, which names every recording.
 The timbre changes slightly at the D#2/E2 boundary.

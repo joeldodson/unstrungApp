@@ -45,7 +45,7 @@ would become on the web:
 | Menu signals | `onFileOpened`, `onFileOpenError`, `onCloseCurrentTab`, `onAboutOpen`, `onHelpOpen`, `onGuitarSamplesOpen`, `onChordPracticeOpen`, `onChordLibraryOpen`, `onFretsToChordOpen`, `onSettingsOpen`, `onOpenSavedProgression`, `onNewProgression` | An in-page menu or buttons calling the same handlers. Needs care: a real menu bar is reliable with a screen reader, an in-page one has to be built well |
 | Opening song files | via `onFileOpened` from the File menu | `<input type="file">` or drag and drop; alphaTab parses the bytes the same way |
 | Static data | `getChordLibrary` | `fetch` of the JSON |
-| Samples | `getGuitarSampleNotes`, `getGuitarSampleAudio` | `fetch` per note, kept in the Cache API. See the size section |
+| Samples | `getGuitarSampleNames`, `getGuitarSampleAudio` | `fetch` per note, kept in the Cache API. See the size section |
 | Speech | `listSpokenVoices`, `getSpokenPhrases` | `fetch` per phrase, cached |
 | Settings | `getSettings`, `saveScreenReaderSettings`, `saveChordVoiceSettings`, recent files, default folder | IndexedDB or local storage. Recent files and the default Open folder mostly lose their meaning |
 | Saved progressions | `listProgressions`, `readProgression`, `saveProgression`, `openProgressionsFolder`, `chooseProgressionsDirectory`, `saveProgressionsDirectory` | File System Access API: `showDirectoryPicker`, handle stored in IndexedDB, so the tree still works. Chromium only; elsewhere, download and upload |
@@ -88,7 +88,8 @@ Built as the first step of putting Unstrung on eyesunstrung.vip.
   2.7 MB. All of it in about 40 seconds on Joel's laptop.
 - The `.sfz` parsing moved from `main.js` to `src/shared/sampleMap.mjs`. The desktop app reads the
   maps with it at run time; the build writes `dist-web/audio/sample-map.json` with it: for each MIDI
-  key and velocity tier, the Opus files in round-robin order. Speech manifests are copied with
+  key and velocity tier, the Opus files in round-robin order. (Since 2026-12-26 both read that file, and
+  it lists the files under each recording's name.) Speech manifests are copied with
   their file names changed to `.opus`. The metronome is generated in code and needs no file.
 - Checked in Electron's Chromium, decoding pairs with `decodeAudioData` (48 samples, 46 spoken
   names). Timing: the best alignment between Opus and WAV is within 0.06 ms and lengths agree

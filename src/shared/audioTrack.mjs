@@ -5,6 +5,7 @@
 // it can run standalone for testing, like scoreMetadata.mjs.
 
 import { scoreTempo } from './tempo.mjs';
+import { recordingFor, trackKind } from './recordingChoice.mjs';
 import { FEELS, feelPairTicks } from './strummingPatterns.mjs';
 
 // alphaTab's tick resolution: a quarter note is 960 ticks, so a 4/4 bar is 3840.
@@ -380,7 +381,8 @@ function tickToSeconds(tempoMap, tick) {
 }
 
 /**
- * Extracts every sounded note of one track as { startSeconds, midi, string, fret, velocity }.
+ * Extracts every sounded note of one track as { startSeconds, midi, string, fret, velocity,
+ * recording }, `recording` being the name of the one that plays it: see recordingChoice.mjs.
  *
  * String numbers are converted to the guitarist convention on the way out: alphaTab counts
  * strings from the lowest pitch up, tab notation counts from the highest pitch down.
@@ -394,6 +396,7 @@ export function buildAudioTrack(score, trackIndex, {
     if (!track) return null;
 
     const tempoMap = buildTempoMap(score, targetTempo);
+    const kind = trackKind(track);
     const notes = [];
     // Where a dead note damps a string: { startSeconds, string, bar }. See rule 4.
     const stops = [];
@@ -455,13 +458,17 @@ export function buildAudioTrack(score, trackIndex, {
                         }
                         if (typeof note.realValue !== 'number') { skipped.unpitched++; continue; }
 
-                        notes.push({
-                            startSeconds,
-                            notatedSeconds,
+                        const played = {
                             midi: note.realValue,
                             string,
                             fret: note.isStringed ? note.fret : null,
-                            velocity: velocityLayerFor(note.dynamics),
+                            velocity: velocityLayerFor(note.dynamics)
+                        };
+                        notes.push({
+                            startSeconds,
+                            notatedSeconds,
+                            ...played,
+                            recording: recordingFor(played, { kind }),
                             // Against an unaccented note's level, which the player sets: rule 7.
                             level: accentLevel(note),
                             bar: bar.index,

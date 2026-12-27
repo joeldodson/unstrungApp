@@ -27,8 +27,6 @@ const MAX_RECENT_FILES = 10;
 const MAX_PROGRESSION_FOLDER_DEPTH = 12;
 // Files and folders looked at in one listing, at most, as in src/main/main.js.
 const MAX_PROGRESSION_FOLDER_ENTRIES = 2000;
-const VELOCITY_LABELS = ['p', 'mf', 'f'];
-const NOTE_LETTER_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 const SONG_FILE_TYPES = [{
     description: 'Music notation files',
@@ -330,7 +328,7 @@ function fetchJsonOnce(url, notFound = () => `Could not fetch ${url}`) {
 
 const sampleMap = fetchJsonOnce('audio/sample-map.json');
 
-// Where each note and velocity has reached in its round-robin cycle, as in the desktop app.
+// Where each recording has reached in its round-robin cycle, by name, as in the desktop app.
 const roundRobinCursors = new Map();
 
 const voices = fetchJsonOnce('audio/speech/voices.json');
@@ -530,18 +528,16 @@ window.unstrung = {
     onFileOpened: fileOpened.add,
     onFileOpenError: fileOpenError.add,
 
-    // Samples.
-    getGuitarSampleNotes: async () => Object.keys((await sampleMap()).notes).map(Number).sort((a, b) => a - b)
-        .map(key => ({ key, label: `${NOTE_LETTER_NAMES[key % 12]}${Math.floor(key / 12) - 1}` })),
+    // The guitar and bass recordings, by the names src/shared/recordingChoice.mjs gives them.
+    getGuitarSampleNames: async () => Object.keys((await sampleMap()).recordings),
     // The whole recording, as in the desktop app.
-    getGuitarSampleAudio: async (key, velocity) => {
-        if (!VELOCITY_LABELS.includes(velocity)) throw new Error(`Unknown velocity "${velocity}"`);
-        const candidates = (await sampleMap()).notes[key]?.[velocity];
-        if (!candidates || candidates.length === 0) throw new Error(`No "${velocity}" sample for key ${key}`);
-        const cursorKey = `${key}:${velocity}`;
-        const next = ((roundRobinCursors.get(cursorKey) ?? -1) + 1) % candidates.length;
-        roundRobinCursors.set(cursorKey, next);
-        return fetchAudio(candidates[next]);
+    getGuitarSampleAudio: async name => {
+        const { recordings } = await sampleMap();
+        if (!Object.hasOwn(recordings, name)) throw new Error(`There is no recording named ${name}`);
+        const takes = recordings[name];
+        const next = ((roundRobinCursors.get(name) ?? -1) + 1) % takes.length;
+        roundRobinCursors.set(name, next);
+        return fetchAudio(takes[next]);
     },
 
     // Spoken chord names.
