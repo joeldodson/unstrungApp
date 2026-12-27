@@ -169,21 +169,30 @@ function slurOf(note) {
 }
 
 /**
- * How a note is played, by rules 7 to 9: { recording, level }, and where they apply `skip`, how far past
- * its attack to enter the recording, `fadeIn`, both in seconds, and `maxRing`, the longest it may sound.
+ * How a recording is shaped for the way its note is played, by rules 8 and 9: where they apply `skip`, how
+ * far past its attack to enter it, `fadeIn`, both in seconds, and `maxRing`, the longest it may sound.
+ *
+ * `recorded` is what the recording is of, as `recordedTechnique` gives it, and `slur` is 'hammer-on',
+ * 'pull-off' or null. The Guitar Samples dialog plays what a song would through this too.
  */
+export function techniqueShape(recorded, { slur = null, staccato = false, notatedSeconds }) {
+    const shape = {};
+    if (recorded === HAMMER_ON) shape.fadeIn = HAMMER_ON_FADE_IN_SECONDS;
+    else if (slur) Object.assign(shape, { skip: UNPICKED_SKIP_SECONDS, fadeIn: UNPICKED_FADE_IN_SECONDS });
+    if (staccato && recorded !== STACCATO) shape.maxRing = notatedSeconds * STACCATO_LENGTH;
+    return shape;
+}
+
+/** How a note is played, by rules 7 to 9: { recording, level }, and what `techniqueShape` gives. */
 function soundOf(note, played, notatedSeconds, choice) {
     const slur = slurOf(note);
     const recording = recordingFor({ ...played, technique: slur ?? (note.isStaccato ? STACCATO : undefined) }, choice);
     const recorded = recordedTechnique(recording);
-    const sound = {
+    return {
         recording,
-        level: accentLevel(note) * recordingLevel(recording) * (TECHNIQUE_LEVEL[recorded]?.[played.velocity] ?? 1)
+        level: accentLevel(note) * recordingLevel(recording) * (TECHNIQUE_LEVEL[recorded]?.[played.velocity] ?? 1),
+        ...techniqueShape(recorded, { slur, staccato: note.isStaccato, notatedSeconds })
     };
-    if (recorded === HAMMER_ON) sound.fadeIn = HAMMER_ON_FADE_IN_SECONDS;
-    else if (slur) Object.assign(sound, { skip: UNPICKED_SKIP_SECONDS, fadeIn: UNPICKED_FADE_IN_SECONDS });
-    if (note.isStaccato && recorded !== STACCATO) sound.maxRing = notatedSeconds * STACCATO_LENGTH;
-    return sound;
 }
 
 /**
@@ -588,6 +597,8 @@ export function buildAudioTrack(score, trackIndex, {
 
     return {
         trackIndex,
+        // 'guitar' or 'bass', which chooses the instrument: trackKind in recordingChoice.mjs.
+        kind: choice.kind,
         trackName: track.name || `Track ${trackIndex + 1}`,
         songTitle: score.title || '(untitled)',
         // The tempo written in the score, and the one this timeline was actually built at.

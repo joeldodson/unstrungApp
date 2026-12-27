@@ -68,7 +68,7 @@ It passed every time it was run after that, and nothing explains it.
 - `scripts/accessibility/verify-dialog-descriptions.mjs`
 - `scripts/accessibility/verify-list-roles.mjs`
 - `scripts/audio/verify-note-timing.mjs`
-- `scripts/audio/verify-techniques.mjs`, hammer-ons, pull-offs, staccato and dead notes as they are scheduled, and the Guitar Samples dialog's choices
+- `scripts/audio/verify-techniques.mjs`, hammer-ons, pull-offs, staccato and dead notes as they are scheduled, and the Guitar Samples dialog's choices, techniques made from normal notes included
 - `scripts/exercises/verify-chord-recall.mjs`
 - `scripts/help/verify-help-links.mjs`
 - `scripts/metronome/verify-one-at-a-time.mjs`
@@ -109,7 +109,7 @@ It passed every time it was run after that, and nothing explains it.
 - `scripts/progressions/verify-track-start-measure.mjs`
 - `scripts/progressions/verify-window-title.mjs`
 - `scripts/settings/verify-default-folder-field.mjs`
-- `scripts/settings/verify-guitar-choice.mjs`, the Guitar setting: a song, a progression, the Chord Library, a pattern preview and the Guitar Samples dialog on the steel-string
+- `scripts/settings/verify-guitar-choice.mjs`, the Guitar setting and the g key: a song, a progression, the Chord Library, a pattern preview and the Guitar Samples dialog on the steel-string
 - `scripts/settings/verify-strum-spacing.mjs`
 - `scripts/songs/verify-accents.mjs`
 - `scripts/songs/verify-chord-symbols-in-app.mjs`

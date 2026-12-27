@@ -49,6 +49,7 @@ daily before any web build exists.
   Generate Practice Progression, Manually Create Chord Progression, Open Saved Progression), Chords
   (submenu: Chord Library, Frets to Chord, Listen to Guitar Samples), Settings, Help (submenu).
   See "The menu" below for how it was chosen and how it behaves.
+  Listen to Guitar Samples moved to Help on 2026-12-27: it was in Chords for historical reasons only.
 - **Shortcuts that work in both:** Ctrl+O opens a file, Ctrl+Shift+O opens a saved progression,
   Ctrl+S and Ctrl+Shift+S save a progression. Ctrl+T, Ctrl+W and Ctrl+Tab are retired.
 - **The audio track lives in its track.** The Create Audio Track button became a disclosure at the

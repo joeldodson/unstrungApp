@@ -25,7 +25,7 @@ const SONG = ['\\title "Techniques"', '\\tempo 60', '5.3{h}.4 7.3{h}.4 5.3.4 r.4
 const { app, page, close } = await launchApp();
 try {
     await pause(800);
-    const named = await nameRecordings(page, ['green-gretsch/', 'bass/normal/40/']);
+    const named = await nameRecordings(page, ['green-gretsch/', 'bass/normal/', 'steel-string/normal/string-6/']);
     check('every recording can be told from the rest', named.known === named.files, `${named.known} of ${named.files}`);
     await page.evaluate(() => {
         window.__sounds = [];
@@ -111,7 +111,8 @@ try {
         await page.click('#guitar-samples-play-button');
         await page.waitForFunction(count => window.__sounds.length > count + 3, from, { timeout: 30000 });
         await page.click('#guitar-samples-play-button');
-        return { labels, names: (await sounds()).slice(from, from + 3).map(s => s.name).join(' ') };
+        const started = (await sounds()).slice(from, from + 3);
+        return { labels, started, names: started.map(s => s.name).join(' ') };
     };
     const hammers = await plays({ technique: 'hammer-on' });
     check('hammer-ons have no loudness to choose', hammers.labels === 'instrument technique roundrobin', hammers.labels);
@@ -119,8 +120,43 @@ try {
     const twice = await plays({ technique: 'release', roundrobin: '2' });
     check('releases, two takes of each', twice.names === [35, 35, 36].map(m => `green-gretsch/release/${m}/any`).join(' '), twice.names);
     await page.selectOption('#guitar-samples-instrument-select', 'bass');
-    check('the bass has only normal notes, so no technique is offered, and loudness is', await shown() === 'instrument velocity roundrobin', await shown());
+    const techniques = () => page.evaluate(() => {
+        const select = document.getElementById('guitar-samples-technique-select');
+        return `${select.value}: ${[...select.options].map(option => option.value).join(' ')}`;
+    });
+    check('the bass has no releases to offer, and Releases having been chosen, is on normal notes',
+        await techniques() === 'normal: normal hammer-on pull-off staccato', await techniques());
+    check('and offers everything else', await shown() === 'instrument technique velocity roundrobin', await shown());
+
+    // Techniques made from normal notes, against what the song above did with its pull-off.
+    const inFrom = sound => sound.offset - sound.attack;
+    for (const [instrument, names] of [
+        ['bass', [23, 24, 25].map(m => `bass/normal/${m}/mf`).join(' ')],
+        ['steel-string', [35, 36, 37].map(m => `steel-string/normal/string-6/${m}/mf`).join(' ')]
+    ]) {
+        const choices = { instrument, velocity: 'mf', ...(instrument === 'bass' ? { roundrobin: '1' } : { string: '6' }) };
+        for (const technique of ['hammer-on', 'pull-off']) {
+            const made = await plays({ ...choices, technique });
+            check(`${instrument}: a ${technique} is the normal note, past its attack and faded in as a song's is`, made.names === names &&
+                made.started.every(s => close3(inFrom(s), inFrom(pulled)) && s.levels[0].value === 0 && s.levels[1].value > 0 &&
+                    close3(s.levels[1].at - s.levels[0].at, pulled.levels[1].at - pulled.levels[0].at)),
+            `${made.names}; ${made.started.map(s => inFrom(s).toFixed(4)).join(' ')}`);
+        }
+        const short = await plays({ ...choices, technique: 'staccato' });
+        // Half of the 0.1 seconds between notes, from the attack.
+        check(`${instrument}: a staccato note is the normal one from its start, stopped after half the time between notes`, short.names === names &&
+            short.started.every(s => close3(s.offset, 0) && s.levels[0].value > 0 && close3(s.stopAt - 0.01 - s.when - s.attack, 0.05)),
+        `${short.names}; ${short.started.map(s => `${s.offset} ${(s.stopAt - s.when - s.attack).toFixed(4)}`).join(' ')}`);
+        const picked2 = await plays({ ...choices, technique: 'normal' });
+        check(`${instrument}: and all as loud as its normal notes`, picked2.names === names &&
+            Math.abs(picked2.started[0].levels[1].value - short.started[0].levels[0].value) < 1e-6,
+        `${picked2.started[0].levels[1].value} ${short.started[0].levels[0].value}`);
+    }
     await page.selectOption('#guitar-samples-instrument-select', 'green-gretsch');
+    check('the Gretsch has releases again', await techniques() === 'normal: normal hammer-on pull-off staccato release', await techniques());
+    const gretschPull = await plays({ technique: 'pull-off', velocity: 'mf', roundrobin: '1' });
+    check('and its pull-offs are normal notes past their attack', gretschPull.names === [35, 36, 37].map(m => `green-gretsch/normal/${m}/mf`).join(' ') &&
+        gretschPull.started.every(s => close3(inFrom(s), 0.03)), gretschPull.names);
     const normal = await plays({ technique: 'normal', velocity: 'p', roundrobin: '1' });
     check('back to soft normal notes', normal.names === [35, 36, 37].map(m => `green-gretsch/normal/${m}/p`).join(' '), normal.names);
 } finally {

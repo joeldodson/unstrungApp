@@ -423,7 +423,7 @@ const dialog = await page.evaluate(() => {
     return { open: d.open, items: d.querySelectorAll('li').length, first: d.querySelector('li')?.textContent,
         link: d.querySelector('a')?.textContent, title: document.title };
 });
-check('? opens it, listing the keys', dialog.open && dialog.items === 12 && dialog.first === 'spaceBar: play and pause.',
+check('? opens it, listing the keys', dialog.open && dialog.items === 13 && dialog.first === 'spaceBar: play and pause.',
     `${dialog.open} ${dialog.items} "${dialog.first}"`);
 check('the window title names it', dialog.title.endsWith('Playback Keys dialog'), dialog.title);
 await page.keyboard.press('Escape');

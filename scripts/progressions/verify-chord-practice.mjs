@@ -321,7 +321,7 @@ const keysDialog = await page.evaluate(() => {
 });
 check('? opens it', keysDialog.open);
 check('it is about the progression', keysDialog.intro === 'These keys play the progression.', keysDialog.intro);
-check('twelve keys, a track\'s, l included', keysDialog.rows.length === 12 && keysDialog.rows.includes('l: loop on or off.'),
+check('thirteen keys, a track\'s, l included', keysDialog.rows.length === 13 && keysDialog.rows.includes('l: loop on or off.'),
     `${keysDialog.rows.length}: ${keysDialog.rows.map(r => r.split(':')[0]).join(' ')}`);
 check('upArrow as a track\'s, and d worded for a progression',
     keysDialog.rows.includes('upArrow: back to the start of the selection, counting in again.') &&

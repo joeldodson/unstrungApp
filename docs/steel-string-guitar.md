@@ -563,6 +563,54 @@ the web version; and, in the packaged app, that all 1,966 recordings load, sound
 within 3 cents of their notes wherever they can be read, typically 0.05. In the browser the setting is kept
 across a reload, and a progression asks only for the steel-string's recordings.
 
+### For judging the sounds
+
+Joel had listened to some progressions, Ripple and the Guitar Samples dialog by 2026-12-27. Before going over
+the open questions he asked for easier ways to compare. Built the same day:
+
+- **g, a playback key,** goes round the guitars in `GUITARS`, in a song, a progression or an exercise, playing
+  or not, and says the one it came to. It changes Guitar in Settings, so everything open follows and it is
+  kept. On a bass track it says there is only one bass and changes nothing. A third guitar joins by being
+  added to `GUITARS`; a second bass would need a list and a setting of its own. It is the one playback key
+  with no button or field in the item: on a phone, use Settings.
+- **Listen to Guitar Samples** is in the Help submenu. It has little to do with chords.
+- **All by string** and **All by fret,** String choices for the steel-string. The first plays string 6 from open
+  to its last fret, then string 5 from open, and so on. The second plays the open strings from 6 to 1, then
+  fret 1 of each, and so on, for comparing the strings with each other. The notes made below each open string
+  are left out; choosing one string has them. Fret 7 of string 6 is passed over, as the pack has no recording
+  of it, and frets 21 and 22 are on string 1 alone, made from its fret 20.
+- **Techniques on every instrument.** Hammer-ons and staccato on the steel-string and the bass, and
+  pull-offs on all three, are made from normal notes by `techniqueShape` in `src/shared/audioTrack.mjs`,
+  which songs use too, so a time changed there is heard in both. A staccato note's written length is taken
+  to be the time between notes. Releases are offered for the Gretsch alone, since nothing stands in for
+  them: a muted note on the others is silent.
+- **The Gretsch's own technique recordings play as recorded** in the dialog, not at the levels
+  `TECHNIQUE_LEVEL` gives them in songs. So the dialog is for how they sound, and a song for how loud they are.
+
+With these he listened again, and after the change under The click in G chords said that all of it sounds
+okay. What is under Assumptions and things to check is still to be gone over with him.
+
+### The click in G chords
+
+On 2026-12-27 Joel heard something like a metronome click under the G chords of a progression on the
+steel-string, and not in C, D or Am. He suspected string 6. It was the medium recording of G2, string 6
+fret 3. That note is now made from the G#2 at fret 4, a semitone lower, by `npm run make:recordings`. The pack's
+own is kept in the repository and not used. Its soft and loud recordings are used as they were.
+
+- **The recording has no fault in it:** no jump, clipping or stray sound. It starts with a knock, the part of
+  its sound from 150 to 500 Hz being about 10 dB louder in its first tenth of a second than open low E's,
+  and with 2 to 7 dB more pick noise than fret 4.
+- **How it was found.** Joel compared clips of the same two measures. The click went with string 6 left out,
+  and stayed with the strings lined up by their picks. Of four ways to change the low G, made from fret 4,
+  its soft recording, 6 dB down, and cut off more gently, he chose the first.
+- **Lining up by the pick was a wrong turn,** though what it showed is true. A note is lined up by where it
+  gets loud, and on some notes the pick comes well before that: 12 ms on G2, and 38 and 32 ms on string 3 fret
+  3 and string 4 fret 6, where 2 is typical. Left alone.
+- **If another note clicks,** these are the ones to suspect. F#2, string 6 fret 2, starts with much the same
+  knock at medium loudness. The medium open D3 on string 4 has a tick 734 ms after its attack, and so do the two
+  notes made from it, a little later. At 120 beats a minute the string is struck again before then, and at
+  slower tempos the rest of a G chord covers it.
+
 ### In every part
 
 - **The Guitar Samples dialog.** It plays one run of notes from B0 to D6, changing from bass to guitar

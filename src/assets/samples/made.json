@@ -1,5 +1,5 @@
 {
-  "about": "The notes no sample pack has, by name, made from one it does. Written by scripts/make-recordings.mjs.",
+  "about": "The notes no sample pack has, or that replace one it has, by name, made from another. Written by scripts/make-recordings.mjs.",
   "recordings": {
     "green-gretsch/normal/35/p": [
       "green-gretsch/Samples/green/ord/made/twang_e3_p_rr1_down5.wav",
@@ -377,6 +377,9 @@
     ],
     "steel-string/normal/string-1/86/f": [
       "meta-steel-guitar/made/INSGuitarSteel_StringHighE_Vel03_C6_01_up2.wav"
+    ],
+    "steel-string/normal/string-6/43/mf": [
+      "meta-steel-guitar/made/INSGuitarSteel_StringLowE_Vel02_Gs2_01_down1.wav"
     ]
   }
 }

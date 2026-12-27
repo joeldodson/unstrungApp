@@ -139,6 +139,8 @@ console.log('\n=== The steel-string\'s strings ===');
         none.map(([midi]) => played({ midi })).join(' '));
     check('C#6 and D6 are made from C6', file({ string: 1, fret: 21, midi: 85 }) === 'INSGuitarSteel_StringHighE_Vel02_C6_01_up1.wav' &&
         file({ string: 1, fret: 22, midi: 86 }) === 'INSGuitarSteel_StringHighE_Vel02_C6_01_up2.wav', file({ string: 1, fret: 22, midi: 86 }));
+    check('the medium G on string 6 is made from fret 4, in place of the pack\'s own',
+        file({ string: 6, fret: 3, midi: 43 }) === 'INSGuitarSteel_StringLowE_Vel02_Gs2_01_down1.wav', file({ string: 6, fret: 3, midi: 43 }));
     check('and D6 written on string 2 is played on string 1', played({ string: 2, fret: 27, midi: 86 }) === '1:86');
     check('lower than B1 is the bass, and a bass track is the bass whichever guitar is chosen', nameFor({ string: 6, fret: 0, midi: 34 }) === 'bass/normal/34/mf' &&
         recordingFor({ midi: 45, velocity: 'mf', string: 3, fret: 7, strings: 4 }, { kind: 'bass', ...steel }) === 'bass/normal/45/mf');

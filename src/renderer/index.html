@@ -66,8 +66,6 @@
                                 data-command="chord-library">Chord Library</div></li>
                             <li role="none"><div role="menuitem" tabindex="-1" id="menu-frets-to-chord"
                                 data-command="frets-to-chord">Frets to Chord…</div></li>
-                            <li role="none"><div role="menuitem" tabindex="-1" id="menu-guitar-samples"
-                                data-command="guitar-samples">Listen to Guitar Samples…</div></li>
                         </ul>
                     </li>
                     <!-- One item for each exercise. docs/exercises-and-chord-recall.md. -->
@@ -110,6 +108,8 @@
                             <li role="none"><div role="menuitem" tabindex="-1" id="menu-help-third-parties"
                                 data-command="help-document" data-help-document="third-parties">Third Party Components</div></li>
                             <li role="separator"></li>
+                            <li role="none"><div role="menuitem" tabindex="-1" id="menu-guitar-samples"
+                                data-command="guitar-samples">Listen to Guitar Samples…</div></li>
                             <li role="none"><div role="menuitem" tabindex="-1" id="menu-about"
                                 data-command="about">About unstrung…</div></li>
                         </ul>
@@ -206,6 +206,8 @@
         <p>
             <label for="guitar-samples-string-select">String</label>
             <select id="guitar-samples-string-select">
+                <option value="all-by-string">All by string</option>
+                <option value="all-by-fret">All by fret</option>
                 <option value="6" selected>String 6, low E</option>
                 <option value="5">String 5, A</option>
                 <option value="4">String 4, D</option>
@@ -222,10 +224,18 @@
         </p>
 
         <p>
+            Techniques with no recordings are made from normal notes, the way songs make them. Hammer-ons
+            on the steel-string and the bass, and pull-offs on every instrument, are notes without the
+            sound of the pick. Staccato notes on the steel-string and the bass are stopped after half
+            the time between notes. A muted note on those two is silent, so they have no releases.
+        </p>
+
+        <p>
             <label for="guitar-samples-technique-select">Technique</label>
             <select id="guitar-samples-technique-select">
                 <option value="normal" selected>Normal notes</option>
                 <option value="hammer-on">Hammer-ons</option>
+                <option value="pull-off">Pull-offs</option>
                 <option value="staccato">Staccato</option>
                 <option value="release">Releases</option>
             </select>

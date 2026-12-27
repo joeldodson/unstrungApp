@@ -68,7 +68,7 @@ I would get there but be unable to navigate it, until I remembered I was still i
 If something suddenly seems unresponsive, that is almost certainly why.
 
 Type ? in a track's Measures and Playback section, in a chord progression, or in an exercise, and the Playback Keys dialog lists the keys.
-Each key has a button under Playback Controls as well, so nothing is keyboard only.
+Each key has a button or a setting that does the same, so nothing is keyboard only.
 The keys save you leaving your place, though: they tell you where you are, turn the metronome on and off, and change the tempo from wherever you are reading.
 
 ## Why the Measures Are Collapsed

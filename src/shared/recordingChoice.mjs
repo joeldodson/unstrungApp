@@ -89,7 +89,7 @@ export const recordedTechnique = name => name.split('/')[1];
 
 // The steel-string's strings: the pitch of each open, and the range there are recordings of. Each was
 // recorded from open to fret 20. What is outside that was made from the recording at the end of it.
-const STEEL_STRINGS = [
+export const STEEL_STRINGS = [
     { string: 1, open: 64, from: 62, to: 86 },
     { string: 2, open: 59, from: 57, to: 79 },
     { string: 3, open: 55, from: 53, to: 75 },

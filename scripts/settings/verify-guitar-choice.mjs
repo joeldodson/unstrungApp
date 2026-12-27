@@ -1,4 +1,4 @@
-// Checks the Guitar setting in the running app: the green Gretsch or the steel-string, for everything that
+// Checks the Guitar setting, and g, the playback key that changes it, in the running app: the green Gretsch or the steel-string, for everything that
 // plays a guitar. Part 5 of docs/steel-string-guitar.md. Which recording the steel-string plays for each
 // note is checked by scripts/audio/check-recording-choice.mjs.
 //
@@ -125,10 +125,50 @@ try {
         `measure ${before}, then ${after}`);
     check('with nothing for the muted note', steel.every(name => /string-[12]\/64\/f$/.test(name)), show(steel));
     check('and it is stored', await stored() === 'steel-string', await stored());
+
+    console.log('The g key');
+    const said = region => region.evaluate(element => element.querySelector('p[aria-live="polite"]:not([role])')?.textContent);
+    const focusIn = region => region.locator('button', { hasText: 'Slower' }).first().focus();
+    await focusIn(regions.nth(0));
     let from = await mark();
+    before = measureOf(await whereAmI());
+    await focusIn(regions.nth(0));
+    await page.keyboard.press('g');
+    await pause(100);
+    check('says the guitar it goes to', await said(regions.nth(0)) === 'Green Gretsch', await said(regions.nth(0)));
+    const round = await playedAfter(from, 12);
+    const now = measureOf(await whereAmI());
+    check('which plays from there on, from the same place', all(round.slice(4), 'green-gretsch/') && now >= before && now <= before + 2 &&
+        await songPlay.textContent() === 'Pause', `${show(round)}; measure ${before}, then ${now}`);
+    check('and is stored', await stored() === 'green-gretsch', await stored());
+    await focusIn(regions.nth(0));
+    from = await mark();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('g');
+    await pause(1500);
+    check('pressed three times at once, it ends on the other', await said(regions.nth(0)) === 'Steel-string acoustic' &&
+        await stored() === 'steel-string', `${await said(regions.nth(0))}; ${await stored()}`);
+    const thrice = await page.evaluate(n => window.__played.slice(n).slice(-6), from);
+    check('and still plays, on that one', all(thrice, 'steel-string/') && await songPlay.textContent() === 'Pause', show(thrice));
+    await songPlay.click();
+    await focusIn(regions.nth(0));
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
+    await pause(300);
+    check('while paused it changes the guitar and does not start', await songPlay.textContent() === 'Play' && await stored() === 'steel-string',
+        `${await songPlay.textContent()}; ${await stored()}`);
+    await page.keyboard.press('?');
+    check('? lists it', await page.locator('#playback-keys-list').innerText().then(text => /^g: change guitar/m.test(text)));
+    await page.keyboard.press('Escape');
+
+    from = await mark();
     await bassPlay.click();
     const bass = await playedAfter(from, 6);
     check('the bass track is the bass still', all(bass, 'bass/normal/'), show(bass));
+    await focusIn(regions.nth(1));
+    await page.keyboard.press('g');
+    await pause(300);
+    check('and there g says there is one bass, and changes nothing', await said(regions.nth(1)) === 'This track plays the bass, and there is only one.' &&
+        await stored() === 'steel-string' && await bassPlay.textContent() === 'Pause', `${await said(regions.nth(1))}; ${await stored()}`);
     await bassPlay.click();
 
     console.log('A progression');
@@ -143,7 +183,33 @@ try {
     const strums = await playedAfter(from, 8);
     check('plays the steel-string, across its strings', all(strums, 'steel-string/normal/') &&
         new Set(strums.map(name => name.split('/')[2])).size >= 4, show(strums));
+    await progressionPlay.focus();
+    from = await mark();
+    await page.keyboard.press('g');
+    const swapped = await playedAfter(from, 8);
+    check('g changes it to the Gretsch while it plays', all(swapped, 'green-gretsch/normal/') && await progressionPlay.textContent() === 'Pause', show(swapped));
+    await page.keyboard.press('g');
+    await pause(500);
     await progressionPlay.click();
+    check('and back', await stored() === 'steel-string', await stored());
+
+    console.log('Chord Recall');
+    await runMenuCommand(page, MENU.chordRecall);
+    await page.click('#chord-recall-create-button');
+    const recallLocator = page.locator(`${VISIBLE_PANEL} button`, { hasText: /^Play$/ }).first();
+    await recallLocator.waitFor();
+    const recallPlay = await recallLocator.elementHandle();
+    from = await mark();
+    await recallPlay.click();
+    const asked = await playedAfter(from, 3);
+    await recallPlay.focus();
+    from = await mark();
+    await page.keyboard.press('g');
+    const again = await playedAfter(from, 3);
+    check('g changes the guitar in an exercise too', all(asked, 'steel-string/') && all(again, 'green-gretsch/'), `${show(asked)}; ${show(again)}`);
+    await page.keyboard.press('g');
+    await pause(300);
+    await recallPlay.click();
 
     console.log('The Chord Library');
     await runMenuCommand(page, MENU.chordLibrary);
@@ -192,14 +258,60 @@ try {
     await page.selectOption('#guitar-samples-velocity-select', 'mf');
     const shown = await page.evaluate(() => ['instrument', 'string', 'technique', 'velocity', 'roundrobin'].filter(name =>
         !document.getElementById(`guitar-samples-${name}-select`).closest('p').hidden).join(' '));
-    check('offers the steel-string\'s string and loudness, and no technique or round robins', shown === 'instrument string velocity', shown);
+    check('offers the steel-string\'s string, technique and loudness, and no round robins', shown === 'instrument string technique velocity', shown);
     await page.fill('#guitar-samples-duration-input', '0.1');
     from = await mark();
     await page.click('#guitar-samples-play-button');
     const dialog = await playedAfter(from, 23);
     check('and plays every recording of that string, from its lowered notes up', dialog.slice(0, 23).join() ===
         Array.from({ length: 23 }, (_, i) => `steel-string/normal/string-2/${57 + i}/mf`).join(), show(dialog));
+    await page.click('#guitar-samples-play-button');
+
+    const choices = await page.evaluate(() => [...document.getElementById('guitar-samples-string-select').options].slice(0, 3).map(o => o.textContent).join('; '));
+    check('String offers all by string and all by fret, then each string', choices === 'All by string; All by fret; String 6, low E', choices);
+    await page.selectOption('#guitar-samples-string-select', 'all-by-string');
+    await page.check('#guitar-samples-announce-checkbox');
+    await page.evaluate(() => {
+        window.__labels = [];
+        const status = document.getElementById('guitar-samples-status');
+        new MutationObserver(() => window.__labels.push(status.textContent)).observe(status, { childList: true });
+    });
+    from = await mark();
+    await page.click('#guitar-samples-play-button');
+    // Each string from open to fret 20, but for fret 7 of string 6, which is missing, and two made notes above string 1.
+    const strings = [[6, 40], [5, 45], [4, 50], [3, 55], [2, 59], [1, 64]].flatMap(([string, open]) =>
+        Array.from({ length: string === 1 ? 23 : 21 }, (_, fret) => [string, open + fret]))
+        .filter(([string, midi]) => !(string === 6 && midi === 47));
+    const every = await playedAfter(from, strings.length);
+    check('All by string plays each from open up, 6 to 1', every.join() ===
+        strings.map(([string, midi]) => `steel-string/normal/string-${string}/${midi}/mf`).join(), show(every));
+    await page.waitForFunction(count => window.__labels.includes(`Finished playing ${count} notes.`), strings.length, { timeout: 10000 });
+    const labels = await page.evaluate(() => window.__labels.filter(label => label.startsWith('String')).join('; '));
+    check('and announces each string with its first note', labels ===
+        'String 6, E2; String 5, A2; String 4, D3; String 3, G3; String 2, B3; String 1, E4', labels);
+
+    await page.selectOption('#guitar-samples-string-select', 'all-by-fret');
+    await page.evaluate(() => { window.__labels = []; });
+    from = await mark();
+    await page.click('#guitar-samples-play-button');
+    const openOf = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
+    // The same notes, by fret and then from string 6 to string 1.
+    const byFret = strings.map(([string, midi]) => ({ string, midi, fret: midi - openOf[string] }))
+        .sort((a, b) => a.fret - b.fret || b.string - a.string);
+    const frets = await playedAfter(from, byFret.length);
+    check('All by fret plays the open strings 6 to 1, then fret 1 of each, and so on', frets.join() ===
+        byFret.map(({ string, midi }) => `steel-string/normal/string-${string}/${midi}/mf`).join(), show(frets));
+    await page.waitForFunction(count => window.__labels.includes(`Finished playing ${count} notes.`), byFret.length, { timeout: 10000 });
+    const fretLabels = await page.evaluate(() => window.__labels.filter(label => /^(Open strings|Fret)/.test(label)));
+    check('and announces each fret with its first note, fret 7 from string 5', fretLabels.length === 23 &&
+        fretLabels.slice(0, 3).join('; ') === 'Open strings, E2; Fret 1, F2; Fret 2, F#2' && fretLabels[7] === 'Fret 7, E3', fretLabels.join('; '));
     await page.click('#guitar-samples-ok-button');
+
+    console.log('The menu');
+    const menus = await page.evaluate(() => Object.fromEntries(['menu-chords', 'menu-help'].map(id =>
+        [id, [...document.querySelectorAll(`#${id} [role="menuitem"]`)].map(item => item.textContent).join('; ')])));
+    check('Listen to Guitar Samples is in Help, before About, and not in Chords', !menus['menu-chords'].includes('Samples') &&
+        menus['menu-help'].endsWith('Third Party Components; Listen to Guitar Samples…; About unstrung…'), JSON.stringify(menus));
 } finally {
     await close();
 }

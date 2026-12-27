@@ -1,4 +1,5 @@
-// Makes the notes no sample pack has, from the nearest one that it does, played slower or faster.
+// Makes the notes no sample pack has, from the nearest one that it does, played slower or faster. Also any
+// that takes the place of one a pack has, where that one sounds wrong: `replaces` in the table.
 //
 //   npm run make:recordings
 //
@@ -26,7 +27,7 @@ const run = promisify(execFile);
 const LOUDNESSES = ['p', 'mf', 'f'];
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
-const B1 = 35, E2 = 40, E4 = 64, G4 = 67, C6 = 84;
+const B1 = 35, E2 = 40, G2 = 43, E4 = 64, G4 = 67, C6 = 84;
 
 // What is made: the notes, and the recordings each is made from, one for each loudness or technique.
 const MAKE = [
@@ -43,18 +44,22 @@ const MAKE = [
         ...[[5, 45], [4, 50], [3, 55], [2, 59], [1, E4]].map(([string, open]) => (
             { from: { instrument: STEEL_STRING, string, midi: open, velocity }, notes: range(open - 2, open - 1) })),
         { from: { instrument: STEEL_STRING, string: 1, midi: C6, velocity }, notes: range(C6 + 1, C6 + 2) }
-    ])
+    ]),
+    // The steel-string's medium G on string 6 starts with a knock, heard as a click under every G chord. Made
+    // from fret 4 instead, Joel's choice by ear on 2026-12-27.
+    { from: { instrument: STEEL_STRING, string: 6, midi: G2 + 1, velocity: 'mf' }, notes: [G2], replaces: true }
 ];
 
 const packs = await packTakesByName();
 const recordings = {};
 const jobs = [];
-for (const { from, notes } of MAKE) {
+for (const { from, notes, replaces = false } of MAKE) {
     const takes = packs.get(recordingName(from));
     if (!takes) throw new Error(`There is no recording named ${recordingName(from)} to make notes from`);
     for (const midi of notes) {
         const name = recordingName({ ...from, midi });
-        if (packs.has(name)) throw new Error(`${name} is in a sample pack already`);
+        // takesByName gives a made note before a pack's own.
+        if (packs.has(name) !== replaces) throw new Error(`${name} is ${replaces ? 'not in a sample pack' : 'in a sample pack already'}`);
         recordings[name] = takes.map(source => {
             // Named after the note it comes from and how far it was moved, since the packs' own names are
             // an octave above where their notes sound.
@@ -87,7 +92,7 @@ await Promise.all(Array.from({ length: Math.max(1, os.availableParallelism() - 1
 }));
 
 await fs.writeFile(MADE_MAP_PATH, `${JSON.stringify({
-    about: 'The notes no sample pack has, by name, made from one it does. Written by scripts/make-recordings.mjs.',
+    about: 'The notes no sample pack has, or that replace one it has, by name, made from another. Written by scripts/make-recordings.mjs.',
     recordings
 }, null, 2)}\n`);
 

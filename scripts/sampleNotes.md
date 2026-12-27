@@ -75,6 +75,8 @@ which `scripts/audio/check-recording-choice.mjs` checks.
 `npm run make:recordings` makes them from the nearest note there is, played slower or faster:
 the guitar's D#2 down to B1 from its E2, for each technique, the bass's F4 to G4 from its E4,
 and the steel-string's lowered open strings and its C#6 and D6.
+It also makes the steel-string's medium G on string 6 from fret 4, in place of the pack's own, which starts with a knock.
+A made note is played rather than a pack's note of the same name.
 They are WAVs in a `made` folder beside the ones they come from,
 named in `src/assets/samples/made.json`, and committed.
 Measure the tuning again after running it.

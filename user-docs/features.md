@@ -119,13 +119,13 @@ The menu holds these items, and the rest of this document has a section for each
 
 - **Open File…** and **Recent Files,** the last ten song files you opened, are under Open File and Recent Files.
 - **Chord Progressions** is a submenu: Generate Practice Progression…, Built-in Practice Progressions…, Manually Create Chord Progression… and Open Saved Progression….
-- **Chords** is a submenu: Chord Library, Frets to Chord… and Listen to Guitar Samples….
+- **Chords** is a submenu: Chord Library and Frets to Chord….
 - **Exercises** is a submenu: Chord Recall….
 - **Strumming Patterns**
 - **Metronome**
 - **Tuner**
 - **Settings…**
-- **Help** is a submenu: the help documents, and About unstrung….
+- **Help** is a submenu: the help documents, Listen to Guitar Samples… and About unstrung….
 
 An item ending in three dots opens a dialog first.
 Some items are unavailable in a browser without the File System Access API, as described under The Desktop App and the Web Version.
@@ -504,7 +504,13 @@ The dialog has a link to this document, which closes the dialog and opens this d
 - s: slower by 5 beats per minute.
 - f: faster by 5 beats per minute.
 - d: back to the default tempo, which is the song's own until you type another into the Tempo field.
+- g: change guitar.
 - ?: the list of keys.
+
+g goes to the next guitar, and says its name.
+There are two, the green Gretsch and the steel-string acoustic, so pressing it again goes back.
+It changes Guitar in Settings, so everything else you play uses that guitar as well.
+On a bass track it changes nothing, because there's only one bass.
 
 ## Chord Progressions
 
@@ -1024,11 +1030,10 @@ A progression that has just been generated and never saved isn't asked about.
 
 ## Chords
 
-The Chords submenu has three items:
+The Chords submenu has two items:
 
 - **Chord Library** looks up a chord by name and plays it.
 - **Frets to Chord…** names the chord for the strings and frets you give it.
-- **Listen to Guitar Samples…** plays the recordings unstrung uses.
 
 ### Chord Library
 
@@ -1075,29 +1080,6 @@ That voicing is the one checked, so Play Selected Chords plays the shape you ent
 Otherwise View in Chord Library opens the identified chord, and you land on the Search Results heading.
 
 In a tuning other than standard, unstrung still names the chord from its notes, but says that the voicings in the chord library don't apply.
-
-### Listen to Guitar Samples
-
-Every note unstrung plays is a real recording, called a sample.
-Some were slightly out of tune as they were recorded, so unstrung corrects them.
-Listen to Guitar Samples, in the Chords submenu, opens the Guitar Samples dialog, which plays them in order from lowest to highest.
-
-You can choose:
-
-- **Instrument:** the green Gretsch guitar or the steel-string acoustic guitar, both from B1 to D6, or the bass guitar, from B0 to G4.
-  Settings has the choice of which guitar your songs, progressions and chords play.
-  Notes lower than E2, the open sixth string in standard tuning, are for guitars tuned lower.
-- **String,** for the steel-string: which of its six strings to hear, from a little lower than open to its highest recording.
-- **Technique,** for the Gretsch: normal notes, hammer-ons, staccato or releases.
-  A release is the short sound of a string being let go.
-- **Velocity layer,** for normal notes: soft, medium or loud.
-  Each was recorded separately and sounds different, not only quieter or louder.
-- **Number of round robins to play per note,** for the Gretsch and the bass.
-  Round robins are separate recordings of the same note, which is why a repeated note doesn't sound identical every time.
-- **Time between notes,** in seconds.
-- **Announce note names while playing.**
-
-Play Notes starts playing, and pressing it again stops.
 
 ## Exercises
 
@@ -1191,6 +1173,7 @@ The keys are the ones listed under Playback Keys, moving by chord instead of by 
 - s: slower by 5 beats per minute.
 - f: faster by 5 beats per minute.
 - d: back to the default tempo, which is the one the exercise was created with until you type another into the Tempo field.
+- g: change guitar.
 - ?: the list of keys.
 
 ## Strumming Patterns
@@ -1567,6 +1550,7 @@ Under the Instruments heading is **Guitar,** the guitar that plays songs, progre
 It's Green Gretsch or Steel-string acoustic, and Green Gretsch by default.
 Bass tracks play the bass either way.
 Changing it while something plays carries on from the same place on the other guitar, after a moment to load its samples if it hasn't played them before.
+g, one of the playback keys, changes it too.
 
 Under the Strumming heading is **Time between strings in a strum, in milliseconds,** from 0 to 50, and 20 by default.
 A strum sounds its strings one after another, as a pick crosses them, and this is the time from one string to the next.
@@ -1598,7 +1582,42 @@ Turn it off to keep a progression playing while you look something up in another
 
 The Help submenu opens each help document as an item in the list of open items: Introduction, What Is unstrung?, Screen Reader Users, Features (this document), Resources and Third Party Components.
 A link in one document to another opens it the same way, and a link to a section moves you to that section's heading.
+After the documents is Listen to Guitar Samples.
 The last entry, About unstrung, opens a dialog with the version, the file formats unstrung reads, and where its source code is.
+
+### Listen to Guitar Samples
+
+Every note unstrung plays is a real recording, called a sample.
+Some were slightly out of tune as they were recorded, so unstrung corrects them.
+Listen to Guitar Samples, in the Help submenu, opens the Guitar Samples dialog, which plays them in order from lowest to highest.
+
+You can choose:
+
+- **Instrument:** the green Gretsch guitar or the steel-string acoustic guitar, both from B1 to D6, or the bass guitar, from B0 to G4.
+  Settings has the choice of which guitar your songs, progressions and chords play.
+  Notes lower than E2, the open sixth string in standard tuning, are for guitars tuned lower.
+- **String,** for the steel-string: one of its six strings, from a little lower than open to its highest recording, or all of them.
+  All by string starts with string 6 open and plays each fret of that string, then string 5 from open, and so on to string 1.
+  All by fret plays the open strings from 6 to 1, then fret 1 on each string from 6 to 1, then fret 2, and so on.
+- **Technique:** normal notes, hammer-ons, pull-offs or staccato, and for the Gretsch, releases.
+  A release is the short sound of a string being let go.
+- **Velocity layer:** soft, medium or loud.
+  Each was recorded separately and sounds different, not only quieter or louder.
+  The Gretsch's hammer-ons, staccato notes and releases were recorded at one loudness, so there's nothing to choose for those.
+- **Number of round robins to play per note,** for the Gretsch and the bass.
+  Round robins are separate recordings of the same note, which is why a repeated note doesn't sound identical every time.
+- **Time between notes,** in seconds.
+- **Announce note names while playing.**
+  With All by string, the first note of each string is announced with its string, such as "String 5, A2".
+  With All by fret, the first note of each fret is announced with its fret, such as "Fret 1, F2".
+
+A technique with no recordings of its own is made from normal notes, the way a song makes it.
+Pull-offs are, on every instrument, and so are hammer-ons and staccato on the steel-string and the bass.
+Hammer-ons and pull-offs made this way sound the same, a note without the sound of the pick.
+Staccato notes stop after half the time between notes.
+How a Track Sounds, under Playing a Track, says more about each.
+
+Play Notes starts playing, and pressing it again stops.
 
 ## The Desktop App and the Web Version
 

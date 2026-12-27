@@ -5,12 +5,12 @@ import {
     fretToMidi, identifyChordFromNotes, midiToPitchClassName, midiToPitchName, describeVoicingOmissions
 } from '../shared/musicTheory.mjs';
 import {
-    buildAudioTrack, countInClicks, resolveRingLengths, ringLengthsInRange, clampStrumSpacingMs,
+    buildAudioTrack, countInClicks, resolveRingLengths, ringLengthsInRange, clampStrumSpacingMs, techniqueShape,
     DEFAULT_STRUM_SPACING_MS
 } from '../shared/audioTrack.mjs';
 import {
-    assignTakes, recordingFor, recordingLevel, recordedPitches, recordingName, takeOf, ANY_LOUDNESS, BASS,
-    GREEN_GRETSCH, GUITARS, STEEL_STRING
+    assignTakes, recordingFor, recordingLevel, recordedPitch, recordedPitches, recordingName, takeOf, ANY_LOUDNESS, BASS,
+    GREEN_GRETSCH, GUITARS, HAMMER_ON, RELEASE, STACCATO, STEEL_STRING, STEEL_STRINGS
 } from '../shared/recordingChoice.mjs';
 import { silentWav } from '../shared/silentWav.mjs';
 import helpContent from '../assets/help/help-content.json';
@@ -700,11 +700,12 @@ function openHelpDocument(id, { headingId = '' } = {}) {
 window.unstrung.onFileOpened(handleFileOpened);
 window.unstrung.onFileOpenError(handleFileOpenError);
 
-// --- Green Gretsch guitar sample playback (Tools menu) ---
+// --- The Guitar Samples dialog (Help menu) ---
 const guitarSamplesDialog = document.getElementById('guitar-samples-dialog');
 const guitarSamplesInstrumentSelect = document.getElementById('guitar-samples-instrument-select');
 const guitarSamplesStringSelect = document.getElementById('guitar-samples-string-select');
 const guitarSamplesTechniqueSelect = document.getElementById('guitar-samples-technique-select');
+const guitarSamplesReleaseOption = guitarSamplesTechniqueSelect.querySelector(`[value="${RELEASE}"]`);
 const guitarSamplesVelocitySelect = document.getElementById('guitar-samples-velocity-select');
 const guitarSamplesRoundRobinSelect = document.getElementById('guitar-samples-roundrobin-select');
 const guitarSamplesDurationInput = document.getElementById('guitar-samples-duration-input');
@@ -721,11 +722,15 @@ const GUITAR_SAMPLES_STOP_LABEL = 'Stop';
 const RECORDED_SETS = {
     [GREEN_GRETSCH]: {
         normal: { p: 2, mf: 4, f: 4 },
-        'hammer-on': { [ANY_LOUDNESS]: 2 }, staccato: { [ANY_LOUDNESS]: 4 }, release: { [ANY_LOUDNESS]: 4 }
+        [HAMMER_ON]: { [ANY_LOUDNESS]: 2 }, [STACCATO]: { [ANY_LOUDNESS]: 4 }, [RELEASE]: { [ANY_LOUDNESS]: 4 }
     },
     [STEEL_STRING]: { normal: { p: 1, mf: 1, f: 1 } },
     [BASS]: { normal: { p: 4, mf: 4, f: 4 } }
 };
+
+// The String choices that play every string: one string after another, or one fret after another.
+const ALL_BY_STRING = 'all-by-string';
+const ALL_BY_FRET = 'all-by-fret';
 
 let recordings = null;
 let guitarSamplesDialogOpener = null;
@@ -779,7 +784,11 @@ async function loadRecordingsOnce() {
     return recordings;
 }
 
-/** What the dialog's choices come to: { instrument, string, technique, velocity }, as recordingName takes them. */
+/**
+ * What the dialog's choices come to: { instrument, string, technique, velocity }, as recordingName takes
+ * them, but that `string` can be ALL_BY_STRING or ALL_BY_FRET. A technique the instrument has no recordings of comes to its
+ * normal notes, which techniqueShape then makes it from.
+ */
 function guitarSamplesChoice() {
     const instrument = guitarSamplesInstrumentSelect.value;
     const technique = guitarSamplesTechniqueSelect.value;
@@ -792,9 +801,16 @@ function guitarSamplesChoice() {
 
 /** Shows only the choices the instrument and the technique leave, and how many round robins there are. */
 function updateGuitarSamplesChoices() {
+    // Nothing stands in for a release: without recordings of them, a muted note is silent. Taken out
+    // while chosen, it leaves Normal notes, the first in the list.
+    if (!RECORDED_SETS[guitarSamplesInstrumentSelect.value][RELEASE]) {
+        guitarSamplesReleaseOption.remove();
+        // Or it would be chosen again when it is put back.
+        guitarSamplesReleaseOption.selected = false;
+    } else if (!guitarSamplesReleaseOption.isConnected) guitarSamplesTechniqueSelect.append(guitarSamplesReleaseOption);
+
     const { instrument, string, technique, velocity } = guitarSamplesChoice();
     guitarSamplesStringSelect.closest('p').hidden = string === null;
-    guitarSamplesTechniqueSelect.closest('p').hidden = Object.keys(RECORDED_SETS[instrument]).length === 1;
     guitarSamplesVelocitySelect.closest('p').hidden = velocity === ANY_LOUDNESS;
     const max = RECORDED_SETS[instrument][technique][velocity];
     guitarSamplesRoundRobinSelect.closest('p').hidden = max === 1;
@@ -860,6 +876,50 @@ function scheduleGuitarSampleNote(buffer, at, ringSeconds, level, masterGain) {
     guitarSamplesSources.push(source);
 }
 
+/** A note of a technique made from a normal recording, put together by the same code as a song's. */
+function scheduleShapedSampleNote(buffer, at, ringSeconds, level, { maxRing, ...shape }, masterGain) {
+    const scheduled = scheduleGuitarNote(getGuitarSamplesContext(), masterGain, buffer, {
+        // Its attack this much later, so the recording can begin at `at`, as a normal note's does.
+        when: at + noteAttackSeconds(buffer),
+        ring: maxRing ?? ringSeconds,
+        // A staccato note ends as briefly as a song's. The others die away as the dialog's normal notes do.
+        ...(maxRing === undefined ? { fadeOut: Math.min(GUITAR_SAMPLES_RELEASE_SECONDS, ringSeconds / 2) } : {}),
+        level: level * GUITAR_SAMPLES_GAIN / AUDIO_TRACK_NOTE_GAIN,
+        ...shape
+    });
+    if (scheduled) guitarSamplesSources.push(scheduled.source);
+}
+
+/**
+ * Every note there is a recording of by `choice`, from guitarSamplesChoice, in the order they play:
+ * [{ label, recording }]. From low to high, but for two choices that play every string from its open note up:
+ *
+ * - ALL_BY_STRING plays string 6 to its last fret, then string 5, and so on, the first note of each labelled
+ *   with its string.
+ * - ALL_BY_FRET plays the open strings from 6 to 1, then fret 1 of each, and so on, the first note of each
+ *   labelled with its fret.
+ *
+ * What a string has no recording of is passed over.
+ */
+function guitarSamplesNotes(all, choice) {
+    const pitches = recordedPitches(Object.keys(all));
+    const recorded = (string, from = 0) => pitches.filter(midi => midi >= from)
+        .map(midi => ({ label: pitchName(midi), recording: recordingName({ ...choice, string, midi }) }))
+        .filter(({ recording }) => Object.hasOwn(all, recording));
+    const byString = choice.string === ALL_BY_STRING;
+    if (!byString && choice.string !== ALL_BY_FRET) return recorded(choice.string);
+
+    const notes = STEEL_STRINGS.flatMap(({ string, open }) => recorded(string, open)
+        .map(note => ({ ...note, string, fret: recordedPitch(note.recording) - open })));
+    // Sorted by fret outright, since string 6 has no fret 7 to say where that fret goes.
+    notes.sort(byString ? (a, b) => b.string - a.string || a.fret - b.fret : (a, b) => a.fret - b.fret || b.string - a.string);
+    const groupOf = ({ string, fret }) => (byString ? `String ${string}` : fret === 0 ? 'Open strings' : `Fret ${fret}`);
+    return notes.map((note, i) => ({
+        recording: note.recording,
+        label: i === 0 || groupOf(note) !== groupOf(notes[i - 1]) ? `${groupOf(note)}, ${note.label}` : note.label
+    }));
+}
+
 async function playGuitarSamples() {
     const myToken = guitarSamplesPlaybackToken;
     const choice = guitarSamplesChoice();
@@ -870,6 +930,13 @@ async function playGuitarSamples() {
     // than that and fades out underneath the following note.
     const onsetSeconds = Math.max(0.05, Number(guitarSamplesDurationInput.value) || 1);
     const ringSeconds = onsetSeconds * GUITAR_SAMPLES_RING_MULTIPLE;
+
+    // A technique made from normal notes, as a song makes it. The time between notes is taken as the
+    // length each is written, which is what a staccato note is cut short of.
+    const wanted = guitarSamplesTechniqueSelect.value;
+    const shape = wanted === choice.technique ? null : techniqueShape(choice.technique, {
+        slur: wanted === STACCATO ? null : wanted, staccato: wanted === STACCATO, notatedSeconds: onsetSeconds
+    });
 
     const context = getGuitarSamplesContext();
     if (audioContextNeedsResume(context)) await context.resume();
@@ -882,10 +949,7 @@ async function playGuitarSamples() {
 
     const all = await loadRecordingsOnce();
     if (myToken !== guitarSamplesPlaybackToken) return;
-    // Every pitch there is a recording of by what was chosen.
-    const notes = recordedPitches(Object.keys(all))
-        .map(midi => ({ label: pitchName(midi), recording: recordingName({ ...choice, midi }) }))
-        .filter(({ recording }) => Object.hasOwn(all, recording));
+    const notes = guitarSamplesNotes(all, choice);
 
     // One entry for each note and take, in the order the pack steps through its takes.
     const sequence = notes.flatMap(note => Array.from({ length: roundRobinCount }, (_, take) =>
@@ -910,7 +974,9 @@ async function playGuitarSamples() {
             if (announceNoteNames) guitarSamplesStatusElement.textContent = note.label;
             // Keep onsets on a steady grid, but never schedule in the past if loading fell behind.
             onset = Math.max(onset, context.currentTime);
-            scheduleGuitarSampleNote(buffer, onset, ringSeconds, recordingLevel(note.recording), masterGain);
+            const level = recordingLevel(note.recording);
+            if (shape) scheduleShapedSampleNote(buffer, onset, ringSeconds, level, shape, masterGain);
+            else scheduleGuitarSampleNote(buffer, onset, ringSeconds, level, masterGain);
         }
 
         const nextOnset = onset + onsetSeconds;
@@ -976,7 +1042,7 @@ async function openGuitarSamplesDialog() {
     await loadRecordingsOnce();
 }
 
-// --- end Green Gretsch guitar sample playback ---
+// --- end the Guitar Samples dialog ---
 
 // --- Settings dialog (File menu) ---
 const settingsDialog = document.getElementById('settings-dialog');
@@ -1226,10 +1292,31 @@ const settingsGuitarSelect = document.getElementById('settings-guitar-select');
 settingsGuitarSelect.addEventListener('change', async () => {
     const saved = await window.unstrung.savePlaybackSettings({ guitar: settingsGuitarSelect.value });
     settingsGuitarSelect.value = saved.guitar;
-    if (saved.guitar === chosenGuitar) return;
-    chosenGuitar = saved.guitar;
-    applyPlaybackSettings();
+    changeGuitar(saved.guitar);
 });
+
+function changeGuitar(guitar) {
+    if (guitar === chosenGuitar) return;
+    chosenGuitar = guitar;
+    applyPlaybackSettings();
+}
+
+/**
+ * The g key: the next guitar in GUITARS, going round, for comparing them while something plays. It is the
+ * setting that changes, so everything open plays the guitar said. A bass track plays the only bass there
+ * is, so nothing changes there; a second bass would go round in the same way.
+ */
+function playNextGuitar(state) {
+    if (state.audioTrack.kind === 'bass') {
+        announceAudioTrack(state, 'This track plays the bass, and there is only one.');
+        return;
+    }
+    changeGuitar(GUITARS[(GUITARS.indexOf(chosenGuitar) + 1) % GUITARS.length]);
+    // Said by the name the setting gives it.
+    announceAudioTrack(state, [...settingsGuitarSelect.options].find(option => option.value === chosenGuitar).textContent);
+    window.unstrung.savePlaybackSettings({ guitar: chosenGuitar })
+        .catch(error => console.error('The guitar could not be saved:', error));
+}
 
 settingsOkButton.addEventListener('click', () => settingsDialog.close());
 
@@ -3192,11 +3279,14 @@ const AUDIO_TRACK_TOPUP_INTERVAL_MS = 3000;
  * tail of a note left to ring. `into` enters a note that was already sounding, that far past its
  * attack. `level` multiplies AUDIO_TRACK_NOTE_GAIN, for an accent. `skip` leaves out that much of the
  * recording after its attack and `fadeIn` brings it up over that long, for a note that is not picked:
- * rules 8 and 10 in audioTrack.mjs.
+ * rules 8 and 10 in audioTrack.mjs. `fadeOut` is how long it takes to end, where not as above.
  *
  * Returns { source, endsAt } for the transport to keep, or null when nothing of the note is left.
  */
-function scheduleGuitarNote(context, destination, buffer, { when, ring, into = 0, level = 1, skip = 0, fadeIn = 0 }) {
+function scheduleGuitarNote(context, destination, buffer, {
+    when, ring, into = 0, level = 1, skip = 0, fadeIn = 0,
+    fadeOut = ring === null ? AUDIO_TRACK_DECAY_FADE_SECONDS : AUDIO_TRACK_RESTRIKE_FADE_SECONDS
+}) {
     // The recording starts early by its attack, so that much less of it is left after the beat.
     const recordingLeft = buffer.duration - noteAttackSeconds(buffer) - skip;
     const remaining = Math.min(ring ?? recordingLeft, recordingLeft) - into;
@@ -3206,7 +3296,6 @@ function scheduleGuitarNote(context, destination, buffer, { when, ring, into = 0
     source.buffer = buffer;
     const gain = context.createGain();
     const ends = when + remaining;
-    const fade = ring === null ? AUDIO_TRACK_DECAY_FADE_SECONDS : AUDIO_TRACK_RESTRIKE_FADE_SECONDS;
     source.connect(gain).connect(destination);
     const begin = startNoteOnAttack(source, when, into + skip);
     const gainLevel = AUDIO_TRACK_NOTE_GAIN * level;
@@ -3214,7 +3303,7 @@ function scheduleGuitarNote(context, destination, buffer, { when, ring, into = 0
     const rise = into > 0 ? 0 : Math.min(fadeIn, remaining / 2);
     gain.gain.setValueAtTime(rise > 0 ? 0 : gainLevel, begin);
     if (rise > 0) gain.gain.linearRampToValueAtTime(gainLevel, begin + rise);
-    gain.gain.setValueAtTime(gainLevel, Math.max(when + rise, ends - fade));
+    gain.gain.setValueAtTime(gainLevel, Math.max(when + rise, ends - fadeOut));
     gain.gain.linearRampToValueAtTime(0, ends);
     source.stop(ends + 0.01);
     return { source, endsAt: ends + 0.01 };
@@ -4257,7 +4346,8 @@ const AUDIO_TRACK_TEMPO_STEP_BPM = 5;
 // Playback shortcuts. These only reach the app while the screen reader is passing keys straight
 // through, which is focus mode in NVDA. No modifier variants are offered: which combinations a
 // screen reader lets through is not consistent between them, so a Ctrl alternative would work in
-// some and not others. Each has a button as well, for a phone, where there are no keys at all.
+// some and not others. Each has a button as well, for a phone, where there are no keys at all, but
+// for g, which is Guitar in Settings.
 // Playing a measure and adding it to the selection are done with the buttons under each measure,
 // which is where you are when you decide to.
 //
@@ -4276,6 +4366,7 @@ const AUDIO_TRACK_SHORTCUTS = {
     s: state => stepAudioTrackTempo(state, -AUDIO_TRACK_TEMPO_STEP_BPM),
     f: state => stepAudioTrackTempo(state, AUDIO_TRACK_TEMPO_STEP_BPM),
     d: state => defaultAudioTrackTempo(state),
+    g: state => playNextGuitar(state),
     // Typed with shift, so it is let through with shift where the others are not.
     '?': state => openPlaybackKeysDialog(state)
 };
@@ -4324,6 +4415,7 @@ const playbackKeyDescriptions = words => [
     `s: slower by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
     `f: faster by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
     `d: back to the default tempo: ${words.defaultTempo}, or the one last typed into the Tempo field.`,
+    'g: change guitar, which changes Guitar in Settings.',
     '?: this list of keys.'
 ];
 
@@ -4340,6 +4432,7 @@ const recallKeyDescriptions = words => [
     `s: slower by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
     `f: faster by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
     `d: back to the default tempo: ${words.defaultTempo}, or the one last typed into the Tempo field.`,
+    'g: change guitar, which changes Guitar in Settings.',
     '?: this list of keys.'
 ];
 

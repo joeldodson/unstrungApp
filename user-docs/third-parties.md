@@ -76,6 +76,7 @@ Each was recorded once, so a repeated note sounds the same.
 But E4 on string 2 and E4 on string 1 are different recordings, and a tab says which one to play.
 unstrung makes the notes lower than each open string, for other tunings, by slowing down the open string.
 It makes C#6 and D6, the two highest notes, by speeding up the recordings of C6.
+The medium recording of G on string 6 starts with a knock that sounded like a click in every G chord, so unstrung makes that one from the G# next to it.
 
 The bass is from [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses), by Karoryfer Lecolds too.
 unstrung uses its "dark black" bass, 504 recordings covering B0 up to E4, with the same three volumes and four takes each.
