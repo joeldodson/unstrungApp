@@ -36,6 +36,21 @@ const windowsSession = (send = '') => {
     return { title: field('title'), status: field('status'), current: field('current') === 'True' };
 };
 
+/**
+ * The app's session once closing what played should have ended it: null, or the session if Windows
+ * still holds it after five seconds. Windows drops it a moment after the page lets go: within 0.7
+ * seconds on Electron 43, and up to about 2 on Electron 45. Measured 2026-12-27.
+ */
+const sessionAfterClosing = async () => {
+    const deadline = Date.now() + 5000;
+    let session = windowsSession();
+    while (session !== null && Date.now() < deadline) {
+        await page.waitForTimeout(300);
+        session = windowsSession();
+    }
+    return session;
+};
+
 // On a scratch profile, so nothing here reaches the real settings or recent files.
 const { app, page, close } = await launchApp();
 await page.waitForTimeout(1500);
@@ -219,7 +234,7 @@ check('no handlers left', state.registered.length === 0, state.registered.join('
 check('no metadata left', state.title === null, state.title);
 check('playbackState is none', state.playbackState === 'none', state.playbackState);
 check('the media element is paused', state.elementPaused === true, String(state.elementPaused));
-session = windowsSession();
+session = await sessionAfterClosing();
 check('Windows no longer has a session for the app', session === null, JSON.stringify(session));
 
 // The element is made again on the next play, so the keys come back with a new progression.
@@ -480,7 +495,7 @@ check('and the context coming back starts it again', track.playLabel === 'Pause'
 // Collapsing stops the track, and closing the song removes it.
 await page.click(`button[aria-label="Close ${song.fileName}"]`);
 await page.waitForTimeout(800);
-session = windowsSession();
+session = await sessionAfterClosing();
 check('closing the song ends the session', session === null, JSON.stringify(session));
 check('no metadata left', (await snapshot()).title === null);
 

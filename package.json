@@ -27,12 +27,12 @@
   },
   "devDependencies": {
     "@coderline/alphatab": "^1.8.4",
-    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
-    "electron": "^43.0.0",
-    "electron-builder": "^25.1.8",
-    "esbuild": "^0.23.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
     "ffmpeg-static": "^5.3.0",
-    "playwright-core": "^1.62.0"
+    "playwright-core": "^1.66.1"
   },
   "build": {
     "appId": "com.joeldodson.unstrung",
@@ -58,7 +58,7 @@
     }
   },
   "allowScripts": {
-    "esbuild@0.23.1": true,
+    "esbuild@0.28.2": true,
     "ffmpeg-static@5.3.0": true
   }
 }

@@ -281,6 +281,11 @@ session is gone once the tab closes. Running from source the app is `electron.ex
 installed app will have its own id. The only step not covered is Windows choosing the current
 session for a physical key press.
 
+Windows drops the session a moment after the item closes, not at once. On 2026-12-27 it was gone
+within 0.7 seconds on Electron 43.1.1, and between 0.7 and about 2 seconds on Electron 45.8.2, whether
+the item was playing or paused. The check had looked once, after 0.8 seconds, and failed on the
+upgrade. It now waits up to five seconds, and fails if the session is still there then.
+
 ## State when this was written
 
 - unstrungApp 0.7.1 is released; eyesunstrung.vip serves it. Both repositories clean and pushed.
