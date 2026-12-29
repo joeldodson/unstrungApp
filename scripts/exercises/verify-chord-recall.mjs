@@ -192,12 +192,15 @@ try {
             return start.call(this, when, offset, ...rest);
         };
     });
-    /** What has been scheduled since the last call to `forget`, in beats from the first sound. */
-    const heard = async () => {
+    /**
+     * What has been scheduled since the last call to `forget`, in beats from the first click, or from
+     * the end of a count-in of `countIn` beats, whose own clicks are then at negative beats.
+     */
+    const heard = async (countIn = 0) => {
         const starts = await page.evaluate(() => window.__starts);
         const isClick = s => !s.speech && Math.abs(s.length - 0.06) < 0.001;
         const clicks = starts.filter(isClick).map(s => s.when).sort((a, b) => a - b);
-        const from = clicks[0];
+        const from = clicks[0] + countIn * 0.25;
         const beat = s => (s.when - from) / 0.25;
         return {
             clicks: clicks.map(when => (when - from) / 0.25),
@@ -213,14 +216,19 @@ try {
     await forget();
     await press('Play');
     await page.waitForFunction(() => window.__starts.length > 0);
-    await wait(700);
-    // Twelve seconds are scheduled ahead: three chords of 12 beats, each with two beats after it.
-    let sounds = await heard();
+    check('Where Am I during the count-in', await where() === 'Chord 1 of 10, listen.', await where());
+    // Past the count-in, which lasts a second. Twelve seconds are scheduled ahead: three chords of 12
+    // beats, each with two beats after it.
+    await wait(1200);
+    let sounds = await heard(4);
+    check('one measure of clicks before the first chord, with nothing else in it',
+        sounds.clicks.slice(0, 5).map(b => b.toFixed(2)).join() === '-4.00,-3.00,-2.00,-1.00,0.00' &&
+        sounds.strums[0] === 0 && sounds.speech[0].beat > 0, `${sounds.clicks.slice(0, 5).join()} ${sounds.strums[0]} ${sounds.speech[0]?.beat}`);
     const first = sounds.strums.filter(b => b < 42);
     check('each chord: four strums, four beats of silence, four strums, then two beats of silence',
         first.join() === [0, 14, 28].flatMap(t => [0, 1, 2, 3, 8, 9, 10, 11].map(b => t + b)).join(), first.join());
-    check('a click on every beat, the silent ones included', sounds.clicks.slice(0, 40).every((b, i) => Math.abs(b - i) < 0.01),
-        sounds.clicks.slice(0, 20).join());
+    check('a click on every beat, the silent ones included', sounds.clicks.slice(4, 44).every((b, i) => Math.abs(b - i) < 0.01),
+        sounds.clicks.slice(0, 24).join());
     const speech = sounds.speech.filter(s => s.beat < 42);
     check('the name on the last beat of the intro and the first of the answer, then "next chord"',
         speech.map(s => s.beat.toFixed(2)).join() === [0, 14, 28].flatMap(t => [3, 8, 12].map(b => (t + b).toFixed(2))).join(),
@@ -245,10 +253,14 @@ try {
     await key('ArrowUp');
     check('upArrow goes back to the first', await where() === 'Chord 1 of 10, listen.', await where());
 
-    // Into the silence of chord 1, which starts a second in and lasts a second.
+    // Into the silence of chord 1, which starts a second after the count-in's second and lasts a second.
+    await forget();
     await key(' ');
     check('spaceBar plays', await playing());
-    await wait(1450);
+    sounds = await heard(4);
+    check('back at the start, it counts in again', sounds.strums[0] === 0 && Math.abs(sounds.clicks[4]) < 0.01,
+        `${sounds.clicks.slice(0, 5).join()} ${sounds.strums[0]}`);
+    await wait(2450);
     const turn = await said(() => key('b'));
     check('b in your turn names the chord once its name has been said', turn === `Chord 1 of 10, ${order[0]}, your turn.`, turn);
     await key(' ');
@@ -257,7 +269,7 @@ try {
     await key(' ');
     await page.waitForFunction(() => window.__starts.length > 0);
     sounds = await heard();
-    check('playing after a pause in your turn starts that chord again, from its strums',
+    check('playing after a pause in your turn starts that chord again, from its strums, with no count-in',
         sounds.strums.slice(0, 4).join() === '0,1,2,3' && sounds.speech[0].beat.toFixed(2) === '3.00' && DISPLAY[sounds.speech[0].phrase] === order[0],
         `${sounds.strums.slice(0, 6).join()} ${JSON.stringify(sounds.speech[0])}`);
     await wait(2500);
@@ -296,6 +308,20 @@ try {
     check('playing chord 2', await playing() && await where() === 'Chord 2 of 10, listen.');
     await wait(600);
     await forget();
+    // Both in one moment, as when a key is held down: the second comes before the first has sounded.
+    await page.evaluate(selector => {
+        const press = key => document.querySelector(selector)
+            .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        press('ArrowRight');
+        window.__starts = [];
+        press('ArrowLeft');
+    }, VISIBLE_PANEL);
+    await wait(50);
+    sounds = await heard();
+    check('two moves in quick succession do not count in', await where() === 'Chord 2 of 10, listen.' &&
+        sounds.strums.slice(0, 5).join() === '0,1,2,3,8', sounds.strums.slice(0, 5).join());
+    await wait(300);
+    await forget();
     await setTiming('Time signature', '3/4');
     await wait(50);
     sounds = await heard();
@@ -325,17 +351,47 @@ try {
     check('changing them while paused does not start it', !await playing() && await where() === 'Chord 2 of 10, listen.', await where());
     await key(' ');
 
+    console.log('Changes during the count-in');
+    await key('ArrowUp');
+    await wait(300);
+    await forget();
+    await setTiming('Time signature', '3/4');
+    await wait(50);
+    sounds = await heard(3);
+    check('the time signature: counts in again, three beats now', await playing() &&
+        sounds.clicks.slice(0, 4).map(b => b.toFixed(2)).join() === '-3.00,-2.00,-1.00,0.00' &&
+        sounds.strums.slice(0, 4).join() === '0,1,2,6', `${sounds.clicks.slice(0, 4).join()} ${sounds.strums.slice(0, 4).join()}`);
+    await setTiming('Time signature', '4/4');
+    await wait(300);
+    await forget();
+    await key('m');
+    await wait(50);
+    sounds = await heard(4);
+    check('the metronome turned off: the count-in is clicked all the same, and nothing after it',
+        sounds.clicks.map(b => b.toFixed(2)).join() === '-4.00,-3.00,-2.00,-1.00' && sounds.strums[0] === 0,
+        `${sounds.clicks.join()} ${sounds.strums[0]}`);
+    await key('m');
+    await wait(300);
+    await key(' ');
+    await forget();
+    await key(' ');
+    await wait(50);
+    sounds = await heard(4);
+    check('pausing in it: the next Play counts in', sounds.strums[0] === 0 && Math.abs(sounds.clicks[4]) < 0.01,
+        `${sounds.clicks.slice(0, 5).join()} ${sounds.strums[0]}`);
+
     console.log('Keeping the name back');
     await page.evaluate(selector => [...document.querySelectorAll(`${selector} input`)]
         .find(i => i.labels[0].textContent === 'Say the chord\'s name before your turn').click(), VISIBLE_PANEL);
     await key('ArrowUp');
     await wait(50);
     await forget();
+    // Still in the count-in, so it starts again.
     await key('ArrowDown');
-    sounds = await heard();
+    sounds = await heard(4);
     check('only the answer names it', sounds.speech.slice(0, 2).map(s => s.beat.toFixed(2)).join() === '8.00,12.00',
         sounds.speech.slice(0, 3).map(s => `${s.phrase}@${s.beat.toFixed(2)}`).join(', '));
-    await wait(1450);
+    await wait(2450);
     const hidden = await said(() => key('b'));
     check('and Where Am I does not give it away', hidden === 'Chord 1 of 10, your turn.', hidden);
 
@@ -345,6 +401,14 @@ try {
     await page.waitForFunction(selector => document.querySelector(`${selector} [aria-atomic="true"]`).textContent === 'End of Chord Recall.',
         VISIBLE_PANEL, { timeout: 12000 });
     check('it stops after the last answer and says so', !await playing());
+    await forget();
+    await press('Play');
+    await page.waitForFunction(() => window.__starts.length > 0);
+    await wait(50);
+    sounds = await heard(4);
+    check('playing it again counts in', sounds.strums[0] === 0 && Math.abs(sounds.clicks[4]) < 0.01,
+        `${sounds.clicks.slice(0, 5).join()} ${sounds.strums[0]}`);
+    await press('Pause');
 
     console.log('Leaving, and the next exercise');
     await press('Play');

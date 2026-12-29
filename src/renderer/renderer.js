@@ -3507,8 +3507,7 @@ function startAudioTrackPlayback(state, fromSeconds, { fresh = false } = {}) {
     if (!state.ready || state.transport.closed) return;
     fresh ||= audioTrackInLeadIn(state);
     const countIn = fresh && state.countIn;
-    // An exercise says nothing before its first measure, so it has nothing to wait for.
-    const silentLead = fresh && !state.countIn && state.speak && Boolean(state.speech) && !state.recall;
+    const silentLead = fresh && !state.countIn && state.speak && Boolean(state.speech);
     stopOtherActivities(state === patternPreview.state ? patternPreview : state.transport);
     stopAudioTrackPlayback(state);
     clearAudioTrackTimers(state);
@@ -3540,6 +3539,7 @@ function startAudioTrackPlayback(state, fromSeconds, { fresh = false } = {}) {
 
     state.anchorSeconds = from;
     state.anchorContextTime = contextStart + leadIn;
+    state.hasLeadIn = leadIn > 0;
     state.countInArmed = false; // used up by this run
     setAudioTrackPlayingState(state, true);
 
@@ -3660,9 +3660,15 @@ function announceStopped(message) {
     }, 0);
 }
 
-/** Whether playback is still in the count-in, or the silent measure, before its first note. */
+/**
+ * Whether playback is still in the count-in, or the silent measure, before its first note.
+ *
+ * Every run is scheduled a moment ahead, so its first note being still to come is not enough: until
+ * 2026-12-28 a second key within that moment, as when an arrow key is held down, was taken for one
+ * pressed during a count-in, and counted in mid-song.
+ */
 function audioTrackInLeadIn(state) {
-    return Boolean(state.playing && state.anchorContextTime !== null &&
+    return Boolean(state.playing && state.hasLeadIn && state.anchorContextTime !== null &&
         sharedAudioContext && sharedAudioContext.currentTime < state.anchorContextTime);
 }
 
@@ -4427,7 +4433,7 @@ const recallKeyDescriptions = words => [
     'leftArrow: back one chord.',
     'rightArrow: forward one chord.',
     'downArrow: back to the start of the current chord, to try it again.',
-    'upArrow: back to the first chord.',
+    'upArrow: back to the first chord, counting in again.',
     'b: say which chord is playing, and whether it is your turn.',
     'm: metronome on or off.',
     `s: slower by ${AUDIO_TRACK_TEMPO_STEP_BPM} beats per minute.`,
@@ -5336,6 +5342,8 @@ function newTrackPlayerState(fields) {
         playing: false,
         anchorSeconds: 0,
         anchorContextTime: null,
+        // Whether the run under way began with a count-in, or a silent measure in its place.
+        hasLeadIn: false,
         metronome: false,
         // On by default: playing along from a standing start is what a count-in is for.
         countIn: true,
@@ -11275,7 +11283,7 @@ function recallScore({ settings, turns }) {
 function setRecallTiming(state, changes) {
     const number = recallChordNumber(state);
     const wasPlaying = state.playing;
-    if (wasPlaying) pauseAudioTrackPlayback(state);
+    const fresh = wasPlaying && pauseAudioTrackPlayback(state);
     Object.assign(state.recall.settings, changes);
     Object.assign(state, recallScore(state.recall));
     state.trackCache.clear();
@@ -11286,7 +11294,7 @@ function setRecallTiming(state, changes) {
     state.anchorSeconds = recallChordSeconds(state, number);
     state.anchorContextTime = null;
     refreshRecallMetadata(state);
-    if (wasPlaying && state.ready) startAudioTrackPlayback(state, state.anchorSeconds);
+    if (wasPlaying && state.ready) startAudioTrackPlayback(state, state.anchorSeconds, { fresh });
 }
 
 /** Loads the spoken names and "next chord". The first Play waits for them (prepareAudioTrack). */
@@ -11315,9 +11323,9 @@ function openRecallItem(exercise) {
         targetTempo: settings.tempo,
         defaultTempo: settings.tempo,
         metronome: settings.metronome,
-        // The first chord is only listened to, so there is nothing to be counted in for.
-        countIn: false,
-        countInArmed: false,
+        // Always, with no setting for it: a screen reader is still speaking as Play is pressed, and
+        // would talk over the first chord. Joel, 2026-12-28; docs/exercises-and-chord-recall.md.
+        countIn: true,
         speak: true,
         media: true
     });

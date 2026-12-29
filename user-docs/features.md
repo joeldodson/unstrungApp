@@ -1144,6 +1144,8 @@ Your screen reader says it when you reach Create Exercise as well.
 
 Create Exercise opens the exercise in the list of open items, and moves you to it.
 It doesn't start until you press Play, so you have time to look over the chords and pick up your guitar.
+Play counts in with one measure of clicks before the first chord, so your screen reader has time to finish speaking.
+The count-in is always there, even with Metronome unchecked.
 
 An exercise's item has these parts, in the same order as a progression's, each with a level 3 heading.
 
@@ -1161,7 +1163,8 @@ An exercise's item has these parts, in the same order as a progression's, each w
 Where Am I says which chord you're on, and whether it's your turn, such as "Chord 5 of 22, Am, your turn."
 It leaves out the chord's name if unstrung hasn't said it yet.
 
-When you pause, Play starts again at the beginning of the chord you were on.
+When you pause, Play starts again at the beginning of the chord you were on, without counting in.
+Restart Exercise counts in again, and so does Play once the exercise has finished.
 To hear a chord again without putting down the guitar, use "next track" on your headphones, which goes back to the start of the current chord.
 That works until the next chord starts.
 
@@ -1172,7 +1175,7 @@ The keys are the ones listed under Playback Keys, moving by chord instead of by 
 - leftArrow: back one chord.
 - rightArrow: forward one chord.
 - downArrow: back to the start of the current chord.
-- upArrow: back to the first chord.
+- upArrow: back to the first chord, counting in again.
 - b: say which chord is playing, and whether it's your turn.
 - m: metronome on or off.
 - s: slower by 5 beats per minute.

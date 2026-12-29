@@ -82,7 +82,7 @@ Small choices nobody discussed, open to change once Joel has used it:
 
 - G major is the first key offered. All five of its Beginner chords are open shapes.
 - Chords from outside the key start on Stay in the key.
-- No count-in. The first chord is only listened to.
+- No count-in, since the first chord is only listened to. Changed on 2026-12-28; see The count-in.
 - Create Exercise opens the item and does not start it.
 - Playing after a pause starts at the intro of the current chord, however far into it the pause was.
 - The gap with "next chord" belongs to the chord before it, for downArrow and next track.
@@ -99,6 +99,26 @@ Small choices nobody discussed, open to change once Joel has used it:
 It runs from the end of the answer's last beat to the next chord's first strum, and "next chord" is
 said on its first beat. In 6/8 the beats are eighths, as the tempo counts them. It is one number,
 `RECALL_GAP_BEATS`, and not a setting.
+
+## The count-in
+
+**Asked for by Joel on 2026-12-28: one measure of clicks before the first chord.** Without it the
+first chord sounded while his screen reader was still speaking after Play.
+
+- **There is no setting for it.** He thinks songs and progressions probably need not ask either, but
+  theirs is there already and stays.
+- **It is the player's own count-in,** on the starts that count in a song: the first Play, Restart
+  Exercise, and Play once the exercise has finished. The clicks sound with the metronome off too.
+- **Playing after a pause does not count in,** as for a song.
+- **A change made during the count-in starts it again,** the time signature and the measures for the
+  player's turn included, and in the new time signature.
+- The length given in the dialog and the Metadata leaves it out. It is four seconds with the defaults.
+
+It turned up a fault in the shared player, put right the same day. Every start is scheduled 0.12
+seconds ahead, and that moment was taken for a count-in, so a second key within it, as when an arrow
+key is held down, counted in partway through. Songs and progressions did the same with Count in
+checked. Now only a run that began with a count-in, or the silent measure in its place, is in one:
+`audioTrackInLeadIn` in `src/renderer/renderer.js`.
 
 ## Timing in Playback Settings
 
