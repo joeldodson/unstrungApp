@@ -10,6 +10,37 @@ no longer work for the deleted releases.
 When a new release is published, add a copy of its notes at the top of this file, under a level 2
 heading with the release's title and the date it was published.
 
+## unstrung 0.15.1 - Your Own Chords in Chord Recall
+
+Published 2026-12-29.
+
+0.15.1 lets you choose the chords for Chord Recall, and updates Electron and most of the other packages unstrung is built with.
+
+### Your Own Chords in Chord Recall
+
+Chord Recall can now use a list of chords you type, such as D, Dm, D7, Dm7 and D6. Use it to work on the chords you want to tell apart. In the Chord Recall dialog, set Choose chords by to My own list, then type the chords with spaces or commas between them. As you type, downArrow goes through the matching names in the Chord Library. The dialog remembers your last list.
+
+The chords come in random order, each about as often as the others. The same chord can come twice in a row, so part of the test is hearing that it hasn't changed.
+
+Choosing by level and key works as it did.
+
+### A Count-in for Chord Recall
+
+An exercise now starts with one measure of clicks before the first chord, so your screen reader has time to finish speaking.
+
+### Items With the Same Name
+
+If an open item already has the same name, the new one has a number after it, such as "Chord Recall - My own list - 1". That goes for exercises, progressions and songs.
+
+### Updated Packages
+
+- The desktop app now runs on Electron 45. It was on Electron 43, whose support ends on 2027-01-05. The new version includes fixes for known security problems.
+- The tools that build unstrung, and the Atkinson Hyperlegible font, are updated as well.
+
+### Fixed
+
+With Count in checked, holding down an arrow key while a song or progression played could start a count-in partway through. It no longer does.
+
 ## unstrung 0.15.0 - Steel-string Guitar and Full Bass
 
 Published 2026-12-27.

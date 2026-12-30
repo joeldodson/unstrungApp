@@ -11,6 +11,13 @@ Something listed in an older release might have been changed or removed since.
 
 ### Release 0.15
 
+#### Release 0.15.1, 2026-12-29
+
+- Chord Recall can now use your own list of chords, for working on the ones you want to tell apart.
+- Chord Recall now counts in before the first chord.
+- An open item with the same name as another now has a number after its name.
+- The desktop app was updated to Electron 45, which includes security fixes, and most of the other packages unstrung is built with were updated too.
+
 #### Release 0.15.0, 2026-12-27
 
 - A steel-string acoustic guitar was added, and you can choose it or the electric guitar for songs, progressions and exercises.
