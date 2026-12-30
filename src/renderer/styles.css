@@ -372,7 +372,8 @@ main {
     width: 16rem;
 }
 
-#chords-search-listbox {
+#chords-search-listbox,
+#chord-recall-suggestions {
     list-style: none;
     margin: 0.25rem 0;
     padding: 0;
@@ -381,12 +382,14 @@ main {
     border: 1px solid #888;
 }
 
-#chords-search-listbox li {
+#chords-search-listbox li,
+#chord-recall-suggestions li {
     padding: 0.25rem 0.5rem;
     cursor: pointer;
 }
 
-#chords-search-listbox li[aria-selected="true"] {
+#chords-search-listbox li[aria-selected="true"],
+#chord-recall-suggestions li[aria-selected="true"] {
     background: #005fcc;
     color: #fff;
 }

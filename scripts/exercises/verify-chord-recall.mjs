@@ -1,6 +1,7 @@
 // Verifies Chord Recall in the real app: the Exercises menu, the dialog with its defaults and what it
 // remembers, the item it opens, every sound an exercise schedules and when, the keys and buttons that
-// move by chord, Where Am I, pausing, the media controls' title, and stopping on leaving the item.
+// move by chord, Where Am I, pausing, the media controls' title, stopping on leaving the item, an
+// exercise from the player's own list of chords, and the numbers that tell items of one name apart.
 // docs/exercises-and-chord-recall.md. What is dealt is checked by check-chord-recall.mjs.
 //
 // Runs on a scratch profile. Every buffer the page starts is recorded: a spoken phrase is one started
@@ -96,7 +97,7 @@ try {
     console.log('The dialog, the first time');
     let controls = await dialogControls();
     const expected = {
-        'Experience level': 'Beginner - open chords only', Key: 'G major', 'Chords from outside the key': 'Stay in the key',
+        'Choose chords by': 'Level and key', 'Experience level': 'Beginner - open chords only', Key: 'G major', 'Chords from outside the key': 'Stay in the key',
         'Say the chord\'s name before your turn': true, 'Set the length in': 'Minutes', 'Minutes, 1 to 30': '5',
         'Time signature': '4/4', 'Tempo in beats per minute, 15 to 300': '60', 'Measures for you to play each chord, 1 to 4': '1',
         Metronome: true
@@ -438,6 +439,142 @@ try {
     const state = JSON.parse(await readFile(statePath, 'utf8'));
     check('the choices are kept on disk', state.exercises?.chordRecall?.chords === 10 && state.exercises.chordRecall.lengthBy === 'chords',
         JSON.stringify(state.exercises));
+
+    console.log('My own list');
+    const LIST = 'chord-recall-list-input';
+    const active = () => page.evaluate(() => document.activeElement.id);
+    /** The field as assistive technology has it: its value, state, and description, and the name highlighted. */
+    const field = () => page.evaluate(id => {
+        const input = document.getElementById(id);
+        const text = name => document.getElementById(input.getAttribute(name) ?? '')?.textContent ?? '';
+        const options = [...document.querySelectorAll('#chord-recall-suggestions [role="option"]')];
+        return {
+            value: input.value, expanded: input.getAttribute('aria-expanded'), invalid: input.getAttribute('aria-invalid'),
+            description: text('aria-describedby'), highlighted: text('aria-activedescendant'),
+            selected: options.filter(o => o.getAttribute('aria-selected') === 'true').map(o => o.textContent).join(),
+            shown: document.getElementById('chord-recall-suggestions').checkVisibility(), options: options.length
+        };
+    }, LIST);
+    const announced = async () => { await wait(60); return page.locator('#chord-recall-status').textContent(); };
+
+    await openDialog();
+    await page.focus('#chord-recall-source-select');
+    await key('ArrowDown');
+    controls = await dialogControls();
+    check('My own list has one field in place of the level, key and outside chords', Object.keys(controls).slice(0, 3).join(' | ') ===
+        'Choose chords by | Chords to practice | Say the chord\'s name before your turn' && controls['Choose chords by'] === 'My own list' &&
+        !('Key' in controls), Object.keys(controls).join(' | '));
+    check('the length line says there are no chords yet', await lengthLine() === 'There are no chords in your list yet.', await lengthLine());
+    await page.focus('#chord-recall-create-button');
+    await key('Enter');
+    let list = await field();
+    check('Create Exercise then goes to the field, which says why', await active() === LIST && list.invalid === 'true' &&
+        list.description === 'There are no chords in your list yet.' && await page.locator('#chord-recall-dialog[open]').count() === 1,
+        `${await active()} ${JSON.stringify(list)}`);
+
+    await page.keyboard.type('d');
+    list = await field();
+    check('typing offers names without highlighting one', list.expanded === 'true' && list.shown && list.options === 40 && list.highlighted === '',
+        JSON.stringify(list));
+    await page.keyboard.type(' dm');
+    await key('ArrowDown');
+    list = await field();
+    check('downArrow highlights the first', list.highlighted === 'Dm' && list.selected === 'Dm', JSON.stringify(list));
+    await key('ArrowDown');
+    await key('ArrowUp');
+    check('upArrow goes back', (await field()).highlighted === 'Dm');
+    await key('Enter');
+    list = await field();
+    check('enter takes it, ready for the next', list.value === 'd Dm ' && list.expanded === 'false' && !list.shown && await active() === LIST, JSON.stringify(list));
+    check('and the list is no longer marked wrong', list.invalid === null && list.description === '', JSON.stringify(list));
+    await key('ArrowDown');
+    check('downArrow with nothing typed offers nothing', (await field()).expanded === 'false');
+
+    await page.keyboard.type('D7, Dzz');
+    await key('Enter');
+    check('enter on a name the library does not have says so and keeps it',
+        await announced() === 'There is no chord named Dzz in the chord library.' && (await field()).value === 'd Dm D7, Dzz', await announced());
+    await key('Backspace');
+    await key('Backspace');
+    check('the message is cleared as it is corrected', await page.locator('#chord-recall-status').textContent() === '');
+    await page.keyboard.type('m7 g#m');
+    check('Escape closes the names and not the dialog', (await field()).expanded === 'true' &&
+        await key('Escape').then(field).then(f => f.expanded === 'false') && await page.locator('#chord-recall-dialog[open]').count() === 1);
+    await key('Enter');
+    check('enter with no name highlighted says the chords, as the library names them',
+        await announced() === '5 chords: D, Dm, D7, Dm7, Abm.' && (await field()).invalid === null, await announced());
+    for (let i = 0; i < 3; i++) await key('Backspace');
+    await page.keyboard.type('H');
+    await key('Tab');
+    check('leaving the field with a name it does not know says so', await active() !== LIST &&
+        await announced() === 'There is no chord named H in the chord library.' && await lengthLine() === await announced(), await announced());
+    await page.focus(`#${LIST}`);
+    await page.fill(`#${LIST}`, 'D Dm D7 Dm7 D6');
+    await setField('measures-input', '1');
+    await key('Tab');
+    check('the length line counts the list', await lengthLine() === '10 chords, about 35 seconds, chosen from the 5 in your list.', await lengthLine());
+    await page.focus('#chord-recall-create-button');
+    await key('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('#open-items-list h1 > button').length === 3);
+    await wait(300);
+    check('it opens named My own list', await currentItemName(page) === 'Chord Recall - My own list', await currentItemName(page));
+    rows = await metadata();
+    check('its metadata has the list in place of key, level and outside chords', rows[0] === 'Chords chosen by - My own list' &&
+        rows[1] === 'Time signature - 4/4' && rows.length === 5, rows.join(' | '));
+    const used = await page.evaluate(selector => [...document.querySelectorAll(`${selector} .chords-used summary`)].map(s => s.textContent), VISIBLE_PANEL);
+    check('Chords Used has the five', used.join(' ') === 'D D6 D7 Dm Dm7', used.join(' '));
+    const nameBox = await page.evaluate(selector => [...document.querySelectorAll(`${selector} input`)]
+        .find(i => i.labels[0].textContent.startsWith('Say the chord')).checked, VISIBLE_PANEL);
+    check('the names can be said', nameBox);
+    await forget();
+    await press('Play');
+    await page.waitForFunction(() => window.__starts.length > 0);
+    await wait(1200);
+    sounds = await heard(4);
+    check('and it plays: four strums, a silence, four strums', sounds.strums.slice(0, 9).join() === '0,1,2,3,8,9,10,11,14', sounds.strums.slice(0, 9).join());
+    await press('Pause');
+    const own = JSON.parse(await readFile(statePath, 'utf8')).exercises.chordRecall;
+    check('the list is kept on disk', own.chooseBy === 'list' && own.chordList === 'D Dm D7 Dm7 D6', JSON.stringify(own));
+    await openDialog();
+    controls = await dialogControls();
+    check('and is there the next time', controls['Choose chords by'] === 'My own list' && controls['Chords to practice'] === 'D Dm D7 Dm7 D6',
+        JSON.stringify(controls));
+    await page.focus('#chord-recall-source-select');
+    await key('ArrowUp');
+    check('Level and key brings its fields back, as they were left', (await dialogControls()).Key === 'C major' &&
+        !('Chords to practice' in await dialogControls()), JSON.stringify(await dialogControls()));
+    await key('Escape');
+
+    console.log('Items that would have the same name');
+    const names = () => page.evaluate(() => [...document.querySelectorAll('#open-items-list h1 > button')].map(b => b.textContent));
+    const closeItem = name => page.evaluate(name =>
+        document.querySelector(`#open-items-list button[aria-label="Close ${name}"]`).click(), name);
+    /** Creates an exercise with the dialog's choices as they are, and returns its name. */
+    const another = async () => {
+        const open = (await names()).length;
+        await openDialog();
+        await page.focus('#chord-recall-create-button');
+        await key('Enter');
+        await page.waitForFunction(count => document.querySelectorAll('#open-items-list h1 > button').length === count, open + 1);
+        return currentItemName(page);
+    };
+    const OWN = 'Chord Recall - My own list';
+    check('a second with the same name is numbered 1', await another() === `${OWN} - 1`, (await names()).join(' | '));
+    const placed = await page.evaluate(selector => {
+        const panel = document.querySelector(selector);
+        return {
+            heading: panel.querySelector('h2').textContent, title: document.title,
+            region: document.getElementById(panel.getAttribute('aria-labelledby')).textContent
+        };
+    }, VISIBLE_PANEL);
+    check('its own heading, its region and the window title say so too', placed.heading === `${OWN} - 1` &&
+        placed.region === `${OWN} - 1` && placed.title.endsWith(` - ${OWN} - 1`), JSON.stringify(placed));
+    check('a third is numbered 2', await another() === `${OWN} - 2`, (await names()).join(' | '));
+    check('and the first keeps its name', (await names()).join(' | ') ===
+        `${OWN} - 2 | ${OWN} - 1 | ${OWN} | Chord Recall - C major | Chord Recall - G major`, (await names()).join(' | '));
+    await closeItem(`${OWN} - 1`);
+    check('closing one leaves the others as they are', (await names()).slice(0, 2).join(' | ') === `${OWN} - 2 | ${OWN}`, (await names()).join(' | '));
+    check('and its number is used again', await another() === `${OWN} - 1`, (await names()).join(' | '));
 
     check('no errors on the page', errors.length === 0, errors.join(' ; '));
 } catch (error) {

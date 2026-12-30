@@ -66,6 +66,7 @@ On 2026-12-27 `verify-dialog-descriptions.mjs` ended once with "Target page, con
 It passed every time it was run after that, and nothing explains it.
 
 - `scripts/accessibility/verify-dialog-descriptions.mjs`
+- `scripts/accessibility/verify-item-names.mjs`, the number on a second item of the same name
 - `scripts/accessibility/verify-list-roles.mjs`
 - `scripts/audio/verify-note-timing.mjs`
 - `scripts/audio/verify-techniques.mjs`, hammer-ons, pull-offs, staccato and dead notes as they are scheduled, and the Guitar Samples dialog's choices, techniques made from normal notes included

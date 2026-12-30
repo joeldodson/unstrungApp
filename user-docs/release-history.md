@@ -1,9 +1,11 @@
 # Release History
 
-This is what the main releases of unstrung added and changed, newest first.
-Patch releases, such as 0.15.0, have their own headings only for the current release.
-An older release includes its patch releases, and its date is when it was first published.
-Some of what older releases added has since changed or been removed.
+Following is a very brief list of items in each release.
+Versioning string is major.minor.patch.
+Each version is under its own heading.
+Only the current release contains information per patch, e.g., 0.15.0.
+Older releases are shown as major.minor version and have all content summarized into a short list of highlights.
+Something listed in an older release might have been removed in a subsequent release.
 [Features](/unstrung/docs/features/) describes unstrung as it is now.
 
 ## Release 0
@@ -20,7 +22,7 @@ Some of what older releases added has since changed or been removed.
 
 ### Release 0.14, 2026-12-25
 
-- Exercises were added, for practice with your hands on the guitar: unstrung plays something, leaves you time to answer, then plays the answer.
+- Exercises were added to encourage hands-on practice on the guitar.
 - The first exercise is Chord Recall, ear training for recognizing chords by their sound.
 - A link in a help document can now open another document at a section.
 

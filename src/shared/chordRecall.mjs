@@ -13,6 +13,7 @@
 //            the last
 
 import { chordPool, chordDisplayName, makeRandom } from './chordProgressions.mjs';
+import { chordNameLookup, libraryChordSpelling } from './measureChords.mjs';
 import { everyBeatDown } from './strummingPatterns.mjs';
 import { spokenChordName } from './spokenPhrases.mjs';
 import { MIN_TEMPO, MAX_TEMPO } from './tempo.mjs';
@@ -41,7 +42,10 @@ export const RECALL_LIMITS = {
 };
 
 // Joel's defaults of 2026-12-25. G major, because its Beginner chords are all open shapes.
+// `chooseBy` is where the chords come from: 'level' for the level, key and borrowing, or 'list' for
+// the player's own, as typed, in `chordList`.
 export const RECALL_DEFAULTS = {
+    chooseBy: 'level', chordList: '',
     levelId: 'beginner', key: 'G', mode: 'major', borrowingId: 'none',
     sayName: true, lengthBy: 'minutes', minutes: 5, chords: 20,
     timeSignature: '4/4', tempo: 60, recallMeasures: 1, metronome: true
@@ -60,6 +64,8 @@ export function readRecallSettings(saved) {
     for (const name of ['sayName', 'metronome']) {
         if (typeof given[name] === 'boolean') settings[name] = given[name];
     }
+    if (['level', 'list'].includes(given.chooseBy)) settings.chooseBy = given.chooseBy;
+    if (typeof given.chordList === 'string') settings.chordList = given.chordList.trim();
     if (['major', 'minor'].includes(given.mode)) settings.mode = given.mode;
     if (['minutes', 'chords'].includes(given.lengthBy)) settings.lengthBy = given.lengthBy;
     if (RECALL_TIME_SIGNATURES.includes(given.timeSignature)) settings.timeSignature = given.timeSignature;
@@ -102,6 +108,43 @@ export function recallLengthText(settings, count = recallChordCount(settings)) {
     const minutes = Math.round(seconds / 60);
     const time = seconds < 60 ? `${Math.round(seconds)} seconds` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
     return `${count} chord${count === 1 ? '' : 's'}, about ${time}`;
+}
+
+/** A chord name with capitals for its root and bass note, "D/F#" for "d/f#". The rest stays as typed. */
+const capitalized = name => name.replace(/^[a-g]/, root => root.toUpperCase())
+    .replace(/\/[a-g]/, bass => bass.toUpperCase());
+
+/**
+ * Reads the player's own list, chord names with spaces or commas between: { chords: [{ root, suffix }] }
+ * in the order typed, or { error }, a sentence to say to them. A chord typed twice is in it once.
+ */
+export function readRecallChordList(text, library) {
+    const words = text.split(/[\s,]+/).filter(Boolean);
+    if (words.length === 0) return { error: 'There are no chords in your list yet.' };
+    const byName = new Map(library.chords.map(entry => [chordDisplayName(entry), entry]));
+    const lookUp = chordNameLookup({ chordByName: name => byName.get(name) ?? null, names: byName.keys() });
+    const chords = new Map();
+    const unknown = new Set();
+    for (const word of words) {
+        const entry = lookUp(capitalized(word));
+        if (entry) chords.set(chordDisplayName(entry), { root: entry.root, suffix: entry.suffix });
+        else unknown.add(word);
+    }
+    if (unknown.size > 0) return { error: `There is no chord named ${[...unknown].join(' or ')} in the chord library.` };
+    return { chords: [...chords.values()] };
+}
+
+/** The most chord names offered for what has been typed. */
+const MOST_SUGGESTIONS = 40;
+
+/** The names in the chord library that start as `text` does, however it spells the root, shortest first. */
+export function recallChordSuggestions(text, library) {
+    if (text === '') return [];
+    const starts = [capitalized(text), libraryChordSpelling(capitalized(text))].map(start => start.toLowerCase());
+    return library.chords.map(chordDisplayName)
+        .filter(name => starts.some(start => name.toLowerCase().startsWith(start)))
+        .sort((a, b) => a.length - b.length || a.localeCompare(b))
+        .slice(0, MOST_SUGGESTIONS);
 }
 
 /** The chords the settings allow, { inKey, outside }, each with `frets` where it is not the default voicing. */
@@ -194,6 +237,35 @@ export function dealRecallChords(pool, outsideCount, count, random) {
 }
 
 /**
+ * Deals `count` chords from the player's own list: each as often as the others, give or take one, with
+ * the whole exercise shuffled together. A deck dealt out and shuffled again, as for a key, would give
+ * answers away, since a list can be short and the last chord of a deck is known before it is played.
+ *
+ * Any root can follow any other, and the same chord can come twice running: hearing that it has not
+ * changed is part of the test (Joel, 2026-12-29). It never comes three times. A list of two chords
+ * allows three, since stopping at two would give away the chord after every pair.
+ */
+export function dealListedChords(chords, count, random) {
+    const mostRunning = chords.length > 2 ? 2 : 3;
+    const left = shuffled(chords, random).flatMap((chord, index) =>
+        Array(Math.floor(count / chords.length) + (index < count % chords.length ? 1 : 0)).fill(chord));
+    const dealt = [];
+    while (left.length > 0) {
+        const last = dealt[dealt.length - 1];
+        const full = dealt.length >= mostRunning && dealt.slice(-mostRunning).every(chord => chord === last);
+        const counts = new Map();
+        for (const chord of left) counts.set(chord, (counts.get(chord) ?? 0) + 1);
+        // A chord with so many left that the rest could no longer keep them apart has to come now.
+        const pressing = [...counts].find(([, number]) => number > mostRunning * (left.length - number))?.[0];
+        const allowed = left.filter(chord => (pressing ? chord === pressing : !(full && chord === last)));
+        const chosen = allowed[Math.floor(random() * allowed.length)];
+        left.splice(left.indexOf(chosen), 1);
+        dealt.push(chosen);
+    }
+    return dealt;
+}
+
+/**
  * An exercise: { settings, turns, deck }. `turns` are its chords in the order they are played.
  * `deck` is each chord used once, by name, which says nothing about the order, so that the chords can
  * be looked over beforehand without giving the answers away.
@@ -201,9 +273,17 @@ export function dealRecallChords(pool, outsideCount, count, random) {
  * `seed` is for the checks, which need the same exercise twice.
  */
 export function makeRecallExercise(model, library, settings, { seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
-    const pool = recallPool(model, library, settings);
     const count = recallChordCount(settings);
-    const turns = dealRecallChords(pool, outsideChordCount(model, settings.borrowingId, pool, count), count, makeRandom(seed));
+    const random = makeRandom(seed);
+    let turns;
+    if (settings.chooseBy === 'list') {
+        const { chords, error } = readRecallChordList(settings.chordList, library);
+        if (error) throw new Error(error);
+        turns = dealListedChords(chords, count, random);
+    } else {
+        const pool = recallPool(model, library, settings);
+        turns = dealRecallChords(pool, outsideChordCount(model, settings.borrowingId, pool, count), count, random);
+    }
     const deck = [...new Map(turns.map(chord => [chordDisplayName(chord), chord])).entries()]
         .sort(([a], [b]) => (a < b ? -1 : 1)).map(([, chord]) => chord);
     return { settings, turns, deck };

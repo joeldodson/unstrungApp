@@ -386,26 +386,57 @@
 
     <!-- Chord Recall, the first exercise (docs/exercises-and-chord-recall.md). What most people will
          change comes first and the rest is collapsed. It opens with what was chosen last time.
+         The chords come from a level and key, or from the player's own list: one group of fields or
+         the other, as the first list says.
          The lists, the number fields' ranges and the length line are filled in by renderer.js. -->
     <dialog id="chord-recall-dialog" aria-labelledby="chord-recall-dialog-heading-name"
         aria-describedby="chord-recall-dialog-description" tabindex="-1">
         <h1 id="chord-recall-dialog-heading"><span id="chord-recall-dialog-heading-name">Chord Recall</span> Dialog Box</h1>
-        <p id="chord-recall-dialog-description" hidden>Level, key and length, then Create Exercise.</p>
+        <p id="chord-recall-dialog-description" hidden>The chords and the length, then Create Exercise.</p>
 
         <p>
-            <label for="chord-recall-level-select">Experience level</label>
-            <select id="chord-recall-level-select"></select>
+            <label for="chord-recall-source-select">Choose chords by</label>
+            <select id="chord-recall-source-select">
+                <option value="level">Level and key</option>
+                <option value="list">My own list</option>
+            </select>
         </p>
 
-        <p>
-            <label for="chord-recall-key-select">Key</label>
-            <select id="chord-recall-key-select"></select>
-        </p>
+        <div id="chord-recall-level-fields">
+            <p>
+                <label for="chord-recall-level-select">Experience level</label>
+                <select id="chord-recall-level-select"></select>
+            </p>
 
-        <p>
-            <label for="chord-recall-borrowing-select">Chords from outside the key</label>
-            <select id="chord-recall-borrowing-select"></select>
-        </p>
+            <p>
+                <label for="chord-recall-key-select">Key</label>
+                <select id="chord-recall-key-select"></select>
+            </p>
+
+            <p>
+                <label for="chord-recall-borrowing-select">Chords from outside the key</label>
+                <select id="chord-recall-borrowing-select"></select>
+            </p>
+        </div>
+
+        <div id="chord-recall-list-fields" hidden>
+            <p>
+                <label for="chord-recall-list-input">Chords to practice</label>
+                <input type="text" id="chord-recall-list-input" role="combobox" aria-expanded="false"
+                    aria-controls="chord-recall-suggestions" aria-autocomplete="list"
+                    autocomplete="off" autocapitalize="off" spellcheck="false" />
+            </p>
+            <ul id="chord-recall-suggestions" role="listbox" aria-label="Chords" hidden></ul>
+            <details>
+                <summary>How the Chords Field Works</summary>
+                <p>
+                    Type the names of the chords, with spaces between: D Dm D7 Dm7 D6.
+                    As you type a name, downArrow goes through the chords in the chord library that
+                    start that way, and enter puts the one you're on in the field.
+                    With no list open, enter says which chords are in your list.
+                </p>
+            </details>
+        </div>
 
         <p>
             <input type="checkbox" id="chord-recall-name-checkbox" />
@@ -453,6 +484,7 @@
         <!-- Also the Create button's description, so it is heard on reaching the button. Not a live
              region: it would be read after every change. -->
         <p id="chord-recall-length"></p>
+        <p id="chord-recall-status" aria-live="polite"></p>
 
         <div class="button-row">
             <button type="button" id="chord-recall-create-button" aria-describedby="chord-recall-length">Create Exercise</button>

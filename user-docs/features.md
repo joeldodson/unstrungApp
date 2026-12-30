@@ -78,6 +78,7 @@ From the top, the window has:
 - **Open items.** Every song, chord progression, tool and help document you open is listed here, newest first.
   Each is a level 1 heading holding a button, followed by a Close button.
   Pressing an item's button shows it in the main area and moves you to the start of it.
+  If an open item already has the same name, the new one has a number after it: Chord Recall - G major, then Chord Recall - G major - 1, then Chord Recall - G major - 2.
   In browse mode, 1 and shift+1 move from one open item to the next.
 - **The main area,** showing the open item you chose.
   Its own headings start at level 2.
@@ -1107,14 +1108,18 @@ For each chord:
 3. The chord is strummed for another measure, and its name is said on the first beat.
 4. unstrung says "next chord", and two beats later the next one starts.
 
-unstrung chooses the chords.
-They're dealt like a shuffled deck of cards: every chord in the exercise comes up once, in random order, before any of them comes up again.
+unstrung chooses the chords from a level and key, or you give it your own list.
+From a level and key, they're dealt like a shuffled deck of cards: every chord in the exercise comes up once, in random order, before any of them comes up again.
 So you hear each one about as often as the others, whether it's in the key or from outside it.
 Two chords with the same root never come one after the other, so G7 never follows G.
+Your own list is dealt differently, as described under My Own List.
 
 Choose Chord Recall from the Exercises submenu to open its dialog.
 It opens the way you last left it, so another exercise is a matter of pressing Create Exercise.
 
+- **Choose chords by** level and key, or my own list.
+  With Level and key, the next three settings are there.
+  With My own list, the field Chords to practice takes their place.
 - **Experience level** and **Key** are the ones Generate Practice Progression has.
   They start on Beginner and G major.
   At the Beginner level, F is played on the four thinnest strings, not as a full barre chord.
@@ -1137,8 +1142,28 @@ It opens the way you last left it, so another exercise is a matter of pressing C
   - **Metronome,** checked by default.
     The clicks keep the beat for you during the silence.
 
-After the settings, a line says how many chords that makes, about how long it lasts, and how many different chords it has, in the key and outside it.
+After the settings, a line says how many chords that makes, about how long it lasts, and how many different chords it has, in the key and outside it or in your list.
 Your screen reader says it when you reach Create Exercise as well.
+
+#### My Own List
+
+Use your own list to work on the chords you want to tell apart, such as D, Dm, D7, Dm7 and D6.
+In Choose chords by, choose My own list, then type the chords in the field Chords to practice, with spaces or commas between them: D Dm D7 Dm7 D6.
+
+- As you type a name, unstrung lists the chords in the Chord Library that start that way.
+  downArrow and upArrow go through them, enter puts the one you're on in the field, and escape closes the list.
+- With no name chosen from the list, enter says which chords you have.
+- Capitals don't matter, and a chord can be spelled another way, such as G#m for Abm.
+  unstrung uses the Chord Library's name for it.
+- If a name isn't in the Chord Library, unstrung says so when you leave the field, and what you typed stays there to be corrected.
+- Each chord is played with the fingering the Chord Library gives first, so F is the full barre chord.
+
+The dialog remembers your last list.
+
+The chords come in random order, each about as often as the others.
+They aren't dealt as a deck, since with a short list you'd know the last chord of the deck before you heard it.
+The same chord can come twice in a row, so part of the test is hearing that it hasn't changed.
+It never comes three times in a row, unless your list has only two chords.
 
 #### Playing an Exercise
 
@@ -1149,7 +1174,7 @@ The count-in is always there, even with Metronome unchecked.
 
 An exercise's item has these parts, in the same order as a progression's, each with a level 3 heading.
 
-- **Metadata:** the key, level, chords from outside the key and how many are used, time signature, tempo, how each chord goes, and length.
+- **Metadata:** the key, level, chords from outside the key and how many are used, or that the chords are from your own list; then the time signature, tempo, how each chord goes, and length.
   It changes as you change the timing in Playback Settings.
 - **Chords Used:** every chord in the exercise, each collapsed, with its fingering inside.
   They're in alphabetical order, since the order they're played in would give the answers away.

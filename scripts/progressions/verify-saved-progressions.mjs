@@ -71,8 +71,9 @@ const activePanel = () => page.evaluate(() => {
     };
 });
 
-// A measure option, without the note a chord outside the key carries.
-const bare = text => String(text ?? '').replace(', outside the key', '');
+// A measure option, without the note a chord outside the key carries, or a voicing other than the
+// default, which Beginner's F has.
+const bare = text => String(text ?? '').replace(', outside the key', '').replace(/, voicing \d+/, '');
 
 const clickInPanel = label => page.evaluate(text => {
     const panel = document.querySelector('#item-panels > section:not([hidden])');

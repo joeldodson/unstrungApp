@@ -9,8 +9,8 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chordDisplayName, defaultVoicing, generateProgression, makeRandom, usableKeys } from '../../src/shared/chordProgressions.mjs';
 import {
-    RECALL_DEFAULTS, RECALL_GAP_BEATS, RECALL_LIMITS, RECALL_TIME_SIGNATURES, SPOKEN_NEXT_CHORD, dealRecallChords, makeRecallExercise,
-    outsideChordCount, readRecallSettings, recallChordCount, recallLengthText, recallPlace, recallPool, recallProgression,
+    RECALL_DEFAULTS, RECALL_GAP_BEATS, RECALL_LIMITS, RECALL_TIME_SIGNATURES, SPOKEN_NEXT_CHORD, dealListedChords, dealRecallChords, makeRecallExercise,
+    outsideChordCount, readRecallChordList, readRecallSettings, recallChordCount, recallChordSuggestions, recallLengthText, recallPlace, recallPool, recallProgression,
     recallSeconds, recallSpeech, recallTurnStart, recallWhere, setRecallGaps
 } from '../../src/shared/chordRecall.mjs';
 import { songFromProgression, songToAlphaTex, progressionQuarterTempo } from '../../src/shared/songScore.mjs';
@@ -148,6 +148,82 @@ console.log('=== The deck ===');
         firsts.size === 5 && [...firsts.values()].every(n => n > 850 && n < 1150), JSON.stringify([...firsts]));
 }
 
+console.log('=== The player\'s own list ===');
+const listOf = text => readRecallChordList(text, library);
+const inList = text => listOf(text).chords?.map(chordDisplayName).join(' ') ?? listOf(text).error;
+for (const [label, text, expected] of [
+    ['spaces between', 'D Dm D7 Dm7 D6', 'D Dm D7 Dm7 D6'],
+    ['commas between, and spare spaces', ' D, Dm,D7 ,  Dm7,D6, ', 'D Dm D7 Dm7 D6'],
+    ['without capitals', 'd dm dm7 bb bbm d/f#', 'D Dm Dm7 Bb Bbm D/F#'],
+    ['roots the library spells another way', 'G#m Db A#7 d/gb', 'Abm C# Bb7 D/F#'],
+    ['a capital M before a number is major', 'CM7', 'Cmaj7'],
+    ['a chord typed twice is there once', 'G#m D Abm D', 'Abm D'],
+    ['nothing typed', '  , ', 'There are no chords in your list yet.'],
+    ['a name the library does not have', 'D Dzz', 'There is no chord named Dzz in the chord library.'],
+    ['two of them', 'H D Dzz H', 'There is no chord named H or Dzz in the chord library.']
+]) check(label, inList(text) === expected, inList(text));
+{
+    const wrong = library.chords.map(chordDisplayName).filter(name => inList(name) !== name);
+    check(`every one of the ${library.chords.length} chords in the library reads as itself`, wrong.length === 0, wrong.slice(0, 6).join(' '));
+    const offered = recallChordSuggestions('dm', library);
+    check('dm offers Dm first, and only names starting that way', offered[0] === 'Dm' && offered.includes('Dm7') &&
+        offered.every(name => /^dm/i.test(name)), offered.slice(0, 8).join(' '));
+    check('g# offers the chords spelled Ab', recallChordSuggestions('g#', library)[0] === 'Ab');
+    check('nothing typed offers nothing', recallChordSuggestions('', library).length === 0);
+}
+{
+    /** The longest run of one chord in `turns`. */
+    const longestRun = turns => {
+        let longest = 1;
+        for (let i = 1, run = 1; i < turns.length; i++) {
+            run = turns[i] === turns[i - 1] ? run + 1 : 1;
+            longest = Math.max(longest, run);
+        }
+        return longest;
+    };
+    const uneven = [];
+    const runs = [];
+    for (const [size, most] of [[1, 200], [2, 3], [3, 2], [5, 2], [12, 2], [30, 2]]) {
+        const chords = library.chords.slice(0, size);
+        for (const count of [1, 2, 3, 5, 22, 43, 200]) {
+            for (let seed = 0; seed < 60; seed++) {
+                const turns = dealListedChords(chords, count, makeRandom(seed));
+                const times = chords.map(chord => turns.filter(turn => turn === chord).length);
+                if (turns.length !== count || Math.max(...times) - Math.min(...times) > 1) uneven.push(`${size} chords, ${count}: ${times}`);
+                if (longestRun(turns) > most) runs.push(`${size} chords, ${count}: ${longestRun(turns)}`);
+            }
+        }
+    }
+    check('every chord as often as the others, give or take one, whatever the list and the length', uneven.length === 0, uneven[0]);
+    check('never three times running, or four from a list of two', runs.length === 0, runs.slice(0, 3).join('; '));
+
+    // Joel's own example, in five minutes.
+    const five = listOf('D Dm D7 Dm7 D6').chords;
+    let twice = 0;
+    let oneOfEach = 0;
+    const firsts = new Map();
+    for (let seed = 0; seed < 2000; seed++) {
+        const turns = dealListedChords(five, 22, makeRandom(seed));
+        firsts.set(turns[0], (firsts.get(turns[0]) ?? 0) + 1);
+        if (longestRun(turns) === 2) twice++;
+        // Whether the fifth chord is the one not yet heard, which a deck of five always gives away.
+        if (new Set(turns.slice(0, 5)).size === 5) oneOfEach++;
+    }
+    check('from five chords with one root, the same one often comes twice running', twice > 1800, `${twice} of 2000 exercises`);
+    check('and the first five are seldom one of each', oneOfEach < 200, `${oneOfEach} of 2000`);
+    check('any of them can come first', firsts.size === 5 && [...firsts.values()].every(n => n > 320 && n < 480), [...firsts.values()].join(' '));
+}
+{
+    const settings = withSettings({ chooseBy: 'list', chordList: 'D, Dm, D7, Dm7, D6' });
+    const { turns, deck } = makeRecallExercise(model, library, settings, { seed: 4 });
+    check('an exercise from a list has its chords and no others, 22 in five minutes',
+        turns.length === 22 && deck.map(chordDisplayName).join(' ') === 'D D6 D7 Dm Dm7', deck.map(chordDisplayName).join(' '));
+    const read = readRecallSettings({ chooseBy: 'list', chordList: ' D Dm ' });
+    check('the list is kept with the settings', read.chooseBy === 'list' && read.chordList === 'D Dm');
+    const older = readRecallSettings({ key: 'C', levelId: 'beginner' });
+    check('choices kept before there was a list still choose by level and key', older.chooseBy === 'level' && older.chordList === '');
+}
+
 console.log('=== Length ===');
 check('five minutes at 60 in 4/4 with one measure to recall is 22 chords', recallChordCount(RECALL_DEFAULTS) === 22);
 check('and lasts 22 times 12 seconds, with 2 between', recallSeconds(RECALL_DEFAULTS, 22) === 306, String(recallSeconds(RECALL_DEFAULTS, 22)));
@@ -220,6 +296,17 @@ for (const timeSignature of RECALL_TIME_SIGNATURES) {
     }
 }
 
+{
+    // The same chord twice running still has its silences and its "next chord" between.
+    const settings = withSettings({ chooseBy: 'list', chordList: 'D Dm', lengthBy: 'chords', chords: 8 });
+    const exercise = makeRecallExercise(model, library, settings, { seed: 1 });
+    const track = trackOf(exercise);
+    const again = exercise.turns.findIndex((turn, i) => i > 0 && chordDisplayName(turn) === chordDisplayName(exercise.turns[i - 1]));
+    const start = recallTurnStart(exercise, again);
+    const struck = [start - 1, start, start + 1, start + 2].map(bar => track.notes.some(n => n.bar === bar)).join();
+    check('a chord that comes twice running is a turn of its own each time', again > 0 && struck === 'false,true,false,true' &&
+        Math.abs(track.totalSeconds - recallSeconds(settings, 8)) < 0.01, `turn ${again + 1}: ${struck}`);
+}
 for (const tempo of [40, 200]) {
     const track = trackOf(makeRecallExercise(model, library, withSettings({ tempo, lengthBy: 'chords', chords: 3 }), { seed: 3 }));
     const gaps = [3, 7].map(i => track.bars[i].endSeconds - track.bars[i].startSeconds);
@@ -258,6 +345,10 @@ console.log('=== What is said ===');
             for (const { phrase } of recallSpeech({ settings: RECALL_DEFAULTS, turns: [...inKey, ...outside] })) {
                 if (!phrases[phrase]) missing.add(`${voice}: ${phrase}`);
             }
+        }
+        // Any chord in the library can be in a player's own list.
+        for (const { phrase } of recallSpeech({ settings: RECALL_DEFAULTS, turns: library.chords })) {
+            if (!phrases[phrase]) missing.add(`${voice}: ${phrase}`);
         }
     }
     check('everything it can say is recorded, in both voices', missing.size === 0, [...missing].slice(0, 6).join(', '));

@@ -72,7 +72,8 @@ import {
     builtInPracticeProgressions, practiceProgression, practiceProgressionLabel, durationText, BIPP_TEMPO
 } from '../shared/practiceProgressions.mjs';
 import {
-    makeRecallExercise, outsideChordCount, readRecallSettings, recallChordCount, recallLengthText, recallPlace, recallPool, recallProgression,
+    makeRecallExercise, outsideChordCount, readRecallChordList, readRecallSettings, recallChordSuggestions,
+    recallChordCount, recallLengthText, recallPlace, recallPool, recallProgression,
     recallSpeech, recallTurnStart, recallWhere, setRecallGaps, RECALL_LIMITS, RECALL_TIME_SIGNATURES
 } from '../shared/chordRecall.mjs';
 import { createMenuButton } from './menu.js';
@@ -352,7 +353,7 @@ function createOpenItem(label, contentEl, {
     panel.append(contentEl);
 
     const item = {
-        id, label: '', buttonEl: button, closeButtonEl: closeButton, listItemEl: listItem,
+        id, label: '', name: '', wantedName: '', buttonEl: button, closeButtonEl: closeButton, listItemEl: listItem,
         panelEl: panel, score, kind, onClose, confirmClose
     };
     setItemLabel(item, isError ? `${label} (could not be read)` : label);
@@ -368,10 +369,24 @@ function createOpenItem(label, contentEl, {
 /**
  * Names an item in the list, on its close button, and in the window title if it is current.
  *
+ * No two open items have the same name, or they could be told apart only by going into them. Where
+ * another has `wanted`, this one is "wanted - 1", or the first number not in use. It keeps that name
+ * until it is given another, whatever is closed meanwhile. `marker` is what follows the name for now,
+ * such as " (unsaved changes)", and does not count in comparing names. `item.name` is the name
+ * without it, and `item.label` all of it.
+ *
  * The title attributes show the whole name on hover, since the list cuts a long name off with an
  * ellipsis. Each matches its button's accessible name, so a screen reader has nothing extra to read.
  */
-function setItemLabel(item, label) {
+function setItemLabel(item, wanted, marker = '') {
+    if (wanted !== item.wantedName) {
+        const taken = new Set(openItems.filter(other => other !== item).map(other => other.name));
+        let name = wanted;
+        for (let number = 1; taken.has(name); number++) name = `${wanted} - ${number}`;
+        item.wantedName = wanted;
+        item.name = name;
+    }
+    const label = item.name + marker;
     item.label = label;
     item.buttonEl.textContent = label;
     item.buttonEl.title = label;
@@ -6548,15 +6563,13 @@ function syncUnsavedProgressions() {
 function refreshChordPracticeNames(state) {
     const title = state.fileName ?? state.draftName ?? `${state.progression.key} ${state.progression.mode}`;
     const marker = state.dirty ? ' (unsaved changes)' : '';
-    state.ui.heading.textContent = `Chord Practice - ${title}${marker}`;
     state.ui.progressionHeading.textContent =
         `Progression (${state.progression.chords.length} measures${state.dirty ? ', unsaved changes' : ''})`;
     state.ui.savedAsItem.textContent = state.fileName ? `Saved as - ${state.fileName}` : 'Not saved';
     state.ui.savedAsItem.hidden = !hasFileAccess;
-    if (state.item) {
-        state.item.practiceName = `Practice - ${title}`;
-        setItemLabel(state.item, `Practice - ${title}${marker}`);
-    }
+    if (state.item) setItemLabel(state.item, `Practice - ${title}`, marker);
+    // After the item, whose name has a number where another open item is called the same.
+    state.ui.heading.textContent = `Chord ${state.item?.label ?? `Practice - ${title}${marker}`}`;
     syncUnsavedProgressions();
 }
 
@@ -8985,7 +8998,7 @@ async function confirmDiscardChordPractice(state, reason) {
     // leave focus somewhere unexpected, so the tab simply stays open. Quitting is different: the
     // window is going either way, so it asks regardless.
     if (reason === 'closing' && document.querySelector('dialog[open]')) return false;
-    const name = state.item?.practiceName ?? 'This progression';
+    const name = state.item?.name ?? 'This progression';
     const choice = await askAboutUnsavedChanges(
         `${name} has unsaved changes. Save them before ${reason === 'quitting' ? 'quitting' : 'closing it'}?`);
     if (choice === 'cancel') return false;
@@ -11088,6 +11101,9 @@ editorDialog.addEventListener('close', () => {
 
 const recallDialog = document.getElementById('chord-recall-dialog');
 const recallControl = name => document.getElementById(`chord-recall-${name}`);
+const recallSourceSelect = recallControl('source-select');
+const recallListInput = recallControl('list-input');
+const recallSuggestions = recallControl('suggestions');
 const recallLevelSelect = recallControl('level-select');
 const recallKeySelect = recallControl('key-select');
 const recallBorrowingSelect = recallControl('borrowing-select');
@@ -11100,6 +11116,8 @@ const recallTempoInput = recallControl('tempo-input');
 const recallMeasuresInput = recallControl('measures-input');
 const recallMetronomeCheckbox = recallControl('metronome-checkbox');
 let recallDialogOpener = null;
+// Which of the names offered for the player's own list is highlighted, or -1.
+let recallSuggestionIndex = -1;
 // For the dialog and for Playback Settings.
 const RECALL_MEASURES_LABEL = 'Measures for you to play each chord';
 
@@ -11138,6 +11156,7 @@ function refreshRecallKeys(wanted = recallKeySelect.value) {
 function recallDialogSettings() {
     const [key, mode] = recallKeySelect.value.split('|');
     return readRecallSettings({
+        chooseBy: recallSourceSelect.value, chordList: recallListInput.value,
         levelId: recallLevelSelect.value, key, mode, borrowingId: recallBorrowingSelect.value,
         sayName: recallNameCheckbox.checked, lengthBy: recallLengthSelect.value,
         minutes: recallMinutesInput.value, chords: recallChordsInput.value,
@@ -11146,16 +11165,127 @@ function recallDialogSettings() {
     });
 }
 
-/** Which length field is there, and the line saying how long the exercise will be. */
+/** What is wrong with the player's own list, as a sentence, or '' where it reads or is not in use. */
+function recallListError() {
+    if (recallSourceSelect.value !== 'list') return '';
+    return readRecallChordList(recallListInput.value, chordLibrary).error ?? '';
+}
+
+/**
+ * Which fields are there, and the line saying how long the exercise will be. Where the player's own
+ * list does not read, that line says why, so it is heard on reaching Create Exercise.
+ */
 function refreshRecallDialog() {
+    const ownList = recallSourceSelect.value === 'list';
+    recallControl('level-fields').hidden = ownList;
+    recallControl('list-fields').hidden = !ownList;
     recallControl('minutes-paragraph').hidden = recallLengthSelect.value !== 'minutes';
     recallControl('chords-paragraph').hidden = recallLengthSelect.value !== 'chords';
     const settings = recallDialogSettings();
+    if (ownList) {
+        const { chords, error } = readRecallChordList(settings.chordList, chordLibrary);
+        if (!error) markRecallListWrong(false);
+        recallControl('length').textContent = error ??
+            `${recallLengthText(settings)}, chosen from the ${chords.length} in your list.`;
+        return;
+    }
     const pool = recallPool(progressionModel, chordLibrary, settings);
     const outside = outsideChordCount(progressionModel, settings.borrowingId, pool, recallChordCount(settings));
     recallControl('length').textContent = `${recallLengthText(settings)}, chosen from ${pool.inKey.length} in the key` +
         (outside > 0 ? ` and ${outside} outside it.` : '.');
 }
+
+/** Marks the list as not reading, described by the reason in the length line, or takes the mark off. */
+function markRecallListWrong(wrong) {
+    if (wrong) {
+        recallListInput.setAttribute('aria-invalid', 'true');
+        recallListInput.setAttribute('aria-describedby', recallControl('length').id);
+    } else {
+        recallListInput.removeAttribute('aria-invalid');
+        recallListInput.removeAttribute('aria-describedby');
+    }
+}
+
+/** The chord name being typed: the last in the field, empty after a space or comma. */
+const recallTypedName = () => recallListInput.value.match(/[^\s,]*$/)[0];
+
+/** Offers names, with number `index` of them highlighted. An empty list closes. */
+function showRecallSuggestions(names, index = -1) {
+    recallSuggestionIndex = names.length > 0 ? index : -1;
+    recallSuggestions.replaceChildren(...names.map((name, i) => {
+        const option = document.createElement('li');
+        option.setAttribute('role', 'option');
+        option.id = `chord-recall-suggestion-${i}`;
+        option.setAttribute('aria-selected', String(i === recallSuggestionIndex));
+        option.textContent = name;
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => takeRecallSuggestion(name));
+        return option;
+    }));
+    recallSuggestions.hidden = names.length === 0;
+    recallListInput.setAttribute('aria-expanded', String(names.length > 0));
+    if (recallSuggestionIndex >= 0) {
+        const option = recallSuggestions.children[recallSuggestionIndex];
+        recallListInput.setAttribute('aria-activedescendant', option.id);
+        option.scrollIntoView({ block: 'nearest' });
+    } else {
+        recallListInput.removeAttribute('aria-activedescendant');
+    }
+}
+
+/** Puts a name in place of the one being typed, with a space after it, ready for the next. */
+function takeRecallSuggestion(name) {
+    const { value } = recallListInput;
+    recallListInput.value = `${value.slice(0, value.length - recallTypedName().length)}${name} `;
+    showRecallSuggestions([]);
+    refreshRecallDialog();
+    recallListInput.focus();
+}
+
+/** Says which chords the list has, as the chord library names them, or why it does not read. */
+function announceRecallList() {
+    const { chords, error } = readRecallChordList(recallListInput.value, chordLibrary);
+    refreshRecallDialog();
+    markRecallListWrong(!!error);
+    announceLiveRegion(recallControl('status'), error ??
+        `${chords.length} chord${chords.length === 1 ? '' : 's'}: ${chords.map(chordDisplayName).join(', ')}.`);
+}
+
+recallListInput.addEventListener('input', () => {
+    recallControl('status').textContent = '';
+    showRecallSuggestions(recallChordSuggestions(recallTypedName(), chordLibrary));
+});
+recallListInput.addEventListener('keydown', event => {
+    const names = [...recallSuggestions.children].map(option => option.textContent);
+    if (event.key === 'ArrowDown') {
+        if (names.length > 0) showRecallSuggestions(names, Math.min(names.length - 1, recallSuggestionIndex + 1));
+        else showRecallSuggestions(recallChordSuggestions(recallTypedName(), chordLibrary), 0);
+    } else if (event.key === 'ArrowUp') {
+        if (names.length === 0) return;
+        showRecallSuggestions(names, Math.max(0, recallSuggestionIndex - 1));
+    } else if (event.key === 'Enter') {
+        if (recallSuggestionIndex >= 0) {
+            takeRecallSuggestion(names[recallSuggestionIndex]);
+        } else {
+            showRecallSuggestions([]);
+            announceRecallList();
+        }
+    } else if (event.key === 'Escape') {
+        // Closes the names first. Only with none showing does Escape close the dialog.
+        if (names.length === 0) return;
+        showRecallSuggestions([]);
+    } else {
+        if (event.key === 'Tab') showRecallSuggestions([]);
+        return;
+    }
+    event.preventDefault();
+});
+// Not the change event, which does not come after a name has been put in by takeRecallSuggestion. A
+// name the library does not have is said, and stays to be corrected; an empty list waits for Create.
+recallListInput.addEventListener('blur', () => {
+    refreshRecallDialog();
+    if (recallListInput.value.trim() !== '' && recallListError()) announceRecallList();
+});
 
 /** Opens the dialog as it was last left, so a second exercise is a matter of pressing Create Exercise. */
 async function openChordRecallDialog() {
@@ -11171,6 +11301,11 @@ async function openChordRecallDialog() {
         select.value = value;
         if (select.selectedIndex === -1) select.selectedIndex = 0;
     };
+    recallSourceSelect.value = kept.chooseBy;
+    recallListInput.value = kept.chordList;
+    showRecallSuggestions([]);
+    markRecallListWrong(false);
+    recallControl('status').textContent = '';
     choose(recallLevelSelect, kept.levelId);
     refreshRecallKeys(`${kept.key}|${kept.mode}`);
     choose(recallBorrowingSelect, kept.borrowingId);
@@ -11190,6 +11325,13 @@ async function openChordRecallDialog() {
 }
 
 function createRecallExercise() {
+    if (recallListError()) {
+        // The field is described by the length line, which has the reason, so it is heard with it.
+        refreshRecallDialog();
+        markRecallListWrong(true);
+        recallListInput.focus();
+        return;
+    }
     const settings = recallDialogSettings();
     // Only a convenience for next time: not worth stopping for where it cannot be kept.
     window.unstrung.saveExerciseChoices('chordRecall', settings)
@@ -11239,6 +11381,10 @@ function refreshRecallMetadata(state) {
     }
 }
 
+/** The end of an exercise's name, in its heading and in the list of open items. */
+const recallTitle = ({ chooseBy, key, mode }) =>
+    `Chord Recall - ${chooseBy === 'list' ? 'My own list' : `${key} ${mode}`}`;
+
 /**
  * The exercise's Metadata as it plays, worded as a progression's is. The name option and the
  * metronome are left out, as they are for a progression: Playback Settings shows how they stand.
@@ -11247,11 +11393,14 @@ function recallMetadataRows(state) {
     const { settings, turns, deck } = state.recall;
     const outside = deck.filter(chord => chord.borrowed).length;
     const borrowing = progressionModel.borrowing.tiers.find(tier => tier.id === settings.borrowingId);
-    const yours = settings.recallMeasures === 1 ? 'one measure' : `${settings.recallMeasures} measures`;
-    return [
+    const chosenBy = settings.chooseBy === 'list' ? ['Chords chosen by - My own list'] : [
         `Key - ${settings.key} ${settings.mode}`,
         `Level - ${progressionLevelName(settings.levelId)}`,
-        `Chords from outside the key - ${borrowing?.name ?? 'Stay in the key'}` + (outside > 0 ? `, ${outside} used` : ''),
+        `Chords from outside the key - ${borrowing?.name ?? 'Stay in the key'}` + (outside > 0 ? `, ${outside} used` : '')
+    ];
+    const yours = settings.recallMeasures === 1 ? 'one measure' : `${settings.recallMeasures} measures`;
+    return [
+        ...chosenBy,
         `Time signature - ${settings.timeSignature}`,
         `Tempo - ${state.targetTempo} beats per minute`,
         `Each chord - strummed for one measure, ${yours} for you to play it, then strummed again and named`,
@@ -11339,8 +11488,7 @@ function openRecallItem(exercise) {
         container.append(element);
         return element;
     };
-    const title = `Chord Recall - ${settings.key} ${settings.mode}`;
-    add('h2', title);
+    const heading = add('h2');
     add('h3', 'Metadata');
     const metadataList = add('ul');
     metadataList.setAttribute('role', 'list');
@@ -11430,7 +11578,7 @@ function openRecallItem(exercise) {
     state.speechLoading = loadRecallSpeech(state);
 
     const entry = { itemId: null, state };
-    const item = createOpenItem(title, container, {
+    const item = createOpenItem(recallTitle(settings), container, {
         kind: 'chord-recall',
         onClose: () => {
             dropAudioTransport(state.transport);
@@ -11440,6 +11588,7 @@ function openRecallItem(exercise) {
     });
     entry.itemId = item.id;
     state.item = item;
+    heading.textContent = item.label;
     recallEntries.push(entry);
     showItem(item.id, { focusContent: true });
     setStatus(`Created Chord Recall, ${exercise.turns.length} chords. Press Play to start.`);
@@ -11523,7 +11672,7 @@ function mediaSessionAvailable(state) {
 
 /** What the system shows as playing: the progression's name, or the song and its track. */
 function mediaSessionTitle(state) {
-    if (state.progression) return state.item?.practiceName ?? 'Practice';
+    if (state.progression) return state.item?.name ?? 'Practice';
     if (state.recall) return state.item?.label ?? 'Chord Recall';
     const song = state.score.title?.trim() ||
         openItems.find(item => item.id === state.songItemId)?.label || 'Song';

@@ -213,6 +213,50 @@ In G major, staying in the key, there are 5 chords at Beginner, 12 at Intermedia
 Advanced. Five minutes with the defaults is 22 chords: about four times each at Beginner, and just
 over once each at Advanced.
 
+## The player's own list
+
+**Asked for by Joel on 2026-12-29,** to work on a set of chords he picks: D, Dm, D7, Dm7 and D6, say.
+"Choose chords by", first in the dialog, has Level and key, or My own list. With the list, one field,
+Chords to practice, takes the place of the level, key and outside chords.
+
+He was choosing between a field to type in and importing a saved progression. **The field was chosen.**
+What importing had over it was searching for a chord's name, and the field offers the library's names
+as they are typed, as the progression editor's does. A progression also has an order, sections and
+strumming that the exercise would ignore, and has to be made and saved first. What is given up is
+keeping several lists by name; only the last is remembered. If that is missed, a button that fills the
+field from a saved progression could be added without changing anything else.
+
+- **Names are read as a song's printed ones are,** with `chordNameLookup` in
+  `src/shared/measureChords.mjs`: G#m is Abm, and CM7 is Cmaj7. Commas do as well as spaces, and
+  lowercase roots are taken.
+- **A name it does not know** is said on leaving the field and stays there. Create Exercise goes back to
+  the field, whose description is the reason.
+- **Enter with no name highlighted says the chords in the list,** as the library names them. That is how
+  to hear that AM was taken as Am.
+- **Each chord has the library's default fingering,** so F is the full barre. The small F belongs to the
+  Beginner level, which a list does not have.
+- **The item is named "Chord Recall - My own list",** and its Metadata starts "Chords chosen by - My own
+  list" in place of the key, level and outside chords. A second one open at the same time is numbered, as
+  any item is: No two items have the same name, in `browser-parity-layout.md`.
+
+### Dealing a list
+
+**Decided by Joel the same day: not the deck, and the same chord may come twice running.** He said it can
+be a good test. The deck was wrong for a short list in two ways:
+
+- The last chord of each deck is known before it is played: every fifth of five, and every second of two.
+- Its rule against the same root running cannot be kept when every chord is a D. The rule gave way, and
+  the same chord came twice running only where two decks met.
+
+So the whole exercise is shuffled together, each chord in it as often as the others, give or take one,
+and any root may follow any other. `dealListedChords` in `src/shared/chordRecall.mjs`.
+
+**Never three times running** was added while building, since Joel agreed to two. A list of two chords
+allows three: stopping at two there would give away the chord after every pair. Open to change once he
+has used it.
+
+A level and key are dealt as they were.
+
 ## How it is built
 
 - `src/shared/chordRecall.mjs` has the settings and their defaults, the deck, the length, what is

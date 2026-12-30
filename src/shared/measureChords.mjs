@@ -299,14 +299,19 @@ export function spokenMeasureTimes(measures, { speechSeconds }) {
 }
 
 /**
- * A song's measures as spokenMeasureTimes takes their chords: each measure's printed harmony
- * ([{ name, beat }], from extractScoreMetadata's `harmony`) with each name turned into the phrase
- * said for it, and the printed name kept as `key`.
+ * A chord name with its root, and any bass note after a slash, spelled as the library spells them:
+ * Ab for G#. A capital M before a number is written maj.
+ */
+export const libraryChordSpelling = name => name
+    .replace(/^([A-G][#b]?)/, root => PITCH_CLASS_NAMES[PITCH_CLASSES[root]] ?? root)
+    .replace(/\/([A-G][#b]?)$/, (_, bass) => `/${PITCH_CLASS_NAMES[PITCH_CLASSES[bass]] ?? bass}`)
+    .replace(/^([A-G][#b]?)M(?=\d)/, '$1maj');
+
+/**
+ * A function from a written chord name to the chord it means, or null.
  *
- * `chordByName(name)` gives a printed name's { root, suffix }, or null for one unstrung does not
- * know; that chord is then not said, though it still counts in deciding "repeat". `names` lists
- * every name it knows, for looking one up whatever its case. A chord printed
- * between the quarters of a beat is said at the quarter it falls in, the finest the recordings go.
+ * `chordByName(name)` gives a name's { root, suffix }, or null for one unstrung does not know.
+ * `names` lists every name it knows, for looking one up whatever its case.
  *
  * A name is looked up as it would be typed: the sharp and flat signs some files print (♯, ♭) as #
  * and b, and a name in parentheses, which marks a chord as optional, without them. One the library
@@ -319,14 +324,9 @@ export function spokenMeasureTimes(measures, { speechSeconds }) {
  * C. No two names in the library differ only in case. A capital M followed by a number is the
  * usual way of writing major, CM7 being C major 7, so it is read as maj first and not as minor.
  */
-export function songSpokenChords(harmony, { chordByName, names = [] }) {
+export function chordNameLookup({ chordByName, names = [] }) {
     names = [...names];
     const typed = name => name.trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/^\((.+)\)$/, '$1');
-    const respelled = name => name
-        .replace(/^([A-G][#b]?)/, root => PITCH_CLASS_NAMES[PITCH_CLASSES[root]] ?? root)
-        .replace(/\/([A-G][#b]?)$/, (_, bass) => `/${PITCH_CLASS_NAMES[PITCH_CLASSES[bass]] ?? bass}`)
-        .replace(/^([A-G][#b]?)M(?=\d)/, '$1maj');
-    const lookUp = name => chordByName(name) ?? chordByName(respelled(name)) ?? chordByNameIgnoringCase(respelled(name));
     // Built on first use, from `names`, every name chordByName knows.
     let lower = null;
     const chordByNameIgnoringCase = name => {
@@ -334,8 +334,26 @@ export function songSpokenChords(harmony, { chordByName, names = [] }) {
         const known = lower.get(name.toLowerCase());
         return known ? chordByName(known) : null;
     };
+    return written => {
+        const name = typed(written);
+        const spelled = libraryChordSpelling(name);
+        return chordByName(name) ?? chordByName(spelled) ?? chordByNameIgnoringCase(spelled);
+    };
+}
+
+/**
+ * A song's measures as spokenMeasureTimes takes their chords: each measure's printed harmony
+ * ([{ name, beat }], from extractScoreMetadata's `harmony`) with each name turned into the phrase
+ * said for it, and the printed name kept as `key`.
+ *
+ * `chordByName` and `names` are as for chordNameLookup. A chord unstrung does not know is not said,
+ * though it still counts in deciding "repeat". One printed between the quarters of a beat is said at
+ * the quarter it falls in, the finest the recordings go.
+ */
+export function songSpokenChords(harmony, { chordByName, names = [] }) {
+    const lookUp = chordNameLookup({ chordByName, names });
     return harmony.map(chord => {
-        const known = lookUp(typed(chord.name));
+        const known = lookUp(chord.name);
         const beat = Math.floor((chord.beat - 1) * BEAT_DIVISIONS) / BEAT_DIVISIONS + 1;
         return {
             name: known ? spokenChordName(known.root, known.suffix) : null,

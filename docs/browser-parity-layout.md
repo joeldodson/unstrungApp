@@ -39,6 +39,14 @@ daily before any web build exists.
   article list on eyesunstrung.vip is, and its title attribute shows the whole name on hover. The
   button's text, so what NVDA reads, is always the whole name. Decided 2026-10-03, to keep the
   left column narrow.
+- **No two items have the same name.** Where an open item already has the name, the new one is
+  numbered: "Chord Recall - My own list", then "Chord Recall - My own list - 1", then "- 2". Asked for
+  by Joel on 2026-12-29, when two exercises could be told apart only by going into them. It holds for
+  every kind of item, songs and progressions included. The number is the first not in use, and an
+  item keeps its name when another is closed. A progression saved under a file name takes that name,
+  and a number only if it is taken too. "(unsaved changes)" comes after the number. The item's own
+  heading, the window title and the media controls say it as well. `setItemLabel` in
+  `src/renderer/renderer.js`.
 - **The areas are divided** as on eyesunstrung.vip, by 2px slate (`#475569`) lines: one under the
   banner, one between the left column and the main area, one above the status bar.
 - **Closing** is the close button beside each item, drawn as a cross to save width. Its name, from
